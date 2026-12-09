@@ -1,7 +1,7 @@
 # Guion de Pitch (5 minutos) y Preguntas del Jurado — Territorio Previene
 
 > Todas las cifras citadas en ambos guiones provienen exclusivamente de los datos sintéticos procesados en `data/out/indicadores.json`, `data/out/plan_por_grupo.json`, `data/out/resultados_inmuebles.csv` y `lotes/sample/informe_calidad.json`.
-> **Nota abierta:** el factor de severidad de incendio forestal está **PENDIENTE DE DECISIÓN DE ÁNGEL** (no se aplica ni modifica el modelo).
+> **Factor de severidad de incendio:** aplicado, solo en esa amenaza, con valor 1,00. Ver `docs/modelo.md` §6.
 
 ---
 
@@ -51,8 +51,8 @@
 4. **¿Por qué solo reubican 36 viviendas de las 153 críticas?**
    Porque reubicar es la última opción social y presupuestal (`R2`). Nunca se selecciona por «bajar más el puntaje», sino únicamente en viviendas **críticas habitadas** con condiciones físicamente no mitigables (ladera `>= 40 %` en amenaza alta con informalidad o mal estado y `>= 2` eventos, o ronda hídrica `<= 30` m en amenaza alta con `>= 2` eventos). Eso arroja exactamente **36 viviendas (219 personas)**; los demás críticos mitigables (`R3`) reciben obras y mejoramiento, y las construcciones de 2026 sin visita (`R1`) pasan a vigilancia y control.
 
-5. **¿Por qué incendio forestal solo tiene 2 inmuebles críticos?**
-   En los datos sintéticos, las zonas `ZF` tienen menos viviendas en amenaza alta (`17,8 %` frente a `56,0 %` en inundación) y mejor materialidad/estado, pero históricamente concentran la mayor tasa de destrucción (**24,44** viviendas destruidas por 100 inmuebles frente a `7,94` en deslizamiento y `6,88` en inundación). Documentamos el análisis en `docs/modelo.md` y el ajuste de severidad queda explícitamente **PENDIENTE DE DECISIÓN DE ÁNGEL**; por regla no modificamos el modelo sin aprobación técnica.
+5. **¿Por qué el incendio tiene un factor aparte?**
+   Material, estado y distancia a la vegetación no recogen lo destructivo de ese evento. Sin el factor quedaban 2 críticos de incendio, aunque destruye **24,44** viviendas por cada 100 inmuebles (frente a `7,94` en deslizamiento y `6,88` en inundación). El factor es **1,00**, solo en incendio: la amenaza parte del máximo y la vulnerabilidad sigue distinguiendo cada vivienda. Con el factor hay **28** críticos de incendio. Inundación y deslizamiento no lo llevan.
 
 6. **¿Puede la IA local inventar una cifra o decidir a qué familia reubicar?**
    Jamás. La IA no participa en `risk_model.py` ni en `plan/reglas.py`. En `P7`, `verificador.py` extrae todos los números y códigos de la respuesta generada por Qwen3 4B (en formato es-CO) y exige que existan en los hechos del backend y respeten el primer código prioritario; si falla tras un reintento, entrega una plantilla determinista. En `meta_plan` siempre usa plantilla para garantizar el rango `109–136`. En las pruebas de `test_ia_local.py`, un motor falso que inventa una cifra es bloqueado y degradado automáticamente a plantilla.

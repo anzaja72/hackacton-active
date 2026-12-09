@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="es-CO">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>Ingresar · Territorio Previene</title>
+  <link rel="icon" href="/img/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/css/tokens.css"/>
+  <link rel="stylesheet" href="/css/app.css"/>
+  <style>
+    html { font-size: 16px; }
+    body { margin: 0; font-family: var(--fuente); font-size: 16px; line-height: 1.5; background: var(--fondo); color: var(--texto); }
+    .ing-cab { background: var(--superficie); border-bottom: 1px solid var(--borde); }
+    .ing-cab-in { max-width: 520px; margin: 0 auto; padding: 12px 16px; display: flex; align-items: center; gap: 12px; }
+    .ing-cab img { height: 40px; width: auto; }
+    .ing-marca { font-size: 1.25rem; font-weight: 700; color: var(--marca); text-decoration: none; }
+    .ing-main { max-width: 520px; margin: 0 auto; padding: 24px 16px 40px; }
+    .ing-main:focus { outline: none; }
+    h1 { font-size: 1.5rem; margin: 0 0 4px; }
+    .ing-sub { margin: 0 0 20px; color: var(--texto-2); }
+    .ing-tarjeta { background: var(--superficie); border: 1px solid var(--borde); border-radius: var(--radio-l); padding: 20px; box-shadow: var(--sombra); }
+    .ing-campo { margin-bottom: 16px; }
+    .ing-campo label { display: block; font-weight: 600; margin-bottom: 6px; }
+    .ing-fila { display: flex; gap: 8px; }
+    .ing-campo input { flex: 1; min-width: 0; min-height: 48px; padding: 8px 12px; font: inherit; border: 1px solid #6B7280; border-radius: var(--radio-m); background: #fff; color: var(--texto); }
+    .ing-campo input:focus-visible, .ing-btn:focus-visible, .ing-ojo:focus-visible, a:focus-visible { outline: 3px solid #F59E0B; outline-offset: 2px; }
+    .ing-ojo { min-width: 48px; min-height: 48px; border: 1px solid #6B7280; border-radius: var(--radio-m); background: #fff; color: var(--marca); font: inherit; font-weight: 600; cursor: pointer; padding: 0 12px; }
+    .ing-ojo[aria-pressed="true"] { background: #E8EEFB; }
+    .ing-btn { width: 100%; min-height: 48px; border: 0; border-radius: var(--radio-m); background: var(--marca); color: var(--marca-texto); font: inherit; font-weight: 700; cursor: pointer; }
+    .ing-btn[disabled] { opacity: .65; cursor: progress; }
+    .ing-error { display: none; margin-bottom: 16px; padding: 12px; border: 1px solid #B42318; border-left-width: 6px; border-radius: var(--radio-m); background: #FEF2F2; color: #7A1410; font-weight: 600; }
+    .ing-error.visible { display: block; }
+    .ing-demo { margin-top: 16px; padding: 12px; border: 1px solid #0943B5; border-radius: var(--radio-m); background: #EEF3FF; color: #0B2A6B; }
+    .ing-nota { display: none; margin-top: 12px; padding: 12px; border: 1px solid #B45309; border-radius: var(--radio-m); background: #FFF7ED; color: #7C2D12; }
+    .ing-nota.visible { display: block; }
+    .ing-ciudadano { display: inline-flex; align-items: center; min-height: 48px; margin-top: 12px; color: var(--marca); font-weight: 600; }
+  </style>
+</head>
+<body>
+  <a class="tp-skip" href="#contenido">Saltar al contenido</a>
+  <header class="ing-cab">
+    <div class="ing-cab-in">
+      <img src="/img/alcaldia.png" alt="Alcaldía de Barranquilla">
+      <a class="ing-marca" href="/publico.html">Territorio Previene</a>
+    </div>
+  </header>
+
+  <main id="contenido" class="ing-main" tabindex="-1">
+    <h1>Ingresar como funcionario</h1>
+    <p class="ing-sub">Escriba su usuario y su clave para ver el plan, los datos de los inmuebles y las visitas.</p>
+
+    <div class="ing-tarjeta">
+      <div id="ing-error" class="ing-error" role="alert"></div>
+      <form id="ing-form" novalidate>
+        <div class="ing-campo">
+          <label for="ing-usuario">Usuario</label>
+          <input id="ing-usuario" name="usuario" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" required>
+        </div>
+        <div class="ing-campo">
+          <label for="ing-clave">Clave</label>
+          <div class="ing-fila">
+            <input id="ing-clave" name="clave" type="password" autocomplete="current-password" required>
+            <button type="button" id="ing-ojo" class="ing-ojo" aria-pressed="false" aria-controls="ing-clave">Mostrar</button>
+          </div>
+        </div>
+        <button type="submit" id="ing-enviar" class="ing-btn">Ingresar</button>
+      </form>
+      <div id="ing-nota" class="ing-nota" role="note">Modo demostración sin servidor: el acceso no protege los datos.</div>
+    </div>
+
+    <div class="ing-demo" role="note">Demostración: usuario <strong>funcionario.demo</strong> · clave <strong>Previene-2026</strong></div>
+
+    <a class="ing-ciudadano" href="/publico.html">¿Es ciudadano? Vea cómo está su barrio</a>
+  </main>
+
+  <script src="/js/comun.js"></script>
+  <script src="/js/ingresar.js"></script>
+</body>
+</html>

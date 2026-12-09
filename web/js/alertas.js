@@ -1,10 +1,10 @@
-// P6 · Alertas de lluvia (septiembre 2026): gráfica por estación, tarjetas por zona y alerta simulada.
+// P6 · Alertas de lluvia: gráfica por estación, tarjetas por zona y alerta simulada.
 // Función global: cargarAlertas(contenedor, desde, hasta). Requiere comun.js (window.TP).
 (function () {
   "use strict";
 
   const esc = TP.escapar;
-  const ESTADO = { datos: null, estacion: null, contenedor: null, confirmando: null, enviando: null, mensajes: {}, registro: [] };
+  const ESTADO = { tipo: "", datos: null, estacion: null, contenedor: null, confirmando: null, enviando: null, mensajes: {}, registro: [] };
   const MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
 
   /* --- Estados de la vista --- */
@@ -17,14 +17,16 @@
   }
 
   function pintarError(el, err, reintentar) {
-    const es401 = err && err.status === 401;
+    const sinPermiso = err && (err.status === 401 || err.status === 403);
+    const msg = TP.mensajeError ? TP.mensajeError(err) : "Algo falló al cargar los datos. Intente de nuevo.";
     el.innerHTML = `<div class="tp-estado-vacio" role="alert">
-      <span class="material-symbols-outlined" style="font-size:32px" aria-hidden="true">${es401 ? "lock" : "error"}</span>
-      <p>${es401 ? "Esta vista requiere rol funcionario" : "No se pudieron cargar los datos (ejecute make datos modelo plan)"}</p>
-      <button type="button" class="btn-primario" data-reintento style="min-height:40px">${es401 ? "Entrar como funcionario" : "Reintentar"}</button></div>`;
-    el.querySelector("[data-reintento]").addEventListener("click", () => {
-      if (es401) { TP.establecerRol("funcionario"); location.reload(); } else reintentar();
-    });
+      <span class="material-symbols-outlined" style="font-size:32px" aria-hidden="true">${sinPermiso ? "lock" : "error"}</span>
+      <p>${esc(msg)}</p>
+      ${sinPermiso
+        ? `<a class="btn-primario" href="/inicio.html" style="min-height:44px;display:inline-flex;align-items:center;text-decoration:none">Elegir tarea</a>`
+        : `<button type="button" class="btn-primario" data-reintento style="min-height:44px">Reintentar</button>`}</div>`;
+    const b = el.querySelector("[data-reintento]");
+    if (b) b.addEventListener("click", reintentar);
   }
 
   /* --- Fechas --- */
@@ -44,6 +46,21 @@
     return `${d.getDate()} ${MESES[d.getMonth()]} ${d.getFullYear()} · ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
   }
 
+  const MESES_LARGOS = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
+  // Título derivado del rango realmente consultado (primera y última hora de la serie)
+  function actualizarTitulo(datos) {
+    const h1 = document.getElementById("alertas-titulo");
+    if (!h1) return;
+    const horas = ((datos && datos.serie) || []).map((s) => String(s.fecha_hora || "").slice(0, 10)).filter(Boolean).sort();
+    let txt = "Alertas de lluvia";
+    if (horas.length) {
+      const p = horas[0].split("-").map(Number), u = horas[horas.length - 1].split("-").map(Number);
+      if (p[0] === u[0] && p[1] === u[1]) txt += ` · ${MESES_LARGOS[p[1] - 1]} de ${p[0]}`;
+      else txt += ` · del ${p[2]} de ${MESES_LARGOS[p[1] - 1]} de ${p[0]} al ${u[2]} de ${MESES_LARGOS[u[1] - 1]} de ${u[0]}`;
+    }
+    h1.textContent = txt;
+  }
+
   /* --- Carga --- */
   async function cargarAlertas(contenedor, desde, hasta) {
     const el = typeof contenedor === "string" ? document.querySelector(contenedor) : contenedor;
@@ -61,6 +78,7 @@
       pintarError(el, err, () => cargarAlertas(contenedor, desde, hasta));
       return;
     }
+    actualizarTitulo(ESTADO.datos);
     const ests = ESTADO.datos.estaciones || [];
     if (!ests.some((e) => e.id_estacion === ESTADO.estacion)) ESTADO.estacion = ests.length ? ests[0].id_estacion : null;
     pintar();
@@ -89,6 +107,7 @@
             <h2 id="al-h-zonas" class="text-headline-sm font-semibold">Zonas vigiladas</h2>
             <span id="al-n-zonas" class="text-on-surface-variant"></span>
           </div>
+          <div id="al-filtro-tipo" class="mb-3"></div>
           <div id="al-zonas" class="grid gap-3 sm:grid-cols-2"></div>
           <p id="al-nota-rol" class="text-on-surface-variant mt-3"></p>
         </section>
@@ -208,7 +227,24 @@
 
   /* --- Tarjetas por zona --- */
   function pintarZonas() {
-    const alertas = (ESTADO.datos.alertas || []).slice().sort((a, b) => (b.horas_sobre_umbral || 0) - (a.horas_sobre_umbral || 0) || String(a.id_zona).localeCompare(String(b.id_zona)));
+    const tiposAl = [...new Set((ESTADO.datos.alertas || []).map((a) => a.tipo_amenaza))];
+    const ft = document.getElementById("al-filtro-tipo");
+    if (ft && !ft.dataset.listo) {
+      ft.dataset.listo = "1";
+      ft.innerHTML = `<span class="text-label-lg font-semibold block">Tipo de amenaza</span>${TP.chipsAmenazaHtml(tiposAl, ESTADO.tipo, "Tipo de amenaza")}`;
+      ft.addEventListener("click", (ev) => {
+        const b = ev.target.closest("[data-tipo]");
+        if (!b) return;
+        ESTADO.tipo = b.dataset.tipo;
+        ft.querySelectorAll("[data-tipo]").forEach((x) => {
+          const on = x.dataset.tipo === ESTADO.tipo;
+          x.classList.toggle("activo", on);
+          x.setAttribute("aria-pressed", on ? "true" : "false");
+        });
+        pintarZonas();
+      });
+    }
+    const alertas = (ESTADO.datos.alertas || []).filter((a) => !ESTADO.tipo || a.tipo_amenaza === ESTADO.tipo).slice().sort((a, b) => (b.horas_sobre_umbral || 0) - (a.horas_sobre_umbral || 0) || String(a.id_zona).localeCompare(String(b.id_zona)));
     const esFunc = TP.obtenerRol() === "funcionario";
     document.getElementById("al-n-zonas").textContent = `${TP.numEntero(alertas.length)} zonas`;
     const cont = document.getElementById("al-zonas");
@@ -216,15 +252,37 @@
     else cont.innerHTML = alertas.map((a) => tarjetaZona(a, esFunc)).join("");
     document.getElementById("al-nota-rol").textContent = esFunc ? "" : "La simulación de alertas es solo para funcionarios. Cambie a la vista Funcionario para usarla.";
     cont.querySelectorAll("[data-accion]").forEach((b) => b.addEventListener("click", () => accionZona(b.dataset.accion, b.dataset.zona)));
+    // Diálogo de confirmación: foco inicial en Cancelar, Esc cancela, Tab no sale del diálogo
+    const dlg = cont.querySelector("[data-dialogo]");
+    if (dlg) {
+      const id = dlg.dataset.dialogo;
+      const botones = [...dlg.querySelectorAll("button")];
+      dlg.addEventListener("keydown", (ev) => {
+        if (ev.key === "Escape") { ev.preventDefault(); accionZona("cancelar", id); return; }
+        if (ev.key === "Tab" && botones.length) {
+          const i = botones.indexOf(document.activeElement);
+          const sig = ev.shiftKey ? (i <= 0 ? botones.length - 1 : i - 1) : (i === botones.length - 1 ? 0 : i + 1);
+          ev.preventDefault();
+          botones[sig].focus();
+        }
+      });
+      const cancelar = dlg.querySelector('[data-accion="cancelar"]');
+      if (cancelar) cancelar.focus();
+    }
+  }
+
+  // Devuelve el foco al botón «Simular alerta» de la zona (el que abrió el diálogo)
+  function enfocarBotonSimular(id) {
+    const b = document.querySelector(`#al-zonas [data-accion="pedir"][data-zona="${CSS.escape(id)}"]`);
+    if (b) b.focus();
   }
 
   function tarjetaZona(a, esFunc) {
-    const info = TP.INFO_AMENAZA[a.tipo_amenaza] || { icono: "warning", color: "#4B5563" };
-    const icono = `<span class="material-symbols-outlined" style="font-size:26px;color:${info.color}" aria-hidden="true">${info.icono}</span>`;
+    const tipo = TP.iconoAmenaza(a.tipo_amenaza, "", { texto: true, tamano: 22 });
+    const nombre = `<strong class="tp-lugar">${esc(a.nombre)}</strong> (${esc(a.id_zona)})`;
     let frase;
-    const nombre = `${esc(a.nombre)} (${esc(a.id_zona)})`;
     if (!a.tiene_umbral) {
-      frase = `${nombre}: <strong>Sin umbral de lluvia (amenaza de incendio)</strong>`;
+      frase = `${nombre}<br><strong>Alerta por temporada seca / sin umbral de lluvia</strong><span class="block text-on-surface-variant">El incendio de cobertura vegetal no depende de la lluvia: no hay un umbral en mm/h. Se avisa por temporada seca y por el criterio del equipo de gestión del riesgo, no por un valor medido.</span>`;
     } else {
       const n = Number(a.horas_sobre_umbral || 0);
       const u = TP.numEntero(a.umbral_lluvia_mm_h);
@@ -233,14 +291,14 @@
         : `${nombre} no superó su umbral de ${u} mm/h`;
     }
     let accion = "";
-    if (esFunc && a.tiene_umbral) {
+    if (esFunc) {
       if (ESTADO.enviando === a.id_zona) {
         accion = `<p class="text-on-surface-variant" role="status">Enviando simulación…</p>`;
       } else if (ESTADO.confirmando === a.id_zona) {
-        accion = `<div class="border border-outline-variant rounded-lg p-3 bg-surface-container-low" role="alertdialog" aria-label="Confirmar simulación">
-          <p class="mb-2">¿Simular la alerta de ${esc(a.id_zona)}? Solo se registra en el log; no se envía ningún mensaje real.</p>
-          <div class="flex gap-2"><button type="button" class="btn-primario" data-accion="confirmar" data-zona="${esc(a.id_zona)}" style="min-height:40px">Confirmar</button>
-          <button type="button" class="tp-btn-secundario" data-accion="cancelar" data-zona="${esc(a.id_zona)}" style="min-height:40px">Cancelar</button></div></div>`;
+        accion = `<div class="border border-outline-variant rounded-lg p-3 bg-surface-container-low" role="alertdialog" aria-modal="true" aria-labelledby="al-dlg-t-${esc(a.id_zona)}" data-dialogo="${esc(a.id_zona)}">
+          <p class="mb-2" id="al-dlg-t-${esc(a.id_zona)}">¿Simular la alerta de ${esc(a.id_zona)}? Solo se registra en el registro de pruebas; no se envía ningún mensaje real.</p>
+          <div class="flex gap-2"><button type="button" class="btn-primario" data-accion="confirmar" data-zona="${esc(a.id_zona)}" style="min-height:44px">Confirmar</button>
+          <button type="button" class="tp-btn-secundario" data-accion="cancelar" data-zona="${esc(a.id_zona)}" style="min-height:44px">Cancelar</button></div></div>`;
       } else {
         accion = `<button type="button" class="btn-primario w-full" data-accion="pedir" data-zona="${esc(a.id_zona)}" style="min-height:44px">Simular alerta a la zona</button>`;
       }
@@ -248,13 +306,14 @@
     const msg = ESTADO.mensajes[a.id_zona];
     const aviso = msg ? `<p class="${msg.error ? "text-error" : "text-on-surface-variant"}" role="status">${esc(msg.texto)}</p>` : "";
     return `<article class="tarjeta p-4 flex flex-col gap-3">
-      <div class="flex items-start gap-3">${icono}<p class="flex-1 min-w-0 break-words">${frase}</p></div>
+      <div>${tipo}</div>
+      <p class="min-w-0 break-words">${frase}</p>
       ${aviso}${accion}</article>`;
   }
 
   function accionZona(accion, id) {
     if (accion === "pedir") { ESTADO.confirmando = id; delete ESTADO.mensajes[id]; }
-    else if (accion === "cancelar") { ESTADO.confirmando = null; }
+    else if (accion === "cancelar") { ESTADO.confirmando = null; pintarZonas(); enfocarBotonSimular(id); return; }
     else if (accion === "confirmar") { simular(id); return; }
     pintarZonas();
   }
@@ -273,11 +332,12 @@
       ESTADO.registro.unshift(r);
       ESTADO.mensajes[id] = { texto: "Alerta simulada registrada. Vea el registro." };
     } catch (err) {
-      ESTADO.mensajes[id] = { error: true, texto: err && err.status === 401 ? "Esta acción requiere rol funcionario." : "No se pudo simular la alerta. Intente de nuevo." };
+      ESTADO.mensajes[id] = { error: true, texto: TP.mensajeError ? TP.mensajeError(err) : "No se pudo simular la alerta. Intente de nuevo." };
     }
     ESTADO.enviando = null;
     pintarZonas();
     pintarRegistro();
+    enfocarBotonSimular(id);
   }
 
   function lineaRegistro(r) {

@@ -68,4 +68,4 @@ Territorio Previene integra IA **100 % local** mediante el SDK de Python de QVAC
 
 ## 7. Decisión técnica pendiente documentada
 
-- **Factor de severidad de incendio forestal: PENDIENTE DE DECISIÓN DE ÁNGEL.** Con los pesos actuales, los datos históricos muestran mayor destrucción relativa por vivienda en incendio, pero el modelo deja 2 inmuebles críticos en incendio frente a 111 en inundación y 40 en deslizamiento. Por regla explícita del equipo, no se ha aplicado ni modificado el modelo de riesgo a la espera de esa definición institucional.
+- **Factor de severidad de incendio:** decidido y aplicado solo a esa amenaza (factor 1,00). Los factores de sitio no recogen su intensidad. Inundación y deslizamiento no lo llevan. Detalle en `docs/modelo.md` §6.

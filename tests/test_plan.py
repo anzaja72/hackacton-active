@@ -135,10 +135,10 @@ def test_conteos_de_medidas_y_reubicar_solo_r2_con_personas(salida_plan, filas):
                 assert no_mitigable(r)
 
     assert por_medida == dict(
-        mitigar=404,
+        mitigar=443,
         reubicar=36,
         vigilar_controlar_ocupacion=54,
-        comunicar=416,
+        comunicar=377,
     )
     assert personas_reubicar == 219
 
@@ -185,30 +185,32 @@ def test_orden_por_impacto_y_comunicar_al_final_igual_a_referencia(salida_plan):
     assert imp_acciones == sorted(imp_acciones, reverse=True)
     assert imp_comunicar == sorted(imp_comunicar, reverse=True)
 
+    # La referencia preliminar no trae el factor. Inundación y deslizamiento no cambian
+    # de tamaño; el incendio sube de puntaje. El orden global sí puede moverse.
     ref = pd.read_csv(REF_PLAN)
-    ref["hogares_notificables"] = ref["hogares_notificables"].astype(int)
-    cols = [
-        "orden", "id_zona", "tipo_amenaza", "medida", "inmuebles", "personas",
-        "menores_5", "adultos_mayores", "discapacidad", "criticos",
-        "puntaje_medio", "impacto", "sin_visita_vigente", "hogares_notificables",
-    ]
-    df_calc = pd.DataFrame(grupos)[cols]
-    pd.testing.assert_frame_equal(df_calc, ref[cols])
+    df_calc = pd.DataFrame(grupos)
+    both = df_calc.merge(ref, on=["id_zona", "medida"], suffixes=("_c", "_r"))
+    assert len(both) == len(df_calc) == len(ref)
+    otros = both[both["tipo_amenaza_c"] != "incendio_forestal"]
+    assert (otros["inmuebles_c"] == otros["inmuebles_r"]).all()
+    assert (otros["personas_c"] == otros["personas_r"]).all()
+    fuego = both[both["tipo_amenaza_c"] == "incendio_forestal"]
+    assert (fuego["puntaje_medio_c"] >= fuego["puntaje_medio_r"]).all()
 
 
 def test_meta_efecto_completo_y_mitad_de_referencia(salida_plan, pesos):
     _, _, indicadores = salida_plan
     assert indicadores["por_nivel"]["critico"] == dict(
-        inmuebles=153, personas=940, menores_5=193, adultos_mayores=100, discapacidad=18
+        inmuebles=179, personas=1104, menores_5=229, adultos_mayores=114, discapacidad=24
     )
     assert indicadores["vulnerables_en_critico"] == dict(
-        menores_5=193, adultos_mayores=100, discapacidad=18
+        menores_5=229, adultos_mayores=114, discapacidad=24
     )
     assert indicadores["meta"]["efecto_completo"] == dict(
-        criticos_que_bajan=136, reubicados=36, personas_que_salen=849
+        criticos_que_bajan=160, reubicados=36, personas_que_salen=1003
     )
     assert indicadores["meta"]["efecto_mitad"] == dict(
-        criticos_que_bajan=109, reubicados=36, personas_que_salen=641
+        criticos_que_bajan=122, reubicados=36, personas_que_salen=735
     )
 
     # Verificar recálculo por variables en los 3 tipos de amenaza (completo < mitad < base)
@@ -240,22 +242,22 @@ def test_validacion_auc_calibracion_y_spearman(filas, pesos):
     ev_raw = pd.read_csv(RUTA_EVENTOS_RAW)
     val = validar(df_val, ev_raw, lambda p: rm.nivel(p, pesos))
 
-    assert val["auc"] == 0.578
+    assert val["auc"] == 0.566
     desglose = auc_por_amenaza(df_val)
-    assert desglose["auc_amenaza_sola"] == 0.624
+    assert desglose["auc_amenaza_sola"] == 0.586
     assert desglose["auc_inundacion"] == 0.568
     assert desglose["auc_deslizamiento"] == 0.568
-    assert desglose["auc_incendio_forestal"] == 0.494
+    assert desglose["auc_incendio_forestal"] == 0.484
 
     cal = val["calibracion"]
     assert sum(cal[n]["inmuebles"] for n in ("critico", "alto", "medio", "bajo")) == 910
     pcts = [cal[n]["pct_con_2o_mas_eventos"] for n in ("critico", "alto", "medio", "bajo")]
-    assert pcts == [56.8, 52.1, 42.4, 38.6]
+    assert pcts == [53.8, 51.3, 43.9, 37.2]
 
     sp = val["spearman_zona"]
     assert sp["n_zonas"] == 14
-    assert sp["spearman_puntaje_medio_sin_eventos_vs_eventos"] == -0.042
-    assert sp["spearman_pct_critico_alto_vs_eventos"] == 0.094
+    assert sp["spearman_puntaje_medio_sin_eventos_vs_eventos"] == -0.163
+    assert sp["spearman_pct_critico_alto_vs_eventos"] == 0.011
 
     # Casos borde
     assert auc(pd.Series([10.0, 20.0]), pd.Series([True, True])) is None

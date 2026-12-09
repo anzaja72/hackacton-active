@@ -1,8 +1,9 @@
 /* P3 Plan de prevención — Territorio Previene. Todas las cifras salen de la API. */
-(function () {
+(async function () {
   "use strict";
 
   TP.asegurarSesionInicial(false);
+  await TP.requiereSesion(); // sin sesión válida va a /ingresar.html
   if (TP.obtenerRol() !== "funcionario") {
     location.replace("/publico.html");
     return;
@@ -11,7 +12,7 @@
   TP.renderBarraSuperior("plan", { incluirPreguntar: true });
 
   const E = TP.escapar;
-  const raiz = document.getElementById("raiz-plan");
+  const raiz = document.getElementById("contenido");
   const ORDEN_MEDIDAS = ["mitigar", "reubicar", "vigilar_controlar_ocupacion", "comunicar"];
 
   const estado = {
@@ -34,16 +35,12 @@
   }
 
   function pintarError(el, err) {
-    if (err && err.status === 401) {
-      el.innerHTML = `<div class="tp-estado-vacio"><span class="material-symbols-outlined" aria-hidden="true">lock</span><p>Esta vista requiere rol funcionario</p><button type="button" class="btn-primario" id="btn-rol">Ver como funcionario</button></div>`;
-      document.getElementById("btn-rol").addEventListener("click", () => {
-        TP.establecerRol("funcionario");
-        location.reload();
-      });
-      return;
-    }
-    el.innerHTML = `<div class="tp-estado-vacio"><span class="material-symbols-outlined" aria-hidden="true">error</span><p>No se pudieron cargar los datos (ejecute make datos modelo plan)</p><button type="button" class="btn-primario" id="btn-reintentar">Reintentar</button></div>`;
-    document.getElementById("btn-reintentar").addEventListener("click", iniciar);
+    const msg = TP.mensajeError ? TP.mensajeError(err) : "Algo falló al cargar los datos. Intente de nuevo.";
+    const sinPermiso = err && (err.status === 401 || err.status === 403);
+    const tecnico = err && err.status === 404 ? `<details><summary>Detalle técnico</summary><p>Para generar resultados: <code>make datos modelo plan</code>.</p></details>` : "";
+    el.innerHTML = `<div class="tp-estado-vacio"><span class="material-symbols-outlined" aria-hidden="true">${sinPermiso ? "lock" : "error"}</span><p role="alert">${E(msg)}</p>${sinPermiso ? `<a class="btn-primario" href="/publico.html">Ver cómo está mi barrio</a>` : `<button type="button" class="btn-primario" id="btn-reintentar">Reintentar</button>`}${tecnico}</div>`;
+    const b = document.getElementById("btn-reintentar");
+    if (b) b.addEventListener("click", iniciar);
   }
 
   /* --- Utilidades --- */
@@ -52,7 +49,7 @@
     const i = TP.INFO_MEDIDA[m];
     return i ? i.etiquetaLarga || i.etiqueta : m;
   };
-  const nombreAmenaza = (t) => (TP.INFO_AMENAZA[t] || {}).etiqueta || t;
+  const nombreAmenaza = (t) => TP.nombreAmenaza(t);
 
   function indexarZonas(geo) {
     const nombres = {};
@@ -63,16 +60,22 @@
     return nombres;
   }
 
+  // El número va dentro del tramo solo si cabe completo; si el tramo es corto, el número se lee en la leyenda de abajo
   function segmentosBarra(items) {
+    const total = items.reduce((a, s) => a + s.n, 0) || 1;
     return items
       .filter((s) => s.n > 0)
-      .map((s) => `<div style="flex:${s.n} 1 0;background:${s.color};color:${s.texto}" title="${E(s.titulo)}: ${num(s.n)}">${num(s.n)}</div>`)
+      .map((s) => {
+        const txt = num(s.n);
+        const cabe = (s.n / total) * 100 >= 6 + 2.4 * txt.length;
+        return `<div style="flex:${s.n} 1 0;background:${s.color};color:${s.texto}" title="${E(s.titulo)}: ${txt}">${cabe ? txt : ""}</div>`;
+      })
       .join("");
   }
 
   function leyendaBarra(items) {
     return items
-      .map((s) => `<span><span style="color:${s.color}" aria-hidden="true">${s.simbolo}</span> ${E(s.titulo)}</span>`)
+      .map((s) => `<span class="pl-ley-item"><span style="color:${s.color}" aria-hidden="true">${s.simbolo}</span> ${E(s.titulo)}: <b class="num">${num(s.n)}</b></span>`)
       .join("");
   }
 
@@ -107,6 +110,7 @@
       <div>
         <h2>Con efecto ${mitad ? "a la mitad" : "completo"}, <b>${num(sel.criticos_que_bajan)}</b> de los <b>${num(criticos)}</b> inmuebles críticos bajan de nivel, y <b>${num(sel.personas_que_salen)}</b> personas salen de riesgo crítico.</h2>
         <p class="pl-rango">Rango del plan: entre <b>${num(mm.criticos_que_bajan)}–${num(mc.criticos_que_bajan)}</b> críticos que bajan y <b>${num(mm.personas_que_salen)}–${num(mc.personas_que_salen)}</b> personas que salen. Además, <b>${num(sel.reubicados)}</b> viviendas se reubican.</p>
+        ${TP.supuestosMetaHtml ? TP.supuestosMetaHtml() : ""}
         <div class="pl-efecto no-print"><span id="lbl-efecto">Efecto:</span>
           <div class="tp-segmentado" role="group" aria-labelledby="lbl-efecto">
             <button type="button" data-efecto="completo" aria-pressed="${!mitad}" class="${!mitad ? "activo" : ""}">Completo</button>
@@ -117,6 +121,7 @@
       <div class="pl-barras">
         <h3>Antes <small>${num(totA)} inmuebles</small></h3>
         <div class="pl-barra" role="img" aria-label="Inmuebles por nivel antes del plan">${segmentosBarra(antes)}</div>
+        <div class="pl-leyenda pl-leyenda-antes">${leyendaBarra(antes)}</div>
         <h3>Después (efecto completo) <small>${num(totD)} inmuebles</small></h3>
         <div class="pl-barra ${mitad ? "atenuada" : ""}" role="img" aria-label="Inmuebles por nivel después del plan con efecto completo">${segmentosBarra(despues)}</div>
         ${mitad ? `<p class="pl-nota-barra">La barra «Después» está calculada solo para el efecto completo.</p>` : ""}
@@ -138,7 +143,7 @@
       const t = tot[m] || { grupos: 0, inmuebles: 0, personas: 0 };
       const info = TP.INFO_MEDIDA[m];
       const nota = m === "reubicar"
-        ? `<div class="pl-ultima">Última opción: solo riesgo no mitigable. ${num(t.inmuebles)} viviendas, ${num(t.personas)} personas</div>`
+        ? `<div class="pl-ultima">Última opción: solo riesgo no mitigable. ${num(t.inmuebles)} viviendas. <b>Personas que salen de la zona: ${num(t.personas)}</b> (se cuentan aparte, no son riesgo cero)</div>`
         : "";
       return `<div class="tarjeta pl-medida" style="color:${info.color}">
         <div>${TP.chipMedida(m, true)}</div>
@@ -179,8 +184,8 @@
     const fila = `<tr class="fila">
       <td><button type="button" class="pl-exp-btn" data-orden="${E(g.orden)}" aria-expanded="${abierta}" aria-label="${abierta ? "Ocultar" : "Ver"} detalle del grupo ${E(g.orden)}"><span class="material-symbols-outlined" aria-hidden="true">${abierta ? "expand_more" : "chevron_right"}</span></button></td>
       <td class="n"><b>${num(g.orden)}</b></td>
-      <td><b>${E(g.id_zona)}</b><div class="texto-2" style="font-size:12px">${E(nom)}</div></td>
-      <td>${TP.etiquetaAmenazaHtml(g.tipo_amenaza, true)}</td>
+      <td><b>${E(g.id_zona)}</b><div style="font-size:12px"><strong class="tp-lugar">${E(nom)}</strong></div></td>
+      <td>${TP.iconoAmenaza(g.tipo_amenaza, "", { texto: true, corto: true })}</td>
       <td>${TP.chipMedida(g.medida)}</td>
       <td class="n">${num(g.inmuebles)}</td>
       <td class="n">${num(g.personas)}</td>
@@ -189,7 +194,7 @@
       <td class="n">${num(g.discapacidad)}</td>
       <td class="n ${g.criticos > 0 ? "crit" : ""}">${num(g.criticos)}</td>
       <td class="just">${E(TP.limpiarTextoReglaSinCodigo(g.justificacion))}</td>
-      <td><a class="pl-link no-print" href="/mapa.html?grupo=${encodeURIComponent(g.orden)}">Ver en el mapa</a></td>
+      <td><a class="pl-link no-print" href="/mapa.html?grupo=${encodeURIComponent(g.orden)}">Ver en el mapa</a> <a class="pl-link no-print" href="/terreno3d.html?grupo=${encodeURIComponent(g.orden)}">Ver en 3D</a></td>
     </tr>`;
     const exp = abierta
       ? `<tr class="exp"><td></td><td colspan="12">
@@ -223,7 +228,7 @@
         <table class="pl-tabla">
           <thead><tr>
             <th scope="col"><span class="sr-only" style="position:absolute;left:-9999px">Detalle</span></th>
-            <th scope="col" class="n">Orden</th><th scope="col">Zona</th><th scope="col">Amenaza</th><th scope="col">Medida</th>
+            <th scope="col" class="n">Prioridad</th><th scope="col">Zona</th><th scope="col">Amenaza</th><th scope="col">Medida</th>
             <th scope="col" class="n">Inmuebles</th><th scope="col" class="n">Personas</th>
             <th scope="col" class="n"><span class="material-symbols-outlined" style="font-size:16px" aria-hidden="true">child_care</span> Menores de 5</th>
             <th scope="col" class="n"><span class="material-symbols-outlined" style="font-size:16px" aria-hidden="true">elderly</span> Adultos mayores</th>
@@ -261,6 +266,8 @@
     ["f-zona", "f-tipo", "f-medida"].forEach((id) => {
       document.getElementById(id).value = "";
     });
+    const st = document.getElementById("f-tipo");
+    if (st._tpSync) st._tpSync();
     pintarTabla();
   }
 
@@ -277,7 +284,7 @@
 
   function montar() {
     raiz.innerHTML = `<div class="pl-titulo">
-        <h1>Plan de prevención</h1>
+        <h1>Plan de prevención por zona y grupo</h1>
         <div class="pl-acciones no-print">
           <button type="button" class="tp-btn-secundario" id="btn-csv"><span class="material-symbols-outlined" aria-hidden="true">download</span>Exportar CSV</button>
           <button type="button" class="tp-btn-secundario" id="btn-imprimir"><span class="material-symbols-outlined" aria-hidden="true">print</span>Imprimir</button>
@@ -289,6 +296,7 @@
       ${htmlTabla()}`;
     pintarMetaYMedidas();
     pintarTabla();
+    TP.chipsAmenazaDesdeSelect(document.getElementById("f-tipo"), "Tipo de amenaza");
 
     document.getElementById("btn-csv").addEventListener("click", exportarCsv);
     document.getElementById("btn-imprimir").addEventListener("click", () => window.print());
@@ -316,7 +324,7 @@
       return;
     }
     if (!Array.isArray(plan) || !plan.length) {
-      pintarVacio(raiz, "Todavía no hay un plan generado (ejecute make datos modelo plan).", "");
+      pintarVacio(raiz, TP.mensajeError ? TP.mensajeError({ status: 404 }) : "Todavía no hay resultados calculados. Pida al equipo de datos que apruebe un lote.", "");
       return;
     }
     const geo = await TP.apiFetch("/api/zonas").catch(() => null);

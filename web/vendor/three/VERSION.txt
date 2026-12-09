@@ -1,0 +1,3 @@
+three.js 0.170.0 (MIT)
+Archivos locales: three.module.js, OrbitControls.js
+Sin CDN en la aplicación.

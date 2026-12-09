@@ -5,13 +5,13 @@ from fastapi import FastAPI
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from src.api import routes_alertas, routes_datos, routes_ia, routes_lotes
+from src.api import routes_3d, routes_alertas, routes_datos, routes_ia, routes_lotes, routes_sesion
 
 RAIZ = Path(__file__).resolve().parents[2]
 DIR_WEB = RAIZ / "web"
 
 app = FastAPI(title="Territorio Previene", version="1.0.0")
-for modulo in (routes_datos, routes_lotes, routes_ia, routes_alertas):
+for modulo in (routes_datos, routes_lotes, routes_ia, routes_alertas, routes_3d, routes_sesion):
     app.include_router(modulo.router)
 
 
@@ -28,7 +28,7 @@ def api_no_encontrada(resto: str):
 
 @app.get("/", include_in_schema=False)
 def inicio():
-    return FileResponse(DIR_WEB / "index.html")
+    return FileResponse(DIR_WEB / "inicio.html")
 
 
 # De último: sirve web/ (css, js, vendor, páginas .html)

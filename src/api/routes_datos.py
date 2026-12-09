@@ -44,7 +44,7 @@ _CACHE: dict[str, tuple[Any, Any]] = {}
 
 ETIQUETAS_AMENAZA = {
     "inundacion": "Inundación por desbordamiento",
-    "deslizamiento": "Deslizamiento de ladera",
+    "deslizamiento": "Deslizamiento (movimiento en masa)",
     "incendio_forestal": "Incendio de cobertura vegetal",
 }
 
@@ -85,7 +85,7 @@ RECOMENDACIONES_AMENAZA: dict[str, dict[str, list[str]]] = {
         ],
         "durante": [
             "Si escucha ruidos en el terreno o crujidos en las paredes, aléjese de inmediato de la ladera.",
-            "Evacúe hacia terreno firme fuera de la trayectoria del deslizamiento, nunca cuesta abajo.",
+            "Evacúe hacia terreno firme fuera de la trayectoria del deslizamiento (movimiento en masa), nunca cuesta abajo.",
             "Apoye primero la salida de niños, adultos mayores y personas con movilidad reducida.",
             "Cierre el gas y corte la energía solo si puede hacerlo sin demorar la evacuación.",
         ],
@@ -104,7 +104,7 @@ RECOMENDACIONES_AMENAZA: dict[str, dict[str, list[str]]] = {
             "Tenga a mano agua potable, paños limpios para cubrir nariz y boca, y su maletín de emergencia.",
         ],
         "durante": [
-            "Dé aviso inmediato a la línea de emergencias de su municipio si observa humo o llamas.",
+            "Dé aviso inmediato al 119 (Bomberos) o al 123 si observa humo o llamas.",
             "Cierre puertas, ventanas y la llave del gas para evitar la entrada de humo o chispas.",
             "Cúbrase nariz y boca con un paño húmedo y evacúe en dirección contraria al viento.",
             "No intente apagar fuegos extensos por su cuenta; priorice la salida segura de toda la familia.",
@@ -117,6 +117,116 @@ RECOMENDACIONES_AMENAZA: dict[str, dict[str, list[str]]] = {
         ],
     },
 }
+
+# Líneas oficiales de la Alcaldía de Barranquilla, según el tipo de amenaza.
+# No son datos de hogares: son los canales públicos de emergencia y de reporte.
+LINEAS_ATENCION: dict[str, list[dict[str, Any]]] = {
+    "inundacion": [
+        {
+            "cuando": "Si el agua ya entra o hay personas en peligro",
+            "nombre": "Línea Única de Emergencias",
+            "numeros": ["123"],
+            "detalle": "24 horas. Coordina con el CRUE, la Policía y los Bomberos.",
+        },
+        {
+            "cuando": "Si hay lesionados o necesita orientación en salud",
+            "nombre": "Salud y urgencias (CRUE)",
+            "numeros": ["379 3333"],
+            "detalle": "24 horas.",
+        },
+        {
+            "cuando": "Para reportar el riesgo o un daño, sin una emergencia en curso",
+            "nombre": "Línea Única de Atención",
+            "numeros": ["195", "+57 (605) 401 0205", "+57 (605) 316 1400"],
+            "detalle": "La 195 opera 24 horas, todos los días. Los otros dos números sirven desde celular o fuera de la ciudad.",
+        },
+    ],
+    "deslizamiento": [
+        {
+            "cuando": "Si la ladera se mueve o hay personas en peligro",
+            "nombre": "Línea Única de Emergencias",
+            "numeros": ["123"],
+            "detalle": "24 horas. Coordina con el CRUE, la Policía y los Bomberos.",
+        },
+        {
+            "cuando": "Si hace falta rescate",
+            "nombre": "Cuerpo Oficial de Bomberos de Barranquilla",
+            "numeros": ["119", "+57 (5) 344 2345", "+57 (5) 344 2421", "+57 (5) 344 6052", "+57 (5) 344 6445"],
+            "detalle": "Si la línea 119 tiene una novedad, llame al 123.",
+        },
+        {
+            "cuando": "Si hay lesionados",
+            "nombre": "Salud y urgencias (CRUE)",
+            "numeros": ["379 3333"],
+            "detalle": "24 horas. También puede usar el 123.",
+        },
+        {
+            "cuando": "Para reportar grietas o pedir una revisión, sin emergencia en curso",
+            "nombre": "Línea Única de Atención",
+            "numeros": ["195", "+57 (605) 401 0205", "+57 (605) 316 1400"],
+            "detalle": "La 195 opera 24 horas, todos los días. Los otros dos números sirven desde celular o fuera de la ciudad.",
+        },
+    ],
+    "incendio_forestal": [
+        {
+            "cuando": "Si ve humo o llamas",
+            "nombre": "Cuerpo Oficial de Bomberos de Barranquilla",
+            "numeros": ["119", "+57 (5) 344 2345", "+57 (5) 344 2421", "+57 (5) 344 6052", "+57 (5) 344 6445"],
+            "detalle": "Si la línea 119 tiene una novedad, llame al 123.",
+        },
+        {
+            "cuando": "Si hay personas en peligro o el humo ya está en la vivienda",
+            "nombre": "Línea Única de Emergencias",
+            "numeros": ["123"],
+            "detalle": "24 horas. Atiende incendios y coordina con Bomberos, Policía y el CRUE.",
+        },
+        {
+            "cuando": "Si hay personas con humo o quemaduras",
+            "nombre": "Salud y urgencias (CRUE)",
+            "numeros": ["379 3333"],
+            "detalle": "24 horas.",
+        },
+        {
+            "cuando": "Para informar la afectación cuando el fuego ya está controlado",
+            "nombre": "Línea Única de Atención",
+            "numeros": ["195", "+57 (605) 401 0205", "+57 (605) 316 1400"],
+            "detalle": "La 195 opera 24 horas, todos los días. Los otros dos números sirven desde celular o fuera de la ciudad.",
+        },
+    ],
+}
+
+CANALES_ALCALDIA = {
+    "nombre": "Canales de la Alcaldía, si no es una emergencia en curso",
+    "numeros": ["+57 312 219 5227", "+57 310 442 0195"],
+    "correo": "atencionalciudadano@barranquilla.gov.co",
+    "detalle": "WhatsApp de orientación y trámites. No reemplaza al 123 ni al 119.",
+}
+
+
+def _html_lineas_atencion(tipo: str) -> str:
+    """Lista imprimible de a quién llamar, según la amenaza de la vivienda."""
+    filas = LINEAS_ATENCION.get(tipo) or LINEAS_ATENCION["inundacion"]
+
+    def _nums(numeros: list[str]) -> str:
+        return ", ".join(f"<strong>{html.escape(n)}</strong>" for n in numeros)
+
+    items = "\n".join(
+        "<li><span>{cuando}. {nombre}: {nums}. {detalle}</span></li>".format(
+            cuando=html.escape(f["cuando"]),
+            nombre=html.escape(f["nombre"]),
+            nums=_nums(f["numeros"]),
+            detalle=html.escape(f["detalle"]),
+        )
+        for f in filas
+    )
+    canales = (
+        f'<p>Canales de la Alcaldía, si no es una emergencia en curso: WhatsApp '
+        f'<strong>{html.escape(CANALES_ALCALDIA["numeros"][0])}</strong> o '
+        f'<strong>{html.escape(CANALES_ALCALDIA["numeros"][1])}</strong>, '
+        f'correo {html.escape(CANALES_ALCALDIA["correo"])}. {html.escape(CANALES_ALCALDIA["detalle"])}</p>'
+    )
+    return f"<ul class=\"lista-lineas\">\n{items}\n</ul>\n{canales}"
+
 
 CAMPOS_CONTEO_GRUPO = (
     "inmuebles",
@@ -1042,6 +1152,8 @@ def obtener_resumen_publico(
         "por_zona": lista_zonas,
         "por_barrio": barrios_agg,
         "recomendaciones": RECOMENDACIONES_AMENAZA,
+        "lineas_atencion": LINEAS_ATENCION,
+        "canales_alcaldia": CANALES_ALCALDIA,
     }
 
 
@@ -1173,6 +1285,7 @@ def obtener_ficha_familiar(
     simbolo_niv, nombre_niv = SIMBOLOS_NIVEL.get(inm_res["nivel"], ("●", inm_res["nivel"].upper()))
     puntaje_txt = _fmt_es(inm_res["puntaje"], 1)
     guia = RECOMENDACIONES_AMENAZA.get(tipo, RECOMENDACIONES_AMENAZA["inundacion"])
+    lineas_html = _html_lineas_atencion(tipo)
     lote_txt, fecha_txt = _info_lote_activo()
 
     def _li(items_txt: list[str]) -> str:
@@ -1187,8 +1300,20 @@ def obtener_ficha_familiar(
     localidad_esc = html.escape(inm_res["localidad"])
     zona_esc = html.escape(inm_res["id_zona"])
     am_esc = html.escape(etiqueta_am)
-    lote_esc = html.escape(lote_txt)
     fecha_esc = html.escape(fecha_txt)
+    # Pie sin jerga: el lote de muestra se llama «datos de ejemplo»
+    if lote_txt.lower().startswith("sample"):
+        pie_datos = f"Datos de ejemplo · generado el {fecha_txt}"
+    else:
+        pie_datos = f"Datos del lote {lote_txt} · generado el {fecha_txt}"
+    pie_datos_esc = html.escape(pie_datos)
+    banda_txt = {
+        "critico": "Crítico (70 o más)",
+        "alto": "Alto (55 a 69,9)",
+        "medio": "Medio (40 a 54,9)",
+        "bajo": "Bajo (menos de 40)",
+    }.get(inm_res["nivel"], nombre_niv.capitalize())
+    puntaje_banda_esc = html.escape(f"{puntaje_txt} de 100 · {banda_txt}")
 
     documento_html = f"""<!DOCTYPE html>
 <html lang="es">
@@ -1350,6 +1475,9 @@ def obtener_ficha_familiar(
       font-weight: 600;
       background: #F9FAFB;
     }}
+    .emergencia p {{ margin: 0 0 6px; }}
+    .lista-lineas {{ margin: 0 0 8px; padding-left: 18px; font-weight: 500; }}
+    .lista-lineas li {{ margin-bottom: 4px; }}
     .pie {{
       display: flex;
       justify-content: space-between;
@@ -1400,7 +1528,7 @@ def obtener_ficha_familiar(
   <main class="hoja-a4">
     <header class="encabezado">
       <span>Oficina de Gestión del Riesgo — Municipio</span>
-      <span>Documento informativo familiar (C2)</span>
+      <span>Documento informativo familiar</span>
     </header>
 
     <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
@@ -1427,7 +1555,7 @@ def obtener_ficha_familiar(
 
     <section class="bloque-nivel" aria-label="Nivel de riesgo">
       <div class="nivel-titulo">{simbolo_niv} Nivel de riesgo: {nombre_niv}</div>
-      <div class="nivel-puntaje">{puntaje_txt} de 100</div>
+      <div class="nivel-puntaje">{puntaje_banda_esc}</div>
     </section>
 
     <section aria-label="Razones del nivel de riesgo">
@@ -1461,14 +1589,16 @@ def obtener_ficha_familiar(
       </div>
     </section>
 
-    <section class="emergencia" aria-label="Emergencias y punto de encuentro">
-      En caso de emergencia: comuníquese con la línea de emergencias de su municipio.
-      Punto de encuentro acordado: ____________________________________ (indicado en la visita).
+    <section class="emergencia" aria-label="A quién llamar en Barranquilla">
+      <p>A quién llamar en Barranquilla, según esta amenaza</p>
+      {lineas_html}
+      <p>Punto de encuentro acordado: ____________________________________ (indicado en la visita).</p>
+      <p>Fuente: líneas oficiales de la Alcaldía de Barranquilla.</p>
     </section>
 
     <footer class="pie">
-      <span>Datos del lote {lote_esc} · generado el {fecha_esc}</span>
-      <span>Uso preventivo comunitario · sin datos personales</span>
+      <span>{pie_datos_esc}</span>
+      <span>Datos sintéticos de demostración · Uso preventivo comunitario · sin datos personales</span>
     </footer>
   </main>
 </body>

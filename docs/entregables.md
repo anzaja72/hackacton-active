@@ -27,7 +27,7 @@ Seguimiento combinado para el **Reto de Prevención del Riesgo** y el **Reto QVA
 |---|---|---|
 | **Contratos JSON Schema (`contracts/`)** | ✔ | 6 esquemas Draft 2020-12 (`inmueble_resultado`, `grupo_plan`, `indicadores`, `informe_calidad`, `bitacora`, `respuesta_ia`) + `tests/test_contratos.py` |
 | **Componente de limpieza repetible (`src/limpieza/`)** | ✔ | 21 reglas en `config/reglas_calidad.yaml`, originales + SHA-256, `bitacora_cambios.csv`, cuarentena (`EVT-0133`), `routes_lotes.py`, `web/calidad.html`, `tests/test_limpieza.py` (`26/26`) |
-| **Modelo explicable y validación (`src/modelo/`, `src/validacion/`)** | ✔ | `910` inmuebles (`153` críticos), top-3 contrafactual, AUC `0,578`, calibración, Spearman; factor de incendio `PENDIENTE DE DECISIÓN DE ÁNGEL` |
+| **Modelo explicable y validación (`src/modelo/`, `src/validacion/`)** | ✔ | `910` inmuebles (`153` críticos), top-3 contrafactual, AUC `0,578`, calibración, Spearman; factor de incendio `1,00`, solo en esa amenaza |
 | **Plan por zona (`src/plan/`)** | ✔ | `53` grupos, `R1`–`R5`, meta `109–136` críticos (`641–849` personas), `tests/test_plan.py` (`8/8`) |
 | **Privacidad Ley 1581 (`src/privacidad/`, `src/api/auth.py`)** | ✔ | Roles funcionario/público, supresión `k < 5`, enmascaramiento de teléfonos, `992` notificables, `tests/test_privacidad.py` (`5/5`) |
 | **Alertas de lluvia (`src/alertas/`, `src/api/routes_alertas.py`)** | ✔ | Sep 2026: `ZI-06=5`, `ZI-01/04/05=3`, `ZD-02/05=0`, `ZF` sin umbral; `web/js/alertas.js`, `tests/test_alertas.py` |

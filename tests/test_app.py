@@ -27,7 +27,7 @@ def _H():
 
 PAGINAS = [
     "/", "/index.html", "/mapa.html", "/plan.html", "/alertas.html", "/campo.html",
-    "/publico.html", "/calidad.html", "/css/tokens.css", "/css/app.css", "/js/comun.js",
+    "/publico.html", "/calidad.html", "/inicio.html", "/resumen.html", "/css/tokens.css", "/css/app.css", "/js/comun.js",
     "/js/mapa-base.js", "/vendor/leaflet/leaflet.js",
 ]
 
@@ -122,3 +122,14 @@ def test_badge_lote_no_dice_aprobado_con_lote_pendiente():
     assert "lote.estado" in js
     d = c.get("/api/lotes/sample/calidad", headers=_H()).json()
     assert isinstance(d.get("lote"), dict) and "estado" in d["lote"]
+
+
+def test_cada_pagina_tiene_contenido_principal():
+    """Enlace «Saltar al contenido» necesita <main id="contenido"> en cada página."""
+    for f in sorted(WEB.glob("*.html")):
+        assert 'id="contenido"' in f.read_text(encoding="utf-8"), f.name
+
+
+def test_raiz_sirve_inicio():
+    r = c.get("/")
+    assert r.status_code == 200 and "¿Qué va a hacer hoy?" in r.text

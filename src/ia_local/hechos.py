@@ -15,10 +15,22 @@ from typing import Any
 
 RAIZ = Path(__file__).resolve().parents[2]
 
+# Etiquetas visibles (decisión de producto): el valor interno no cambia.
 ETIQUETAS_TIPO = {
     "inundacion": "inundación",
-    "deslizamiento": "deslizamiento",
-    "incendio_forestal": "incendio forestal",
+    "deslizamiento": "deslizamiento (movimiento en masa)",
+    "incendio_forestal": "incendio de cobertura vegetal",
+}
+ETIQUETAS_TIPO_CAP = {
+    "inundacion": "Inundación",
+    "deslizamiento": "Deslizamiento (movimiento en masa)",
+    "incendio_forestal": "Incendio de cobertura vegetal",
+}
+ETIQUETAS_GRUPO = {
+    "menores_5": "menores de 5 años",
+    "adultos_mayores": "adultos mayores",
+    "discapacidad": "personas con discapacidad",
+    "personas": "personas",
 }
 
 ETIQUETAS_NIVEL = {
@@ -86,6 +98,59 @@ def _sanitizar_hechos(hechos: list[dict[str, Any]]) -> list[dict[str, Any]]:
             raise ValueError("Intento de incluir campos sensibles de hogar en hechos de IA")
         limpios.append({"dato": dato, "valor": valor, "fuente": fuente})
     return limpios
+
+
+_CACHE_INM: dict[str, Any] = {"mtime": None, "datos": None}
+
+
+def inmuebles_cacheados() -> tuple[list[dict[str, Any]], str]:
+    """Inmuebles del modelo con caché por fecha de archivo (el asistente los consulta a menudo)."""
+    ruta = RAIZ / "data" / "out" / "resultados_inmuebles.csv"
+    try:
+        marca = ruta.stat().st_mtime
+    except OSError:
+        marca = None
+    if _CACHE_INM["datos"] is None or _CACHE_INM["mtime"] != marca:
+        _CACHE_INM["datos"] = _cargar_inmuebles()
+        _CACHE_INM["mtime"] = marca
+    return _CACHE_INM["datos"]
+
+
+def catalogo_barrios() -> list[str]:
+    """Nombres de barrio presentes en los resultados (para detectar el alcance de una pregunta)."""
+    try:
+        inm, _ = inmuebles_cacheados()
+    except Exception:
+        return []
+    return sorted({r["barrio"] for r in inm if r.get("barrio")})
+
+
+def describir_alcance(params: dict[str, Any]) -> str:
+    """Frase corta del alcance pedido: «incendio de cobertura vegetal, zona ZI-01, barrio X»."""
+    partes: list[str] = []
+    if params.get("tipo_amenaza"):
+        partes.append(ETIQUETAS_TIPO.get(params["tipo_amenaza"], params["tipo_amenaza"]))
+    if params.get("id_zona"):
+        partes.append(f"zona {str(params['id_zona']).upper()}")
+    if params.get("barrio"):
+        partes.append(f"barrio {params['barrio']}")
+    if params.get("localidad"):
+        partes.append(str(params["localidad"]))
+    return ", ".join(partes)
+
+
+def _frase_alcance(params: dict[str, Any]) -> str:
+    """«por incendio de cobertura vegetal en la zona ZI-01»: complemento de «riesgo crítico»."""
+    partes: list[str] = []
+    if params.get("tipo_amenaza"):
+        partes.append("por " + ETIQUETAS_TIPO.get(params["tipo_amenaza"], params["tipo_amenaza"]))
+    if params.get("id_zona"):
+        partes.append(f"en la zona {str(params['id_zona']).upper()}")
+    if params.get("barrio"):
+        partes.append(f"en el barrio {params['barrio']}")
+    if params.get("localidad"):
+        partes.append(f"en la {params['localidad']}")
+    return " ".join(partes)
 
 
 def _cargar_zonas_info() -> dict[str, dict[str, Any]]:
@@ -286,6 +351,15 @@ def _hechos_zonas_prioritarias(params: dict[str, Any]) -> dict[str, Any]:
     loc = params.get("localidad")
     tipo = params.get("tipo_amenaza")
     medida = params.get("medida")
+    barrio = params.get("barrio")
+
+    zonas_barrio: set[str] | None = None
+    if barrio:
+        try:
+            inm, _ = inmuebles_cacheados()
+            zonas_barrio = {r["id_zona"] for r in inm if r["barrio"] == barrio}
+        except Exception:
+            zonas_barrio = set()
 
     filtradas = []
     for g in plan:
@@ -297,11 +371,31 @@ def _hechos_zonas_prioritarias(params: dict[str, Any]) -> dict[str, Any]:
             loc_z = zonas_info.get(g["id_zona"], {}).get("localidad", "")
             if loc_z != loc:
                 continue
+        if zonas_barrio is not None and g["id_zona"] not in zonas_barrio:
+            continue
         filtradas.append(g)
+
+    etiqueta_filtro = []
+    if tipo:
+        etiqueta_filtro.append(ETIQUETAS_TIPO.get(tipo, tipo))
+    if loc:
+        etiqueta_filtro.append(loc)
+    if barrio:
+        etiqueta_filtro.append(f"barrio {barrio}")
+    if medida:
+        etiqueta_filtro.append(f"medida {ETIQUETAS_MEDIDA.get(medida, medida)}")
+    ctx = f" para {', '.join(etiqueta_filtro)}" if etiqueta_filtro else ""
 
     if not filtradas:
         hechos = _sanitizar_hechos(
-            [{"dato": "grupos encontrados con ese filtro", "valor": 0, "fuente": fuente}]
+            [
+                {"dato": "grupos encontrados con ese filtro", "valor": 0, "fuente": fuente},
+                *(
+                    [{"dato": "filtro aplicado", "valor": ", ".join(etiqueta_filtro), "fuente": fuente}]
+                    if etiqueta_filtro
+                    else []
+                ),
+            ]
         )
         return {
             "intencion": "zonas_prioritarias",
@@ -312,48 +406,45 @@ def _hechos_zonas_prioritarias(params: dict[str, Any]) -> dict[str, Any]:
                 {"texto": "Ver en el mapa →", "ruta": "/mapa.html"},
             ],
             "primera_prioridad": None,
-            "plantilla": "No hay grupos del plan con los filtros solicitados (0 grupos).",
+            "plantilla": f"No hay grupos del plan{ctx} (0 grupos).",
             "forzar_plantilla": True,
+            "obligatorios": [],
         }
 
     top = filtradas[:3]
     hechos_raw: list[dict[str, Any]] = []
-    etiqueta_filtro = []
-    if tipo:
-        etiqueta_filtro.append(ETIQUETAS_TIPO.get(tipo, tipo))
-    if loc:
-        etiqueta_filtro.append(loc)
-    if medida:
-        etiqueta_filtro.append(f"medida {ETIQUETAS_MEDIDA.get(medida, medida)}")
     if etiqueta_filtro:
         hechos_raw.append(
             {"dato": "filtro aplicado", "valor": ", ".join(etiqueta_filtro), "fuente": fuente}
         )
+    hechos_raw.append(
+        {"dato": "grupos del plan con este alcance", "valor": len(filtradas), "fuente": fuente}
+    )
 
+    lineas: list[str] = []
     for idx, g in enumerate(top, start=1):
         med_txt = ETIQUETAS_MEDIDA.get(g["medida"], g["medida"])
         tipo_txt = ETIQUETAS_TIPO.get(g["tipo_amenaza"], g["tipo_amenaza"])
         desc = (
-            f"{g['id_zona']} ({tipo_txt}, medida {med_txt}: "
+            f"{g['id_zona']}, {tipo_txt}: medida {med_txt} en "
             f"{fmt_entero(g['inmuebles'])} inmuebles, {fmt_entero(g['personas'])} personas, "
-            f"{fmt_entero(g['menores_5'])} menores de 5 años, {fmt_entero(g['criticos'])} críticos)"
+            f"{fmt_entero(g['menores_5'])} menores de 5 años, {fmt_entero(g['criticos'])} críticos"
         )
         hechos_raw.append({"dato": f"prioridad {idx}", "valor": desc, "fuente": fuente})
+        lineas.append(
+            f"Prioridad {idx}: {g['id_zona']}, {tipo_txt}. El plan propone {med_txt} en "
+            f"{fmt_entero(g['inmuebles'])} inmuebles donde viven {fmt_entero(g['personas'])} personas "
+            f"({fmt_entero(g['menores_5'])} menores de 5 años y {fmt_entero(g['criticos'])} inmuebles críticos)."
+        )
 
     p1 = top[0]
-    med1 = ETIQUETAS_MEDIDA.get(p1["medida"], p1["medida"])
-    ctx = f" para {', '.join(etiqueta_filtro)}" if etiqueta_filtro else ""
-    frases = [
-        f"Atienda primero {p1['id_zona']}{ctx}: el plan propone {med1} en "
-        f"{fmt_entero(p1['inmuebles'])} inmuebles donde viven {fmt_entero(p1['personas'])} personas "
-        f"({fmt_entero(p1['menores_5'])} menores de 5 años y {fmt_entero(p1['criticos'])} inmuebles críticos)."
-    ]
-    if len(top) > 1:
-        siguientes = ", ".join(
-            f"{g['id_zona']} ({fmt_entero(g['inmuebles'])} inmuebles, {fmt_entero(g['personas'])} personas)"
-            for g in top[1:]
-        )
-        frases.append(f"Siguen en orden de prioridad {siguientes}.")
+    encabezado = f"Prioridades del plan{ctx}:"
+    cierre = (
+        f"Se muestran las {len(top)} primeras de {fmt_entero(len(filtradas))} grupos del plan con este alcance."
+        if len(filtradas) > len(top)
+        else ""
+    )
+    plantilla = encabezado + "\n" + "\n".join(lineas) + (("\n" + cierre) if cierre else "")
 
     return {
         "intencion": "zonas_prioritarias",
@@ -364,8 +455,9 @@ def _hechos_zonas_prioritarias(params: dict[str, Any]) -> dict[str, Any]:
             {"texto": "Ver en el mapa →", "ruta": f"/mapa.html?zona={p1['id_zona']}"},
         ],
         "primera_prioridad": p1["id_zona"],
-        "plantilla": " ".join(frases),
+        "plantilla": plantilla,
         "forzar_plantilla": False,
+        "obligatorios": [g["id_zona"] for g in top],
     }
 
 
@@ -406,7 +498,7 @@ def _hechos_meta_plan(_params: dict[str, Any]) -> dict[str, Any]:
         f"Con ello salen de riesgo crítico entre {fmt_entero(ind['personas_salen_mitad'])} y "
         f"{fmt_entero(ind['personas_salen_completo'])} personas, según se logre la mitad o el efecto completo de las obras."
     )
-    # Regla dura (§14.7): meta_plan SIEMPRE usa plantilla fija para no perder el rango 109–136
+    # Regla dura: meta_plan SIEMPRE usa plantilla fija para no perder el rango calculado.
     return {
         "intencion": "meta_plan",
         "hechos": _sanitizar_hechos(hechos_raw),
@@ -445,7 +537,7 @@ def _hechos_por_que_inmueble(params: dict[str, Any]) -> dict[str, Any]:
     hechos_raw: list[dict[str, Any]] = [
         {
             "dato": "inmueble y ubicación",
-            "valor": f"{match['id_inmueble']} en barrio {match['barrio']}, zona {match['id_zona']} ({tipo})",
+            "valor": f"{match['id_inmueble']} en barrio {match['barrio']}, zona {match['id_zona']}, {tipo}",
             "fuente": fuente,
         },
         {
@@ -484,7 +576,7 @@ def _hechos_por_que_inmueble(params: dict[str, Any]) -> dict[str, Any]:
     hechos_raw.append({"dato": "medida del plan", "valor": post_desc, "fuente": fuente})
 
     plantilla = (
-        f"El inmueble {match['id_inmueble']} (barrio {match['barrio']}, zona {match['id_zona']}, {tipo}) "
+        f"El inmueble {match['id_inmueble']} (barrio {match['barrio']}, zona {match['id_zona']}, amenaza de {tipo}) "
         f"tiene {fmt_decimal(match['puntaje'])} puntos (nivel {niv}) y habitan {fmt_entero(match['personas'])} personas. "
         f"Las 3 variables que más suben su puntaje son: {', '.join(factores_txt)}. "
         f"{frase_post}"
@@ -537,7 +629,7 @@ def _hechos_resumen_zona(params: dict[str, Any]) -> dict[str, Any]:
     hechos_raw: list[dict[str, Any]] = [
         {
             "dato": "zona y amenaza",
-            "valor": f"{id_zona} ({nombre}, {tipo}, {loc})",
+            "valor": f"{id_zona}: {nombre}, {tipo}, {loc}",
             "fuente": fuente_inm,
         },
         {"dato": "total de inmuebles en la zona", "valor": total_inm, "fuente": fuente_inm},
@@ -564,7 +656,7 @@ def _hechos_resumen_zona(params: dict[str, Any]) -> dict[str, Any]:
         )
 
     plantilla = (
-        f"La zona {id_zona} ({nombre}, {tipo} en {loc}) reúne {fmt_entero(total_inm)} inmuebles "
+        f"La zona {id_zona} ({nombre}, amenaza de {tipo} en {loc}) reúne {fmt_entero(total_inm)} inmuebles "
         f"con {fmt_entero(personas)} personas, de los cuales {fmt_entero(criticos)} están en riesgo crítico."
         f"{frase_plan}"
     )
@@ -582,35 +674,181 @@ def _hechos_resumen_zona(params: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def _hechos_vulnerables_critico(_params: dict[str, Any]) -> dict[str, Any]:
-    ind, fuente = _cargar_indicadores()
+def _hechos_vulnerables_critico(params: dict[str, Any]) -> dict[str, Any]:
+    """Población vulnerable en riesgo crítico, con filtro opcional de tipo, zona, barrio y localidad.
+
+    Con filtro, los números se calculan inmueble por inmueble (data/out). Sin filtro se usan
+    los indicadores globales. Nunca se atribuye un total a un filtro.
+    """
+    ind, fuente_ind = _cargar_indicadores()
     v = ind["vulnerables_en_critico"]
-    m5 = int(v["menores_5"])
-    am = int(v["adultos_mayores"])
-    disc = int(v["discapacidad"])
+    grupo = params.get("grupo") or None
+    filtros = {k: params.get(k) for k in ("tipo_amenaza", "id_zona", "barrio", "localidad") if params.get(k)}
+    enlace_mapa = "/mapa.html?nivel=critico"
+    if filtros.get("tipo_amenaza"):
+        enlace_mapa += f"&tipo={filtros['tipo_amenaza']}"
+
+    def _valor_grupo(m5: int, am: int, disc: int, pers: int) -> int:
+        return {"menores_5": m5, "adultos_mayores": am, "discapacidad": disc, "personas": pers}[grupo]
+
+    if not filtros:
+        m5, am, disc = int(v["menores_5"]), int(v["adultos_mayores"]), int(v["discapacidad"])
+        crit, pers = int(ind["criticos_hoy"]), int(ind["personas_critico_hoy"])
+        fuente = fuente_ind
+        hechos_raw = [
+            {"dato": "inmuebles en riesgo crítico", "valor": crit, "fuente": fuente},
+            {"dato": "personas totales en riesgo crítico", "valor": pers, "fuente": fuente},
+            {"dato": "menores de 5 años en riesgo crítico", "valor": m5, "fuente": fuente},
+            {"dato": "adultos mayores en riesgo crítico", "valor": am, "fuente": fuente},
+            {"dato": "personas con discapacidad en riesgo crítico", "valor": disc, "fuente": fuente},
+        ]
+        base = (
+            f"En los {fmt_entero(crit)} inmuebles en riesgo crítico (todas las amenazas) viven "
+            f"{fmt_entero(pers)} personas, entre ellas {fmt_entero(m5)} menores de 5 años, "
+            f"{fmt_entero(am)} adultos mayores y {fmt_entero(disc)} personas con discapacidad."
+        )
+        obligatorios = [fmt_entero(crit), fmt_entero(pers), fmt_entero(m5), fmt_entero(am), fmt_entero(disc)]
+        if grupo == "menores_5":
+            plantilla = f"Hay {fmt_entero(m5)} menores de 5 años en riesgo crítico (el dato disponible para niños). {base}"
+        elif grupo == "adultos_mayores":
+            plantilla = f"Hay {fmt_entero(am)} adultos mayores en riesgo crítico. {base}"
+        elif grupo == "discapacidad":
+            plantilla = f"Hay {fmt_entero(disc)} personas con discapacidad en riesgo crítico. {base}"
+        else:
+            plantilla = base
+        return {
+            "intencion": "vulnerables_critico",
+            "hechos": _sanitizar_hechos(hechos_raw),
+            "fuentes": [fuente],
+            "enlaces": [
+                {"texto": "Ver en el plan →", "ruta": "/plan.html"},
+                {"texto": "Ver en el mapa →", "ruta": enlace_mapa},
+            ],
+            "primera_prioridad": None,
+            "plantilla": plantilla,
+            "forzar_plantilla": False,
+            "obligatorios": obligatorios,
+        }
+
+    # --- Con alcance: cálculo inmueble por inmueble ---
+    desc = describir_alcance(filtros)
+    frase = _frase_alcance(filtros)
+    try:
+        inmuebles, fuente = inmuebles_cacheados()
+    except Exception:
+        inmuebles, fuente = [], "Modelo de riesgo por inmueble"
+    if not inmuebles:
+        return {
+            "intencion": "vulnerables_critico",
+            "hechos": _sanitizar_hechos(
+                [
+                    {"dato": "alcance solicitado sin dato separado", "valor": desc, "fuente": fuente},
+                    {"dato": "inmuebles en riesgo crítico (todas las amenazas)", "valor": int(ind["criticos_hoy"]), "fuente": fuente_ind},
+                    {"dato": "menores de 5 años en riesgo crítico (todas las amenazas)", "valor": int(v["menores_5"]), "fuente": fuente_ind},
+                ]
+            ),
+            "fuentes": [fuente_ind],
+            "enlaces": [{"texto": "Ver en el mapa →", "ruta": enlace_mapa}],
+            "primera_prioridad": None,
+            "plantilla": (
+                f"No tengo ese dato separado por {desc}. En total (todas las amenazas) hay "
+                f"{fmt_entero(ind['criticos_hoy'])} inmuebles en riesgo crítico con "
+                f"{fmt_entero(v['menores_5'])} menores de 5 años."
+            ),
+            "forzar_plantilla": True,
+            "obligatorios": [],
+        }
+
+    def _coincide(r: dict[str, Any]) -> bool:
+        if filtros.get("tipo_amenaza") and r["tipo_amenaza"] != filtros["tipo_amenaza"]:
+            return False
+        if filtros.get("id_zona") and r["id_zona"].upper() != str(filtros["id_zona"]).upper():
+            return False
+        if filtros.get("barrio") and r["barrio"] != filtros["barrio"]:
+            return False
+        if filtros.get("localidad") and r["localidad"] != filtros["localidad"]:
+            return False
+        return True
+
+    en_alcance = [r for r in inmuebles if _coincide(r)]
+    if not en_alcance:
+        return {
+            "intencion": "vulnerables_critico",
+            "hechos": _sanitizar_hechos(
+                [{"dato": "inmuebles encontrados con ese alcance", "valor": 0, "fuente": fuente}]
+                + [{"dato": "alcance consultado", "valor": desc, "fuente": fuente}]
+            ),
+            "fuentes": [fuente],
+            "enlaces": [{"texto": "Ver en el mapa →", "ruta": "/mapa.html"}],
+            "primera_prioridad": None,
+            "plantilla": f"No hay inmuebles en los resultados para {desc} (0 inmuebles).",
+            "forzar_plantilla": True,
+            "obligatorios": [],
+        }
+
+    crit_r = [r for r in en_alcance if r["nivel"] == "critico"]
+    crit = len(crit_r)
+    pers = sum(r["personas"] for r in crit_r)
+    m5 = sum(r["menores_5"] for r in crit_r)
+    am = sum(r["adultos_mayores"] for r in crit_r)
+    disc = sum(r["discapacidad"] for r in crit_r)
+
     hechos_raw = [
-        {"dato": "inmuebles en riesgo crítico", "valor": ind["criticos_hoy"], "fuente": fuente},
-        {"dato": "personas totales en riesgo crítico", "valor": ind["personas_critico_hoy"], "fuente": fuente},
-        {"dato": "menores de 5 años en riesgo crítico", "valor": m5, "fuente": fuente},
-        {"dato": "adultos mayores en riesgo crítico", "valor": am, "fuente": fuente},
-        {"dato": "personas con discapacidad en riesgo crítico", "valor": disc, "fuente": fuente},
+        {"dato": "alcance de la consulta", "valor": desc, "fuente": fuente},
+        {"dato": "inmuebles en riesgo crítico en este alcance", "valor": crit, "fuente": fuente},
+        {"dato": "personas totales en riesgo crítico en este alcance", "valor": pers, "fuente": fuente},
+        {"dato": "menores de 5 años en riesgo crítico en este alcance", "valor": m5, "fuente": fuente},
+        {"dato": "adultos mayores en riesgo crítico en este alcance", "valor": am, "fuente": fuente},
+        {"dato": "personas con discapacidad en riesgo crítico en este alcance", "valor": disc, "fuente": fuente},
     ]
-    plantilla = (
-        f"En los {fmt_entero(ind['criticos_hoy'])} inmuebles en riesgo crítico viven "
-        f"{fmt_entero(ind['personas_critico_hoy'])} personas, entre ellas {fmt_entero(m5)} menores de 5 años, "
-        f"{fmt_entero(am)} adultos mayores y {fmt_entero(disc)} personas con discapacidad."
+    if grupo:
+        total_ciudad = _valor_grupo(
+            int(v["menores_5"]), int(v["adultos_mayores"]), int(v["discapacidad"]), int(ind["personas_critico_hoy"])
+        )
+        hechos_raw.append(
+            {
+                "dato": f"{ETIQUETAS_GRUPO[grupo]} en riesgo crítico en toda la ciudad (todas las amenazas)",
+                "valor": total_ciudad,
+                "fuente": fuente_ind,
+            }
+        )
+        pie = (
+            f" Esta cifra es solo de ese alcance: en toda la ciudad, con todas las amenazas, "
+            f"son {fmt_entero(total_ciudad)} {ETIQUETAS_GRUPO[grupo]}."
+        )
+    else:
+        pie = ""
+
+    detalle = (
+        f"En los {fmt_entero(crit)} inmuebles en riesgo crítico {frase} viven {fmt_entero(pers)} personas, "
+        f"entre ellas {fmt_entero(m5)} menores de 5 años, {fmt_entero(am)} adultos mayores y "
+        f"{fmt_entero(disc)} personas con discapacidad."
     )
+    if grupo == "menores_5":
+        inicio = f"Hay {fmt_entero(m5)} menores de 5 años en riesgo crítico {frase} (el dato disponible para niños). "
+    elif grupo == "adultos_mayores":
+        inicio = f"Hay {fmt_entero(am)} adultos mayores en riesgo crítico {frase}. "
+    elif grupo == "discapacidad":
+        inicio = f"Hay {fmt_entero(disc)} personas con discapacidad en riesgo crítico {frase}. "
+    elif grupo == "personas":
+        inicio = f"Hay {fmt_entero(pers)} personas en riesgo crítico {frase}. "
+    else:
+        inicio = ""
+    plantilla = f"{inicio}{detalle}{pie}"
+    obligatorios = [fmt_entero(x) for x in (crit, pers, m5, am, disc)]
+
     return {
         "intencion": "vulnerables_critico",
         "hechos": _sanitizar_hechos(hechos_raw),
-        "fuentes": [fuente],
+        "fuentes": [fuente] + ([fuente_ind] if grupo else []),
         "enlaces": [
             {"texto": "Ver en el plan →", "ruta": "/plan.html"},
-            {"texto": "Ver en el mapa →", "ruta": "/mapa.html?nivel=critico"},
+            {"texto": "Ver en el mapa →", "ruta": enlace_mapa},
         ],
         "primera_prioridad": None,
         "plantilla": plantilla,
         "forzar_plantilla": False,
+        "obligatorios": obligatorios,
     }
 
 
@@ -684,11 +922,11 @@ def _hechos_alertas_lluvia(params: dict[str, Any]) -> dict[str, Any]:
             hechos_raw = [
                 {
                     "dato": "zona sin umbral de lluvia",
-                    "valor": f"{id_zona} (incendio forestal, sin umbral de lluvia)",
+                    "valor": f"{id_zona} (incendio de cobertura vegetal, sin umbral de lluvia)",
                     "fuente": fuente,
                 }
             ]
-            plantilla = f"La zona {id_zona} es de incendio forestal y no tiene umbral de lluvia aplicable."
+            plantilla = f"La zona {id_zona} es de incendio de cobertura vegetal y no tiene umbral de lluvia aplicable."
         else:
             umbral = fmt_entero(a["umbral_lluvia_mm_h"])
             horas = int(a["horas_sobre_umbral"])

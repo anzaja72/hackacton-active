@@ -3,7 +3,7 @@
 Herramienta web local para la **gestión del riesgo territorial** (inundación, deslizamiento e incendio de cobertura vegetal) con modelo explicable 0–100, componente repetible de limpieza de datos, plan de prevención por zona con metas en rango, privacidad bajo Ley 1581 de 2012 e **IA 100 % local con QVAC** (sin APIs ni librerías en la nube).
 
 > **Aviso de datos y repositorio abierto:** todos los datos incluidos en `data/raw/` son **100 % sintéticos**. Este repositorio está preparado para publicación abierta: **no contiene `.env`, tokens ni claves reales** (use `.env.example` como plantilla local).
-> **Decisión técnica pendiente:** el factor de severidad de incendio forestal está **PENDIENTE DE DECISIÓN DE ÁNGEL** y no se aplica ni modifica el modelo.
+> **Factor de severidad de incendio:** decidido. Solo incendio de cobertura vegetal, factor 1,00 en `config/pesos.yaml`. Inundación y deslizamiento no lo llevan. Ver `docs/modelo.md` §6.
 
 ---
 
@@ -24,6 +24,18 @@ make datos && make modelo && make plan
 # 4. Levantar la aplicación web y API local en http://127.0.0.1:8000 (Swagger en /docs)
 make api
 ```
+
+## Acceso de funcionarios (usuario y clave)
+
+QVAC no trae autenticación de usuarios (solo una API key compartida para su servidor), así que el acceso se resuelve **localmente en FastAPI**: usuario y clave, clave guardada solo como hash PBKDF2-SHA256 con sal, sesión en memoria que vence a las 8 horas y bloqueo de 5 minutos tras 5 intentos fallidos. La vista ciudadana (`/publico.html`) no pide clave.
+
+**DEMO para el jurado:** entre en `/ingresar.html` con usuario `funcionario.demo` y clave `Previene-2026`.
+> En producción este usuario se cambia o se borra de `config/usuarios.json`. No hay token fijo en el navegador ni valor por defecto en el servidor.
+
+- Añadir otro usuario: `.venv-qvac/bin/python scripts/crear_usuario.py nombre.apellido` (pide la clave sin mostrarla) e imprime `FUNCIONARIO_USUARIO` y `FUNCIONARIO_CLAVE_HASH` (`sal$hash`) para pegar en `.env`; con `--json` imprime la entrada para `config/usuarios.json`.
+- Token de servicio para scripts y pruebas: solo existe si se define `FUNCIONARIO_TOKEN` en el entorno o en `.env`. Las pruebas lo definen en `tests/conftest.py`.
+- API: `POST /api/sesion` (`usuario`, `clave`) devuelve `token`; `GET /api/sesion` informa el rol; `DELETE /api/sesion` cierra la sesión. El token se envía como `Authorization: Bearer …`.
+- En la versión publicada sin servidor (Netlify) solo se valida el usuario de demostración en el navegador y la pantalla lo avisa: **ese acceso no protege los datos**.
 
 > **Modo sin QVAC:** si no instala `requirements-ia.txt` o fija `activo: false` en `config/ia_local.yaml`, la aplicación funciona por completo degradando el asistente a plantillas deterministas verificadas y las sugerencias de limpieza a similitud de texto (`difflib`).
 
@@ -46,8 +58,8 @@ make api
 ## Cifras clave del lote base (`sample`, datos sintéticos)
 
 - **Limpieza (`lotes/sample/informe_calidad.json`):** `915` inmuebles de entrada → `910` limpios, `1.220` hogares, `51` correcciones automáticas, `138` marcas (`39` construcciones de 2026 sin visita vigente), `1` evento en cuarentena (`EVT-0133`) y `0` bloqueantes pendientes.
-- **Riesgo (`data/out/indicadores.json`):** `153` inmuebles críticos (`940` personas: `193` menores de 5 años, `100` adultos mayores, `18` con discapacidad), `317` altos, `259` medios y `181` bajos.
-- **Plan (`data/out/plan_por_grupo.json`):** `53` grupos (`404` mitigar, `36` reubicar con `219` personas, `54` vigilar, `416` comunicar). Meta de reducción: **109–136 inmuebles críticos** bajan de nivel y **641–849 personas** salen de riesgo crítico.
+- **Riesgo (`data/out/indicadores.json`):** `179` inmuebles críticos (`1.104` personas: `229` menores de 5 años, `114` adultos mayores, `24` con discapacidad), `330` altos, `254` medios y `147` bajos. Incluye el factor de severidad de incendio (1,00).
+- **Plan (`data/out/plan_por_grupo.json`):** `53` grupos (`443` mitigar, `36` reubicar con `219` personas, `54` vigilar, `377` comunicar). Meta de reducción: **122–160 inmuebles críticos** bajan de nivel y **735–1.003 personas** salen de riesgo crítico.
 - **IA local (Apple M5, `QWEN3_4B_INST_Q4_K_M` + `EMBEDDINGGEMMA_300M_Q4_0`):** `10/10` respuestas verificadas en `make evaluar-ia` (`1,89 s/pregunta` en promedio), `0` llamadas externas de IA y `992` hogares que aceptan notificaciones.
 
 ---

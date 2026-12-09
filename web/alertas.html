@@ -2,6 +2,7 @@
 <html lang="es-CO">
 <head>
   <meta charset="utf-8"/>
+  <link rel="icon" href="/img/favicon.svg" type="image/svg+xml">
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <title>Alertas · Territorio Previene</title>
   <link rel="stylesheet" href="/css/tokens.css"/>
@@ -16,8 +17,8 @@
             "secondary": "#42617f",
             "secondary-fixed-dim": "#aacaec",
             "on-tertiary-fixed-variant": "#930303",
-            "surface": "#f7f8fa",
-            "background": "#f7f8fa",
+            "surface": "#faf8ff",
+            "background": "#faf8ff",
             "on-primary-fixed-variant": "#07497d",
             "on-surface-variant": "#4b5563",
             "error-container": "#ffdad6",
@@ -29,7 +30,7 @@
             "on-error-container": "#93000a",
             "surface-container": "#edeef0",
             "tertiary": "#6f0001",
-            "primary": "#00355f",
+            "primary": "#002e87",
             "inverse-surface": "#2e3132",
             "outline": "#727780",
             "tertiary-container": "#980906",
@@ -38,7 +39,7 @@
             "surface-container-high": "#e7e8ea",
             "tertiary-fixed": "#ffdad5",
             "on-error": "#ffffff",
-            "primary-container": "#0f4c81",
+            "primary-container": "#0943b5",
             "surface-container-highest": "#e1e2e4",
             "on-secondary-container": "#41607e",
             "outline-variant": "#e5e7eb",
@@ -112,20 +113,20 @@
 </head>
 <body class="bg-surface text-on-surface antialiased">
   <header id="tp-header-root" class="tp-header"></header>
-  <main id="raiz-alertas" class="max-w-7xl mx-auto px-4 md:px-margin py-6 space-y-6">
+  <main id="contenido" tabindex="-1" class="max-w-7xl mx-auto px-4 md:px-margin py-6 space-y-6">
     <div class="flex flex-wrap items-end justify-between gap-4">
       <div>
-        <h1 class="text-headline-lg font-bold">Alertas de lluvia · septiembre de 2026</h1>
-        <p class="text-body-md text-on-surface-variant mt-1">Lluvia por hora en cada estación frente al umbral de las zonas que vigila.</p>
+        <h1 id="alertas-titulo" class="text-headline-lg font-bold">Alertas de lluvia</h1>
+        <p class="text-body-md text-on-surface-variant mt-1">Lluvia por hora en cada estación frente al umbral de las zonas de inundación y de deslizamiento (movimiento en masa). Las zonas de incendio no tienen umbral de lluvia: se alertan por temporada seca.</p>
       </div>
       <form id="alertas-filtro" class="flex flex-wrap items-end gap-3">
         <label class="text-label-lg">Desde
-          <input type="date" id="alertas-desde" class="block mt-1 border border-outline-variant rounded-lg px-2 py-1.5 bg-surface-container-lowest text-body-md"/>
+          <input type="date" id="alertas-desde" class="block mt-1 border border-outline-variant rounded-lg px-2 py-1.5 bg-surface-container-lowest text-body-md" style="min-height:44px"/>
         </label>
         <label class="text-label-lg">Hasta
-          <input type="date" id="alertas-hasta" class="block mt-1 border border-outline-variant rounded-lg px-2 py-1.5 bg-surface-container-lowest text-body-md"/>
+          <input type="date" id="alertas-hasta" class="block mt-1 border border-outline-variant rounded-lg px-2 py-1.5 bg-surface-container-lowest text-body-md" style="min-height:44px"/>
         </label>
-        <button type="submit" class="btn-primario" style="min-height:38px">Aplicar</button>
+        <button type="submit" class="btn-primario" style="min-height:44px">Aplicar</button>
       </form>
     </div>
     <div id="alertas-root">
@@ -136,8 +137,9 @@
   <script src="/js/alertas.js"></script>
   <script>
     // Arranque de la página: barra superior síncrona y carga inicial
-    (function () {
+    (async function () {
       TP.asegurarSesionInicial(false);
+      await TP.requiereSesion(); // sin sesión válida va a /ingresar.html
       TP.renderBarraSuperior("alertas");
       var d = document.getElementById("alertas-desde"), h = document.getElementById("alertas-hasta");
       var raiz = document.getElementById("alertas-root");

@@ -2,8 +2,7 @@
 
 El modelo de riesgo (`src/modelo/risk_model.py`, funciones puras sin I/O) calcula un puntaje determinista y explicable de **0 a 100** para cada inmueble a partir de la tabla de pesos en `config/pesos.yaml`. La IA local **no** participa en el cálculo ni en la asignación de niveles.
 
-> **Nota crítica — Factor de severidad de incendio: PENDIENTE DE DECISIÓN DE ÁNGEL.**
-> Actualmente NO se aplica ningún factor de severidad diferenciado por tipo de amenaza ni se han modificado los pesos base. Ver sección 6.
+> **Factor de severidad de incendio: decidido por Ángel (2026-12-09).** Solo incendio de cobertura vegetal, factor `1.0` en `config/pesos.yaml`. Ver sección 6.
 
 ---
 
@@ -108,8 +107,18 @@ La validación (`src/validacion/validar.py`) recalcula el puntaje **sin `eventos
 
 ---
 
-## 6. Decisión abierta: factor de severidad de incendio
+## 6. Factor de severidad de incendio (decisión de Ángel)
 
-> **PENDIENTE DE DECISIÓN DE ÁNGEL (no se aplica ni modifica el modelo).**
+El incendio de cobertura vegetal es un evento distinto. Material, estado y distancia a la vegetación no recogen su intensidad, y por eso el modelo sin factor dejaba **2** inmuebles críticos en incendio frente a **111** de inundación y **40** de deslizamiento.
 
-Los eventos históricos de incendio muestran la mayor tasa de eventos (`21,11` por 100 inmuebles) y destrucción relativa (`24,44` viviendas destruidas por 100 inmuebles frente a `7,94` en deslizamiento y `6,88` en inundación), concentrada en temporada seca (79,0 % entre diciembre y marzo). Con la fórmula vigente sin factor diferencial, incendio aporta solo **2** de los 153 críticos. El análisis preliminar en `ref/analisis_incendio.py` (`ref/DISENO.md` §12) deja documentada la alternativa de introducir una severidad por tipo como amenaza secundaria, pero queda **estrictamente desactivada** hasta decisión explícita de Ángel.
+Los eventos históricos muestran la disparidad: **24,44** viviendas destruidas por cada 100 inmuebles en incendio, frente a **7,94** en deslizamiento y **6,88** en inundación (`ref/analisis_incendio.py`). Normalizado al tipo más severo, el factor del incendio es **1,00**. Inundación (0,281) y deslizamiento (0,325) no se aplican: sus variables de sitio ya los diferencian.
+
+Entra como amenaza secundaria, solo en incendio:
+
+$$
+A' = 1 - (1 - A)\,(1 - 1{,}00) = 1
+$$
+
+La amenaza de esos inmuebles parte del máximo de la escala. Lo que sigue distinguiendo una vivienda de otra es su vulnerabilidad física y social. Si el plan incluye franja cortafuego, esa obra resta un escalón (0,30) después del factor, para que la medida siga bajando el puntaje.
+
+Con el factor, el sample queda en **179** críticos (1.104 personas: 229 menores de 5 años, 114 adultos mayores y 24 con discapacidad), **330** altos, **254** medios y **147** bajos. De los críticos, **28** son de incendio. La meta pasa a **122–160** inmuebles y **735–1.003** personas. El AUC del modelo queda en **0,566**.

@@ -13,9 +13,15 @@ data/out/
 data/lotes/
 # Documentos de los organizadores: no se redistribuyen
 ref/retos/
+# Terreno 3D: crudos pesados. El relieve de demostración vive en web/datos3d/
+data/raw/*.tif
+data/3d/crudo/
+insumos_igac/
+build-3d/
 # Capas externas: se suben solo si su licencia lo permite
 data/capas/*.geojson
 data/capas/*.fuente.json
 graphify-out/
+.netlify/
 lotes/
 logs/

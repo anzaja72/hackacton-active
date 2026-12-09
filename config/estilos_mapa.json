@@ -3,21 +3,21 @@
   "amenaza": {
     "inundacion": {
       "etiqueta": "Inundación",
-      "icono": "water",
-      "alta":  {"fillColor": "#1E5AA8", "fillOpacity": 0.38, "color": "#163F75", "weight": 2,   "dashArray": null},
-      "media": {"fillColor": "#6FA8DC", "fillOpacity": 0.22, "color": "#1E5AA8", "weight": 1.5, "dashArray": "6 4"}
+      "icono": "water_drop",
+      "alta":  {"fillColor": "#1D4ED8", "fillOpacity": 0.42, "color": "#1E3A8A", "weight": 2,   "dashArray": null},
+      "media": {"fillColor": "#93C5FD", "fillOpacity": 0.34, "color": "#2563EB", "weight": 1.5, "dashArray": "6 4"}
     },
     "deslizamiento": {
-      "etiqueta": "Deslizamiento",
+      "etiqueta": "Deslizamiento (movimiento en masa)",
       "icono": "landslide",
-      "alta":  {"fillColor": "#7B4B2A", "fillOpacity": 0.38, "color": "#54321C", "weight": 2,   "dashArray": null},
-      "media": {"fillColor": "#C49A6C", "fillOpacity": 0.24, "color": "#7B4B2A", "weight": 1.5, "dashArray": "6 4"}
+      "alta":  {"fillColor": "#7C2D12", "fillOpacity": 0.42, "color": "#4A1A0A", "weight": 2,   "dashArray": null},
+      "media": {"fillColor": "#D6A77A", "fillOpacity": 0.38, "color": "#9A5B2E", "weight": 1.5, "dashArray": "6 4"}
     },
     "incendio_forestal": {
       "etiqueta": "Incendio de cobertura vegetal",
       "icono": "local_fire_department",
-      "alta":  {"fillColor": "#8E24AA", "fillOpacity": 0.38, "color": "#5E1773", "weight": 2,   "dashArray": null},
-      "media": {"fillColor": "#CE93D8", "fillOpacity": 0.24, "color": "#8E24AA", "weight": 1.5, "dashArray": "6 4"}
+      "alta":  {"fillColor": "#B91C1C", "fillOpacity": 0.42, "color": "#7F1D1D", "weight": 2,   "dashArray": null},
+      "media": {"fillColor": "#F87171", "fillOpacity": 0.36, "color": "#DC2626", "weight": 1.5, "dashArray": "6 4"}
     }
   },
   "cauce": {"color": "#0284C7", "weight": 3, "opacity": 0.9, "etiqueta": "Cauce"},

@@ -2,8 +2,9 @@
 <html lang="es-CO">
 <head>
   <meta charset="utf-8"/>
+  <link rel="icon" href="/img/favicon.svg" type="image/svg+xml">
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
-  <title>Visitas · Territorio Previene</title>
+  <title>Agenda de campo · Territorio Previene</title>
   <link rel="stylesheet" href="/css/tokens.css"/>
   <link rel="stylesheet" href="/css/app.css"/>
   <script src="/vendor/tailwind.js"></script>
@@ -16,8 +17,8 @@
             "secondary": "#42617f",
             "secondary-fixed-dim": "#aacaec",
             "on-tertiary-fixed-variant": "#930303",
-            "surface": "#f7f8fa",
-            "background": "#f7f8fa",
+            "surface": "#faf8ff",
+            "background": "#faf8ff",
             "on-primary-fixed-variant": "#07497d",
             "on-surface-variant": "#4b5563",
             "error-container": "#ffdad6",
@@ -29,7 +30,7 @@
             "on-error-container": "#93000a",
             "surface-container": "#edeef0",
             "tertiary": "#6f0001",
-            "primary": "#00355f",
+            "primary": "#002e87",
             "inverse-surface": "#2e3132",
             "outline": "#727780",
             "tertiary-container": "#980906",
@@ -38,7 +39,7 @@
             "surface-container-high": "#e7e8ea",
             "tertiary-fixed": "#ffdad5",
             "on-error": "#ffffff",
-            "primary-container": "#0f4c81",
+            "primary-container": "#0943b5",
             "surface-container-highest": "#e1e2e4",
             "on-secondary-container": "#41607e",
             "outline-variant": "#e5e7eb",
@@ -107,23 +108,48 @@
     };
   </script>
   <style>
-    body { overflow-x: hidden; }
+    body { overflow-x: hidden; padding-bottom: 148px; }
     .material-symbols-outlined { font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24; vertical-align: middle; }
-    .campo-btn { min-height: 48px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; border-radius: 8px; font-weight: 600; font-size: 15px; padding: 8px 12px; text-decoration: none; cursor: pointer; border: 1px solid var(--borde); background: #fff; color: var(--marca); width: 100%; }
+    .campo-btn { min-height: 48px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; border-radius: 8px; font-weight: 600; font-size: 15px; padding: 8px 12px; text-decoration: none; cursor: pointer; border: 1px solid var(--borde); background: #fff; color: var(--marca); width: 100%; text-align: center; }
     .campo-btn.primario { background: var(--marca); color: #fff; border-color: var(--marca); }
     .campo-btn.hecho { background: #ECFDF5; color: #065F46; border-color: #A7F3D0; }
+    .campo-btn:focus-visible, .campo-nav a:focus-visible { outline: 3px solid #F59E0B; outline-offset: 2px; }
     .campo-num { width: 32px; height: 32px; border-radius: 50%; border: 1px solid var(--borde); display: inline-flex; align-items: center; justify-content: center; font-weight: 700; flex-shrink: 0; background: var(--fondo); }
     .campo-tarjeta.visitada { opacity: .8; }
+    .campo-tarjeta:focus { outline: 3px solid #F59E0B; outline-offset: 2px; }
+    .campo-seg { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .campo-seg button { min-height: 48px; border: 1px solid var(--borde); border-radius: 10px; background: #fff; color: var(--marca); font-weight: 600; font-size: 15px; padding: 6px 8px; cursor: pointer; }
+    .campo-seg button[aria-pressed="true"] { background: var(--marca); color: #fff; border-color: var(--marca); }
+    .campo-aviso { border: 1px solid #FCD34D; background: #FFFBEB; color: #78350F; border-radius: 10px; padding: 10px 12px; }
+    #campo-barra { position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; background: #fff; border-top: 1px solid var(--borde); padding: 8px 16px calc(8px + env(safe-area-inset-bottom)); box-shadow: 0 -2px 8px rgba(0,0,0,.08); }
+    #campo-barra .interior { max-width: 640px; margin: 0 auto; display: grid; gap: 6px; }
+    .campo-nav { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+    .campo-nav a { min-height: 48px; display: inline-flex; flex-direction: column; align-items: center; justify-content: center; font-weight: 700; font-size: 12px; color: var(--texto-2); text-decoration: none; border-radius: 8px; }
+    .campo-nav a .material-symbols-outlined { font-size: 22px; }
+    .campo-nav a[aria-current="page"] { background: #DBE1FF; color: var(--marca); }
   </style>
 </head>
 <body class="bg-surface text-on-surface antialiased">
   <header id="tp-header-root" class="tp-header"></header>
-  <main id="raiz-campo" class="max-w-screen-sm mx-auto px-4 py-5">
+  <main id="contenido" tabindex="-1">
+  <div id="raiz-campo" class="max-w-screen-sm mx-auto px-4 py-5">
     <div class="tp-estado-carga" role="status" aria-live="polite">
       <div class="tp-spinner" aria-hidden="true"></div>
       <p>Cargando agenda de visitas…</p>
     </div>
+  </div>
   </main>
+  <nav id="campo-barra" class="tp-barra-inferior" aria-label="Acciones de la agenda">
+    <div class="interior">
+      <button type="button" id="campo-siguiente" class="campo-btn primario">Siguiente visita →</button>
+      <div class="campo-nav">
+        <a href="/campo.html" aria-current="page"><span class="material-symbols-outlined" aria-hidden="true">directions_walk</span>Visitas</a>
+        <a href="/mapa.html"><span class="material-symbols-outlined" aria-hidden="true">map</span>Mapa</a>
+        <a href="/alertas.html"><span class="material-symbols-outlined" aria-hidden="true">notifications_active</span>Alertas</a>
+        <a href="/inicio.html"><span class="material-symbols-outlined" aria-hidden="true">swap_horiz</span>Tarea</a>
+      </div>
+    </div>
+  </nav>
   <script src="/js/comun.js"></script>
   <script src="/js/campo.js"></script>
 </body>

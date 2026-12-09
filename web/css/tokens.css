@@ -9,17 +9,17 @@
 
 :root{
   /* Base */
-  --fondo:#F7F8FA; --superficie:#FFFFFF; --texto:#111827; --texto-2:#4B5563;
-  --borde:#E5E7EB; --marca:#0F4C81; --marca-texto:#FFFFFF;
-  /* Riesgo del inmueble (siempre con etiqueta y forma) */
-  --nivel-critico:#B42318; --nivel-critico-texto:#FFFFFF;
-  --nivel-alto:#E86A12;    --nivel-alto-texto:#1A1A1A;
-  --nivel-medio:#F4C430;   --nivel-medio-texto:#1A1A1A;
-  --nivel-bajo:#5B7A99;    --nivel-bajo-texto:#FFFFFF;
+  --fondo:#FAF8FF; --superficie:#FFFFFF; --texto:#142334; --texto-2:#434653;
+  --borde:#C4C6D6; --marca:#0943B5; --marca-texto:#FFFFFF;
+  /* Riesgo del inmueble (siempre con etiqueta y forma). Paleta del rediseño de la Alcaldía. */
+  --nivel-critico:#BA1A1A; --nivel-critico-texto:#FFFFFF;
+  --nivel-alto:#B45309;    --nivel-alto-texto:#FFFFFF;
+  --nivel-medio:#0943B5;   --nivel-medio-texto:#FFFFFF;
+  --nivel-bajo:#15803D;    --nivel-bajo-texto:#FFFFFF;
   /* Amenaza del sitio */
-  --amenaza-inundacion-alta:#1E5AA8;    --amenaza-inundacion-media:#6FA8DC;
-  --amenaza-deslizamiento-alta:#7B4B2A; --amenaza-deslizamiento-media:#C49A6C;
-  --amenaza-incendio-alta:#8E24AA;      --amenaza-incendio-media:#CE93D8;
+  --amenaza-inundacion-alta:#1D4ED8;    --amenaza-inundacion-media:#93C5FD;
+  --amenaza-deslizamiento-alta:#7C2D12; --amenaza-deslizamiento-media:#D6A77A;
+  --amenaza-incendio-alta:#B91C1C;      --amenaza-incendio-media:#F87171;
   --cauce:#0284C7;
   /* Medida del plan (chips con borde) */
   --medida-mitigar:#1D4ED8; --medida-reubicar:#6D28D9;
@@ -54,10 +54,11 @@ body{margin:0;font-variant-numeric:tabular-nums}
 .nivel-medio::before{content:"●"}
 .nivel-bajo{background:var(--nivel-bajo);color:var(--nivel-bajo-texto)}
 .nivel-bajo::before{content:"○"}
-/* Chips de medida: borde, sin relleno sólido */
-.medida{display:inline-flex;align-items:center;gap:4px;padding:1px 9px;border:1.5px solid currentColor;border-radius:var(--radio-pill);background:#fff;font-weight:600;font-size:.9em}
-.medida-mitigar{color:var(--medida-mitigar)}.medida-reubicar{color:var(--medida-reubicar)}
-.medida-vigilar{color:var(--medida-vigilar)}.medida-comunicar{color:var(--medida-comunicar)}
+/* Medida del plan: etiqueta de texto plana (sin borde, sombra ni cursor de botón) */
+.medida{display:inline-flex;align-items:center;gap:6px;padding:2px 8px;border:0;border-radius:4px;background:#F3F4F6;color:#1F2937;box-shadow:none;cursor:default;font-weight:600;font-size:.92em;user-select:text}
+.medida::before{content:"";width:8px;height:8px;border-radius:2px;background:currentColor;flex:none}
+.medida-mitigar::before{background:var(--medida-mitigar)}.medida-reubicar::before{background:var(--medida-reubicar)}
+.medida-vigilar::before{background:var(--medida-vigilar)}.medida-comunicar::before{background:var(--medida-comunicar)}
 /* Amenaza */
 .amenaza-inundacion{color:var(--amenaza-inundacion-alta)}
 .amenaza-deslizamiento{color:var(--amenaza-deslizamiento-alta)}

@@ -2,7 +2,7 @@
 // Solo rol funcionario (P0, P1 y P3). Cero CDN y cero llamadas externas: /api/ia/preguntar y /api/ia/estado.
 (function () {
   const EJEMPLOS = [
-    "¿Qué zona atiendo primero?",
+    "¿Cuáles son las zonas prioritarias?",
     "¿Cuánto baja el riesgo con el plan?",
     "¿Por qué INM-00473 es crítico?",
   ];
@@ -46,14 +46,7 @@
         localStorage.getItem("territorio_rol") ||
         localStorage.getItem("rol");
       if (rol === "publico" || rol === "ciudadania") return "";
-      return (
-        localStorage.getItem("funcionario_token") ||
-        localStorage.getItem("territorio_token") ||
-        localStorage.getItem("token_funcionario") ||
-        localStorage.getItem("token") ||
-        sessionStorage.getItem("funcionario_token") ||
-        ""
-      );
+      return sessionStorage.getItem("tp_token") || "";
     } catch (_) {
       return "";
     }
@@ -115,6 +108,24 @@
       .p7-submit:hover{background:#00355F}
       .p7-submit:disabled{opacity:.55;cursor:not-allowed}
       .p7-priv{margin:0;font-size:12px;line-height:16px;color:var(--texto-2,#4B5563)}
+      /* Respuesta completa y visible (punto 4 del cliente) */
+      .p7-respuesta{white-space:pre-line;overflow-wrap:anywhere}
+      .p7-pensando{display:flex;align-items:center;gap:10px;color:var(--texto-2,#4B5563)}
+      .p7-spinner{width:16px;height:16px;border-radius:999px;border:2px solid #D1D5DB;border-top-color:var(--marca,#0F4C81);animation:p7-gira .8s linear infinite;flex-shrink:0}
+      @keyframes p7-gira{to{transform:rotate(360deg)}}
+      @media (prefers-reduced-motion:reduce){.p7-spinner{animation:none}}
+      .p7-hechos{width:100%;box-sizing:border-box;border:1px solid var(--borde,#E5E7EB);border-radius:8px;background:var(--superficie,#FFFFFF);padding:0 12px}
+      .p7-hechos>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-size:13px;line-height:18px;font-weight:600;color:var(--texto,#111827)}
+      .p7-hechos ul{list-style:none;margin:0;padding:0 0 10px;display:flex;flex-direction:column;gap:8px}
+      .p7-hechos li{font-size:13px;line-height:18px;color:var(--texto,#111827);overflow-wrap:anywhere}
+      .p7-h-dato{color:var(--texto-2,#4B5563)}
+      .p7-h-fuente{display:block;font-size:11.5px;line-height:16px;color:var(--texto-2,#4B5563)}
+      .p7-chips-lista{display:flex;flex-direction:column;gap:8px;align-items:stretch;padding:4px 0 10px}
+      .p7-chips-lista .p7-chip{font-size:13px;line-height:18px;padding:8px 12px}
+      .p7-chip,.p7-link,.p7-submit,.p7-input{min-height:44px;box-sizing:border-box}
+      .p7-close{min-width:44px;min-height:44px}
+      .p7-chip:focus-visible,.p7-link:focus-visible,.p7-submit:focus-visible,.p7-close:focus-visible,.p7-hechos>summary:focus-visible{outline:3px solid var(--marca,#0F4C81);outline-offset:2px}
+      @media (max-width:640px){.p7-form{flex-wrap:wrap}.p7-input{flex:1 1 100%}.p7-submit{flex:1 1 100%}.p7-feed{padding:12px}.p7-foot{padding:12px}}
     `;
     document.head.appendChild(st);
   }
@@ -333,6 +344,208 @@
     return `<div class="p7-badge p7-badge-gris"><span class="material-symbols-outlined" style="font-size:16px" aria-hidden="true">verified</span><span>Respuesta automática · cifras verificadas</span></div>`;
   }
 
+  /* ---------- Banco de respuestas precalculadas (versión sin servidor / respaldo) ---------- */
+  const TIEMPO_MAX_MS = 30000;
+  const STOP = new Set(
+    "el la los las un una unos unas de del en a al y o u e que es son hay se si por con para cual cuales cuanto cuantos cuanta cuantas como me mi lo le su sus este esta estos estas donde qué quien".split(" ")
+  );
+  const CANON = [
+    [/^(nino|nina|ninos|ninas|ninez|menor|menores|infante|infantes|bebe|bebes)$/, "menores"],
+    [/^(abuelo|abuelos|mayor|mayores|anciano|ancianos|tercera|edad)$/, "mayores"],
+    [/^(discapacidad|discapacitado|discapacitados|discapacitada|discapacitadas)$/, "discapacidad"],
+    [/^(incendio|incendios|forestal|forestales|vegetal|cobertura|quema|quemas)$/, "incendio"],
+    [/^(inundacion|inundaciones|desbordamiento|rio|cauce)$/, "inundacion"],
+    [/^(deslizamiento|deslizamientos|ladera|masa|movimiento|remocion)$/, "deslizamiento"],
+    [/^(prioridad|prioridades|prioritaria|prioritarias|prioritario|prioritarios|primero|atender|atiendo|atencion|intervenir)$/, "prioridad"],
+    [/^(critico|criticos|criticas|critica)$/, "critico"],
+    [/^(baja|bajan|bajar|reduce|reducen|disminuye|disminuyen|meta)$/, "baja"],
+    [/^(inmueble|inmuebles|vivienda|viviendas|casa|casas)$/, "inmueble"],
+    [/^(zona|zonas)$/, "zona"],
+    [/^(lluvia|lluvias|umbral|alerta|alertas|precipitacion)$/, "lluvia"],
+    [/^(calidad|limpieza|lote|datos)$/, "calidad"],
+    [/^(construccion|construcciones|nueva|nuevas|visita|visitas|visitar)$/, "construccion"],
+  ];
+  let bancoEstatico = null;
+
+  function normalizarTexto(s) {
+    return String(s || "")
+      .toLowerCase()
+      .normalize("NFD")
+      .replace(/[̀-ͯ]/g, "");
+  }
+
+  function fichas(texto) {
+    const set = new Set();
+    normalizarTexto(texto)
+      .replace(/\b(?:inm|z[idf])-\d+\b/g, " ")
+      .replace(/[^a-z0-9 ]+/g, " ")
+      .split(/\s+/)
+      .forEach((p) => {
+        if (!p || p.length < 2 || STOP.has(p) || /^\d+$/.test(p)) return;
+        const canon = CANON.find(([re]) => re.test(p));
+        set.add(canon ? canon[1] : p);
+      });
+    return set;
+  }
+
+  function codigosDe(texto) {
+    return (String(texto || "").match(/\b(?:INM|Z[IDF])-\d+\b/gi) || []).map((c) => {
+      const [pref, num] = c.toUpperCase().split("-");
+      return pref + "-" + num.padStart(pref === "INM" ? 5 : 2, "0");
+    });
+  }
+
+  function tipoDeFichas(f) {
+    const t = ["incendio", "inundacion", "deslizamiento"].filter((x) => f.has(x));
+    return t.length === 1 ? t[0] : null;
+  }
+
+  function grupoDeFichas(f) {
+    const g = ["menores", "mayores", "discapacidad"].filter((x) => f.has(x));
+    return g.length === 1 ? g[0] : null;
+  }
+
+  const GRUPO_ENTRADA = { menores_5: "menores", adultos_mayores: "mayores", discapacidad: "discapacidad" };
+  const TIPO_ENTRADA = { incendio_forestal: "incendio", inundacion: "inundacion", deslizamiento: "deslizamiento" };
+
+  function puntuar(pregunta, entrada) {
+    const fq = fichas(pregunta);
+    const fe = fichas(entrada.pregunta);
+    if (!fq.size || !fe.size) return 0;
+    let comunes = 0;
+    fq.forEach((x) => { if (fe.has(x)) comunes += 1; });
+    let score = (2 * comunes) / (fq.size + fe.size);
+    const cq = codigosDe(pregunta);
+    const ce = codigosDe(entrada.pregunta);
+    if (cq.length) {
+      if (!cq.every((c) => ce.includes(c))) return 0;
+      score = Math.max(score, 0.75);
+    } else if (ce.length) {
+      score *= 0.5;
+    }
+    if (tipoDeFichas(fq) !== (TIPO_ENTRADA[entrada.tipo] || null)) score *= 0.35;
+    if (["menores", "mayores", "discapacidad"].some((x) => fq.has(x)) && entrada.intencion !== "vulnerables_critico") {
+      score *= 0.4;
+    }
+    if (entrada.intencion === "vulnerables_critico" && grupoDeFichas(fq) !== (GRUPO_ENTRADA[entrada.grupo] || null)) {
+      score *= 0.6;
+    }
+    return score;
+  }
+
+  async function cargarBanco() {
+    if (bancoEstatico !== null) return bancoEstatico;
+    try {
+      const r = await fetch("/estatico/api/ia/respuestas.json");
+      const d = r.ok ? await r.json() : null;
+      bancoEstatico = d && Array.isArray(d.preguntas) ? d.preguntas : false;
+    } catch (_) {
+      bancoEstatico = false;
+    }
+    return bancoEstatico;
+  }
+
+  async function mejorCoincidencia(pregunta) {
+    const banco = await cargarBanco();
+    if (!banco) return { entrada: null, score: 0, banco: [] };
+    let mejor = null;
+    let mejorScore = 0;
+    banco.forEach((e) => {
+      const sc = puntuar(pregunta, e);
+      if (sc > mejorScore) { mejorScore = sc; mejor = e; }
+    });
+    return { entrada: mejorScore >= 0.45 ? mejor : null, score: mejorScore, banco };
+  }
+
+  /* ---------- Pintado de respuestas ---------- */
+  function fmtValor(v) {
+    if (typeof v === "number" && Number.isFinite(v)) {
+      if (Number.isInteger(v) && v >= 1990 && v <= 2035) return String(v);
+      return v.toLocaleString("es-CO", { maximumFractionDigits: 1 });
+    }
+    return v == null ? "" : String(v);
+  }
+
+  function renderHechos(hechos) {
+    if (!Array.isArray(hechos) || !hechos.length) return "";
+    const items = hechos
+      .map((h) => {
+        const dato = String(h.dato || "");
+        const cap = dato.charAt(0).toUpperCase() + dato.slice(1);
+        return `<li><span class="p7-h-dato">${escapar(cap)}:</span> <strong>${escapar(fmtValor(h.valor))}</strong><span class="p7-h-fuente">Fuente: ${escapar(h.fuente || "")}</span></li>`;
+      })
+      .join("");
+    return `<details class="p7-hechos" open><summary>Datos de esta respuesta (${hechos.length})</summary><ul>${items}</ul></details>`;
+  }
+
+  function resaltarRespuesta(texto) {
+    return resaltarCodigos(texto).replace(/(Prioridades del plan|Prioridad \d+:)/g, '<strong style="font-weight:600">$1</strong>');
+  }
+
+  function pintarRespuesta(filaIA, d, opciones) {
+    const op = opciones || {};
+    const fuentesLista = Array.isArray(d.fuentes) && d.fuentes.length ? d.fuentes.map(escapar).join(" · ") : "Plan por zona";
+    const tiempoTxt = typeof d.tiempo_s === "number" && !op.precalculada ? ` · ${escapar(fmtTiempo(d.tiempo_s))}` : "";
+    const enlaces = Array.isArray(d.enlaces) && d.enlaces.length
+      ? d.enlaces
+      : [{ texto: "Ver en el plan →", ruta: "/plan.html" }, { texto: "Ver en el mapa →", ruta: "/mapa.html" }];
+    const enlacesHTML = `<div class="p7-links">${enlaces
+      .map((e) => `<a class="p7-link" href="${escapar(e.ruta)}" data-ruta-ia="${escapar(e.ruta)}">${escapar(e.texto)}</a>`)
+      .join("")}</div>`;
+    const avisos = [];
+    if (op.aviso) avisos.push(op.aviso);
+    if (d.advertencia) avisos.push(d.advertencia);
+    const advHTML = avisos.map((a) => `<div class="p7-adv">${escapar(a)}</div>`).join("");
+    const cercana = op.preguntaCercana
+      ? `<p class="p7-meta">Pregunta más cercana disponible: «${escapar(op.preguntaCercana)}»</p>`
+      : "";
+    const sello = op.precalculada
+      ? `<div class="p7-badge p7-badge-gris"><span class="material-symbols-outlined" style="font-size:16px" aria-hidden="true">verified</span><span>Respuesta precalculada · cifras verificadas</span></div>`
+      : renderSello(d);
+
+    filaIA.innerHTML = `
+      ${advHTML}
+      ${cercana}
+      <div class="p7-card-ia p7-respuesta" tabindex="-1">${resaltarRespuesta(d.respuesta)}</div>
+      ${renderHechos(d.hechos)}
+      ${sello}
+      <p class="p7-meta">Fuentes: ${fuentesLista}${tiempoTxt}</p>
+      ${enlacesHTML}
+    `;
+    filaIA.querySelectorAll("[data-ruta-ia]").forEach((a) => {
+      a.onclick = () => {
+        const ruta = a.getAttribute("data-ruta-ia") || "";
+        window.dispatchEvent(new CustomEvent("navegar-asistente", { detail: { ruta } }));
+      };
+    });
+  }
+
+  function pintarSinCoincidencia(filaIA, banco, aviso) {
+    const lista = Array.isArray(banco) ? banco : [];
+    const principales = lista.filter((e) => e.principal);
+    const resto = lista.filter((e) => !e.principal);
+    const boton = (e) => `<button type="button" class="p7-chip" data-pregunta="${escapar(e.pregunta)}">${escapar(e.pregunta)}</button>`;
+    const intro = lista.length
+      ? "En la versión de demostración sin servidor solo están disponibles estas preguntas:"
+      : "No hay servidor de IA disponible en este momento y no hay respuestas precalculadas.";
+    filaIA.innerHTML = `
+      ${aviso ? `<div class="p7-adv">${escapar(aviso)}</div>` : ""}
+      <div class="p7-card-ia"><p style="margin:0 0 8px">${escapar(intro)}</p>
+        <div class="p7-chips-lista">${principales.map(boton).join("")}</div>
+        ${resto.length ? `<details class="p7-hechos"><summary>Ver todas las preguntas disponibles (${lista.length})</summary><div class="p7-chips-lista">${resto.map(boton).join("")}</div></details>` : ""}
+      </div>
+    `;
+    filaIA.querySelectorAll("[data-pregunta]").forEach((b) => {
+      b.onclick = () => enviarPregunta(b.getAttribute("data-pregunta"));
+    });
+  }
+
+  function desplazarA(cont, fila) {
+    // Deja visible el inicio de la pregunta y su respuesta; si la respuesta es corta, queda al final.
+    const objetivo = fila.offsetTop - cont.offsetTop - 8;
+    cont.scrollTop = Math.max(0, objetivo);
+  }
+
   async function enviarPregunta(pregunta) {
     if (!pregunta || estadoUI.cargando || esVistaPublica()) return;
     if (!estadoUI.abierto) abrirAsistente();
@@ -350,16 +563,23 @@
 
     const filaIA = document.createElement("div");
     filaIA.className = "p7-row-ia";
-    const textoEspera = estadoUI.modelosCargados
-      ? "Pensando…"
-      : "Cargando el modelo…";
-    filaIA.innerHTML = `<div class="p7-card-ia" style="color:var(--texto-2,#4B5563)">${escapar(textoEspera)}</div>`;
+    const textoEspera = estadoUI.modelosCargados ? "Pensando…" : "Pensando… (cargando el modelo, puede tardar)";
+    filaIA.innerHTML = `<div class="p7-card-ia p7-pensando" role="status" aria-live="polite"><span class="p7-spinner" aria-hidden="true"></span><span>${escapar(textoEspera)}</span></div>`;
     cont.appendChild(filaIA);
-    cont.scrollTop = cont.scrollHeight;
+    desplazarA(cont, filaUsr);
 
     estadoUI.cargando = true;
     if (btnEnviar) btnEnviar.disabled = true;
 
+    let abortado = false;
+    const ctrl = typeof AbortController === "function" ? new AbortController() : null;
+    const temporizador = setTimeout(() => {
+      abortado = true;
+      if (ctrl) ctrl.abort();
+    }, TIEMPO_MAX_MS);
+
+    let datos = null;
+    let motivo = "";
     try {
       const r = await fetch("/api/ia/preguntar", {
         method: "POST",
@@ -368,56 +588,51 @@
           Authorization: "Bearer " + obtenerToken(),
         },
         body: JSON.stringify({ pregunta }),
+        signal: ctrl ? ctrl.signal : undefined,
       });
-      if (r.status === 401) {
-        filaIA.innerHTML = `<div class="p7-adv">Se requiere sesión de funcionario para consultar al asistente.</div>`;
+      if (abortado) {
+        motivo = "La IA tardó más de 30 segundos en responder.";
+      } else if (r.status === 401) {
+        filaIA.innerHTML = `<div class="p7-adv">Se requiere sesión de funcionario para consultar al asistente. Ingrese de nuevo.</div>`;
         return;
+      } else if (r.ok) {
+        const cuerpo = await r.json();
+        if (cuerpo && typeof cuerpo.respuesta === "string" && cuerpo.respuesta.trim()) datos = cuerpo;
+        else motivo = "El servidor respondió sin texto.";
+      } else {
+        motivo = "El asistente no está conectado a un servidor en este momento.";
       }
-      if (!r.ok) {
-        filaIA.innerHTML = `<div class="p7-adv">La IA local no está disponible: no se pudo completar la consulta.</div>`;
-        return;
-      }
-      const d = await r.json();
-      const fuentesLista = Array.isArray(d.fuentes) && d.fuentes.length
-        ? d.fuentes.map(escapar).join(" · ")
-        : "Plan por zona · lote sample v1";
-      const tiempoTxt = typeof d.tiempo_s === "number" ? ` · ${escapar(fmtTiempo(d.tiempo_s))}` : "";
-      const enlaces = Array.isArray(d.enlaces) && d.enlaces.length
-        ? d.enlaces
-        : [
-            { texto: "Ver en el plan →", ruta: "/plan.html" },
-            { texto: "Ver en el mapa →", ruta: "/mapa.html" },
-          ];
-      const enlacesHTML = `<div class="p7-links">${enlaces
-        .map(
-          (e) =>
-            `<a class="p7-link" href="${escapar(e.ruta)}" data-ruta-ia="${escapar(e.ruta)}">${escapar(e.texto)}</a>`
-        )
-        .join("")}</div>`;
-      const advHTML = d.advertencia
-        ? `<div class="p7-adv">${escapar(d.advertencia)}</div>`
-        : "";
-
-      filaIA.innerHTML = `
-        <div class="p7-card-ia">${resaltarCodigos(d.respuesta)}</div>
-        ${renderSello(d)}
-        ${advHTML}
-        <p class="p7-meta">Fuentes: ${fuentesLista}${tiempoTxt}</p>
-        ${enlacesHTML}
-      `;
-      filaIA.querySelectorAll("[data-ruta-ia]").forEach((a) => {
-        a.onclick = () => {
-          const ruta = a.getAttribute("data-ruta-ia") || "";
-          window.dispatchEvent(new CustomEvent("navegar-asistente", { detail: { ruta } }));
-        };
-      });
-      await refrescarEstado();
     } catch (_) {
-      filaIA.innerHTML = `<div class="p7-adv">La IA local no está disponible: se muestran respuestas automáticas cuando el servidor responda.</div>`;
+      motivo = abortado
+        ? "La IA tardó más de 30 segundos en responder."
+        : "No se pudo conectar con el asistente.";
+    } finally {
+      clearTimeout(temporizador);
+    }
+
+    try {
+      if (datos) {
+        pintarRespuesta(filaIA, datos, {});
+        await refrescarEstado();
+      } else {
+        // Respaldo: respuesta automática precalculada más cercana, o la lista de preguntas disponibles.
+        const { entrada, score, banco } = await mejorCoincidencia(pregunta);
+        if (entrada) {
+          pintarRespuesta(filaIA, entrada.respuesta, {
+            precalculada: true,
+            aviso: motivo + " Se muestra la respuesta automática precalculada.",
+            preguntaCercana: score < 0.95 ? entrada.pregunta : "",
+          });
+        } else {
+          pintarSinCoincidencia(filaIA, banco, motivo);
+        }
+      }
+    } catch (_) {
+      filaIA.innerHTML = `<div class="p7-adv">No se pudo mostrar la respuesta. Intente de nuevo en unos segundos.</div>`;
     } finally {
       estadoUI.cargando = false;
       if (btnEnviar) btnEnviar.disabled = false;
-      cont.scrollTop = cont.scrollHeight;
+      desplazarA(cont, filaUsr);
     }
   }
 
@@ -436,6 +651,7 @@
     preguntar: enviarPregunta,
     actualizarRol: actualizarVisibilidadRol,
     refrescarEstado,
+    coincidir: mejorCoincidencia,
   };
 
   window.addEventListener("cambio-rol", actualizarVisibilidadRol);
