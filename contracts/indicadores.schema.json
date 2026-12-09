@@ -1,0 +1,275 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "indicadores.schema.json",
+  "title": "Indicadores y metas del plan",
+  "type": "object",
+  "properties": {
+    "por_nivel": {
+      "type": "object",
+      "properties": {
+        "critico": {
+          "type": "object",
+          "properties": {
+            "inmuebles": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "personas": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "menores_5": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "adultos_mayores": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "discapacidad": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "inmuebles",
+            "personas",
+            "menores_5",
+            "adultos_mayores",
+            "discapacidad"
+          ],
+          "additionalProperties": false
+        },
+        "alto": {
+          "type": "object",
+          "properties": {
+            "inmuebles": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "personas": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "menores_5": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "adultos_mayores": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "discapacidad": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "inmuebles",
+            "personas",
+            "menores_5",
+            "adultos_mayores",
+            "discapacidad"
+          ],
+          "additionalProperties": false
+        },
+        "medio": {
+          "type": "object",
+          "properties": {
+            "inmuebles": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "personas": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "menores_5": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "adultos_mayores": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "discapacidad": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "inmuebles",
+            "personas",
+            "menores_5",
+            "adultos_mayores",
+            "discapacidad"
+          ],
+          "additionalProperties": false
+        },
+        "bajo": {
+          "type": "object",
+          "properties": {
+            "inmuebles": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "personas": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "menores_5": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "adultos_mayores": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "discapacidad": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "inmuebles",
+            "personas",
+            "menores_5",
+            "adultos_mayores",
+            "discapacidad"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "critico",
+        "alto",
+        "medio",
+        "bajo"
+      ],
+      "additionalProperties": false
+    },
+    "vulnerables_en_critico": {
+      "type": "object",
+      "properties": {
+        "menores_5": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "adultos_mayores": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "discapacidad": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "menores_5",
+        "adultos_mayores",
+        "discapacidad"
+      ],
+      "additionalProperties": false
+    },
+    "meta": {
+      "type": "object",
+      "properties": {
+        "efecto_completo": {
+          "type": "object",
+          "properties": {
+            "criticos_que_bajan": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "reubicados": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "personas_que_salen": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "criticos_que_bajan",
+            "reubicados",
+            "personas_que_salen"
+          ],
+          "additionalProperties": false
+        },
+        "efecto_mitad": {
+          "type": "object",
+          "properties": {
+            "criticos_que_bajan": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "reubicados": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "personas_que_salen": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "criticos_que_bajan",
+            "reubicados",
+            "personas_que_salen"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "efecto_completo",
+        "efecto_mitad"
+      ],
+      "additionalProperties": false
+    },
+    "validacion": {
+      "type": "object",
+      "properties": {
+        "auc": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "calibracion": {
+          "type": [
+            "object",
+            "array"
+          ]
+        },
+        "spearman_zona": {
+          "type": [
+            "object",
+            "array"
+          ]
+        }
+      },
+      "required": [
+        "auc",
+        "calibracion",
+        "spearman_zona"
+      ],
+      "additionalProperties": false
+    },
+    "limpieza": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "integer",
+        "minimum": 0
+      }
+    }
+  },
+  "required": [
+    "por_nivel",
+    "vulnerables_en_critico",
+    "meta",
+    "validacion",
+    "limpieza"
+  ],
+  "additionalProperties": false
+}

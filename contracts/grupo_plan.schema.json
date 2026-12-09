@@ -1,0 +1,105 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "grupo_plan.schema.json",
+  "title": "Grupo del plan (zona × amenaza × medida)",
+  "type": "object",
+  "properties": {
+    "orden": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "id_zona": {
+      "type": "string"
+    },
+    "tipo_amenaza": {
+      "type": "string",
+      "enum": [
+        "inundacion",
+        "deslizamiento",
+        "incendio_forestal"
+      ]
+    },
+    "medida": {
+      "type": "string",
+      "enum": [
+        "mitigar",
+        "reubicar",
+        "vigilar_controlar_ocupacion",
+        "comunicar"
+      ]
+    },
+    "regla": {
+      "type": "string"
+    },
+    "justificacion": {
+      "type": "string"
+    },
+    "inmuebles": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "personas": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "menores_5": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "adultos_mayores": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "discapacidad": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "criticos": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "puntaje_medio": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100
+    },
+    "impacto": {
+      "type": "number",
+      "minimum": 0
+    },
+    "sin_visita_vigente": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "hogares_notificables": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "ids_inmuebles": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "required": [
+    "orden",
+    "id_zona",
+    "tipo_amenaza",
+    "medida",
+    "regla",
+    "justificacion",
+    "inmuebles",
+    "personas",
+    "menores_5",
+    "adultos_mayores",
+    "discapacidad",
+    "criticos",
+    "puntaje_medio",
+    "impacto",
+    "sin_visita_vigente",
+    "hogares_notificables",
+    "ids_inmuebles"
+  ],
+  "additionalProperties": false
+}

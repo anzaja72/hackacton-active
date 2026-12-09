@@ -1,0 +1,220 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "informe_calidad.schema.json",
+  "title": "Informe de calidad de un lote",
+  "type": "object",
+  "properties": {
+    "lote": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "huella": {
+          "type": "string"
+        },
+        "archivos": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "fecha": {
+          "type": "string"
+        },
+        "estado": {
+          "type": "string",
+          "enum": [
+            "pendiente_de_aprobacion",
+            "aprobado",
+            "bloqueado"
+          ]
+        },
+        "aprobado_por": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "huella",
+        "archivos",
+        "fecha",
+        "estado",
+        "aprobado_por"
+      ],
+      "additionalProperties": false
+    },
+    "totales": {
+      "type": "object",
+      "properties": {
+        "inmuebles_entrada": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "inmuebles_limpios": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "inmuebles_cuarentena": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "hogares_limpios": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "eventos_limpios": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "correcciones_automaticas": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "marcas": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "registros_en_cuarentena": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "inmuebles_entrada",
+        "inmuebles_limpios",
+        "inmuebles_cuarentena",
+        "hogares_limpios",
+        "eventos_limpios",
+        "correcciones_automaticas",
+        "marcas",
+        "registros_en_cuarentena"
+      ],
+      "additionalProperties": false
+    },
+    "por_regla": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "nombre": {
+            "type": "string"
+          },
+          "severidad": {
+            "type": "string",
+            "enum": [
+              "bloquea",
+              "advertencia",
+              "correccion_auto"
+            ]
+          },
+          "accion": {
+            "type": "string"
+          },
+          "registros": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "corregidos": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "marcados": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "en_cuarentena": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "nombre",
+          "severidad",
+          "accion",
+          "registros",
+          "corregidos",
+          "marcados",
+          "en_cuarentena"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "construcciones_2026": {
+      "type": "object",
+      "properties": {
+        "total": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "nunca_visitadas": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "sin_visita_vigente": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "total",
+        "nunca_visitadas",
+        "sin_visita_vigente"
+      ],
+      "additionalProperties": false
+    },
+    "bloqueantes_pendientes": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "cuarentena": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "archivo": {
+            "type": "string"
+          },
+          "registro": {
+            "type": "string"
+          },
+          "regla": {
+            "type": "string"
+          },
+          "detalle": {
+            "type": "string"
+          },
+          "estado": {
+            "type": "string",
+            "enum": [
+              "pendiente",
+              "aprobado",
+              "corregido",
+              "excluido"
+            ]
+          }
+        },
+        "required": [
+          "archivo",
+          "registro",
+          "regla",
+          "detalle",
+          "estado"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "lote",
+    "totales",
+    "por_regla",
+    "construcciones_2026",
+    "bloqueantes_pendientes",
+    "cuarentena"
+  ],
+  "additionalProperties": false
+}

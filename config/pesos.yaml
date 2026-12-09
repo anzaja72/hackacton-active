@@ -1,0 +1,74 @@
+# Pesos y tablas del modelo de riesgo (valores de ref/modelo_prototipo.py). Editables.
+# R = 100·√(A·V);  V = W_V.fisica·VF + W_V.social·VS
+BANDA:            # piso de la banda de amenaza por nivel_amenaza (ancho de banda = 0.30)
+  alta: 0.70
+  media: 0.40
+  baja: 0.10
+ANCHO_BANDA: 0.30
+W_V:
+  fisica: 0.55
+  social: 0.45
+W_VF:             # pesos de vulnerabilidad física por tipo (suman 1)
+  inundacion:
+    material: 0.25
+    estado: 0.25
+    informal: 0.15
+    eventos: 0.15
+    alcantarillado: 0.10
+    un_piso: 0.10
+  deslizamiento:
+    material: 0.25
+    estado: 0.25
+    informal: 0.15
+    eventos: 0.15
+    alcantarillado: 0.05
+    sin_muro: 0.15
+  incendio_forestal:
+    material: 0.35
+    estado: 0.25
+    informal: 0.15
+    eventos: 0.25
+W_VS:
+  personas: 0.25
+  menores_5: 0.15
+  adultos_mayores: 0.15
+  discapacidad: 0.15
+  sisben: 0.20
+  tenencia: 0.10
+MAT:
+  "Bloque/concreto": 0.2
+  "Mixto": 0.5
+  "Bahareque": 0.7
+  "Madera": 0.8
+  "Materiales recuperados": 1.0
+EST:
+  "Bueno": 0.0
+  "Regular": 0.5
+  "Malo": 1.0
+SISBEN:           # del peor hogar del inmueble
+  A: 1.0
+  B: 0.7
+  C: 0.4
+  D: 0.1
+  "Sin encuesta": 0.7
+TENENCIA:         # del peor hogar del inmueble
+  "Posesión sin título": 1.0
+  "Arriendo": 0.6
+  "Familiar/cedida": 0.6
+  "Propia": 0.2
+NIVELES:          # umbral mínimo → nivel (de mayor a menor)
+  - {minimo: 70, nivel: critico}
+  - {minimo: 55, nivel: alto}
+  - {minimo: 40, nivel: medio}
+  - {minimo: 0, nivel: bajo}
+# Normalizaciones usadas por el modelo (ref/modelo_prototipo.py)
+NORMALIZACION:
+  personas_max: 8
+  menores_5_max: 2
+  adultos_mayores_max: 2
+  discapacidad_max: 1
+  eventos_max: 4
+  distancia_cauce_m: 300
+  pendiente_pct: 45
+  distancia_vegetacion_m: 200
+# PENDIENTE DE DECISIÓN DE ÁNGEL: factor de severidad de incendio. NO se aplica.

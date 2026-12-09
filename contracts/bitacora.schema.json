@@ -1,0 +1,69 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "bitacora.schema.json",
+  "title": "Fila de la bitácora de cambios",
+  "type": "object",
+  "properties": {
+    "lote": {
+      "type": "string"
+    },
+    "archivo": {
+      "type": "string"
+    },
+    "registro": {
+      "type": "string"
+    },
+    "campo": {
+      "type": "string"
+    },
+    "valor_anterior": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "valor_nuevo": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "regla": {
+      "type": "string"
+    },
+    "accion": {
+      "type": "string"
+    },
+    "destino": {
+      "type": "string",
+      "enum": [
+        "bitacora",
+        "marca",
+        "cuarentena"
+      ]
+    },
+    "usuario": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "fecha": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "lote",
+    "archivo",
+    "registro",
+    "campo",
+    "valor_anterior",
+    "valor_nuevo",
+    "regla",
+    "accion",
+    "destino",
+    "usuario",
+    "fecha"
+  ],
+  "additionalProperties": false
+}

@@ -1,0 +1,12 @@
+# Base del producto (la IA local con QVAC va aparte, en requirements-ia.txt)
+fastapi
+uvicorn[standard]
+pandas
+numpy
+shapely
+pyyaml
+openpyxl
+python-multipart
+jsonschema
+pytest
+httpx

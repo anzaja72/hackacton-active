@@ -1,0 +1,179 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "inmueble_resultado.schema.json",
+  "title": "Resultado de riesgo por inmueble",
+  "type": "object",
+  "properties": {
+    "id_inmueble": {
+      "type": "string"
+    },
+    "id_zona": {
+      "type": "string"
+    },
+    "tipo_amenaza": {
+      "type": "string",
+      "enum": [
+        "inundacion",
+        "deslizamiento",
+        "incendio_forestal"
+      ]
+    },
+    "barrio": {
+      "type": "string"
+    },
+    "localidad": {
+      "type": "string"
+    },
+    "lat": {
+      "type": "number"
+    },
+    "lon": {
+      "type": "number"
+    },
+    "puntaje": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100
+    },
+    "nivel": {
+      "type": "string",
+      "enum": [
+        "critico",
+        "alto",
+        "medio",
+        "bajo"
+      ]
+    },
+    "posicion": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "A": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "VF": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "VS": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "explicacion": {
+      "type": "array",
+      "minItems": 3,
+      "maxItems": 3,
+      "items": {
+        "type": "object",
+        "properties": {
+          "variable": {
+            "type": "string"
+          },
+          "puntos": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "variable",
+          "puntos"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "medida": {
+      "type": "string",
+      "enum": [
+        "mitigar",
+        "reubicar",
+        "vigilar_controlar_ocupacion",
+        "comunicar"
+      ]
+    },
+    "regla": {
+      "type": "string"
+    },
+    "banderas": {
+      "type": "object",
+      "properties": {
+        "incierto": {
+          "type": "boolean"
+        },
+        "construccion_nueva_2026": {
+          "type": "boolean"
+        },
+        "visita_vigente": {
+          "type": "boolean"
+        },
+        "incoherencia_nivel": {
+          "type": "boolean"
+        },
+        "multiamenaza": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "incierto",
+        "construccion_nueva_2026",
+        "visita_vigente",
+        "incoherencia_nivel",
+        "multiamenaza"
+      ],
+      "additionalProperties": false
+    },
+    "puntaje_post_plan": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "nivel_post_plan": {
+      "type": "string"
+    },
+    "personas": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "menores_5": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "adultos_mayores": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "discapacidad": {
+      "type": "integer",
+      "minimum": 0
+    }
+  },
+  "required": [
+    "id_inmueble",
+    "id_zona",
+    "tipo_amenaza",
+    "barrio",
+    "localidad",
+    "lat",
+    "lon",
+    "puntaje",
+    "nivel",
+    "posicion",
+    "A",
+    "VF",
+    "VS",
+    "explicacion",
+    "medida",
+    "regla",
+    "banderas",
+    "puntaje_post_plan",
+    "nivel_post_plan",
+    "personas",
+    "menores_5",
+    "adultos_mayores",
+    "discapacidad"
+  ],
+  "additionalProperties": false
+}

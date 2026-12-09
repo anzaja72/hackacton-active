@@ -1,0 +1,100 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "respuesta_ia.schema.json",
+  "title": "Respuesta del asistente de IA local",
+  "type": "object",
+  "properties": {
+    "respuesta": {
+      "type": "string"
+    },
+    "modo": {
+      "type": "string",
+      "enum": [
+        "ia_local",
+        "plantilla",
+        "servidor_delegado"
+      ]
+    },
+    "intencion": {
+      "type": "string"
+    },
+    "verificada": {
+      "type": "boolean"
+    },
+    "hechos": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "dato": {
+            "type": "string"
+          },
+          "valor": {
+            "type": [
+              "string",
+              "number",
+              "boolean",
+              "null"
+            ]
+          },
+          "fuente": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "dato",
+          "valor",
+          "fuente"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "fuentes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "enlaces": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "texto": {
+            "type": "string"
+          },
+          "ruta": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "texto",
+          "ruta"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "tiempo_s": {
+      "type": "number",
+      "minimum": 0
+    },
+    "advertencia": {
+      "type": [
+        "string",
+        "null"
+      ]
+    }
+  },
+  "required": [
+    "respuesta",
+    "modo",
+    "intencion",
+    "verificada",
+    "hechos",
+    "fuentes",
+    "enlaces",
+    "tiempo_s",
+    "advertencia"
+  ],
+  "additionalProperties": false
+}
