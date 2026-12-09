@@ -1,0 +1,4 @@
+tipo_zona,eventos,viviendas_afectadas,viviendas_destruidas,personas_afectadas,personas_heridas,viviendas_af_por_evento,personas_af_por_evento,personas_af_mediana,personas_af_max,inmuebles,personas,eventos_por_100_inm,viviendas_af_por_100_inm,viviendas_destruidas_por_100_inm,personas_af_por_100_personas,seca_dic_mar_pct,top3_eventos_share_personas_pct
+deslizamiento,54,365,27,1403,15,6.76,25.98,15.0,140,340,1632,15.88,107.35,7.94,85.97,7.41,24.95
+incendio_forestal,19,163,22,626,8,8.58,32.95,15.0,140,90,430,21.11,181.11,24.44,145.58,78.95,47.92
+inundacion,67,385,33,1546,29,5.75,23.07,15.0,175,480,2498,13.96,80.21,6.88,61.89,5.97,23.29

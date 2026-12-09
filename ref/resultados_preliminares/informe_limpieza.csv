@@ -1,0 +1,86 @@
+regla,id,detalle
+duplicado_exacto_eliminado,INM-00210,fila identica repetida
+duplicado_exacto_eliminado,INM-00122,fila identica repetida
+duplicado_exacto_eliminado,INM-00739,fila identica repetida
+duplicado_exacto_eliminado,INM-00033,fila identica repetida
+duplicado_exacto_eliminado,INM-00307,fila identica repetida
+lat_lon_invertidas_corregidas,INM-00067,se intercambiaron
+lat_lon_invertidas_corregidas,INM-00142,se intercambiaron
+lat_lon_invertidas_corregidas,INM-00259,se intercambiaron
+barrio_normalizado,INM-00020,LA ESPERANZA -> La Esperanza
+barrio_normalizado,INM-00045,VILLA DEL SOL -> Villa del Sol
+barrio_normalizado,INM-00083,LA ESPERANZA -> La Esperanza
+barrio_normalizado,INM-00296,VILLA PARAÍSO -> Villa Paraíso
+barrio_normalizado,INM-00483,ALTO BONITO -> Alto Bonito
+barrio_normalizado,INM-00590,LOMA VERDE -> Loma Verde
+vacio_material_predominante,INM-00028,valor conservador (peor categoria) + marca incierto
+vacio_material_predominante,INM-00043,valor conservador (peor categoria) + marca incierto
+vacio_material_predominante,INM-00088,valor conservador (peor categoria) + marca incierto
+vacio_material_predominante,INM-00117,valor conservador (peor categoria) + marca incierto
+vacio_material_predominante,INM-00130,valor conservador (peor categoria) + marca incierto
+vacio_material_predominante,INM-00145,valor conservador (peor categoria) + marca incierto
+vacio_material_predominante,INM-00260,valor conservador (peor categoria) + marca incierto
+vacio_material_predominante,INM-00414,valor conservador (peor categoria) + marca incierto
+vacio_material_predominante,INM-00419,valor conservador (peor categoria) + marca incierto
+vacio_material_predominante,INM-00478,valor conservador (peor categoria) + marca incierto
+vacio_material_predominante,INM-00479,valor conservador (peor categoria) + marca incierto
+vacio_material_predominante,INM-00501,valor conservador (peor categoria) + marca incierto
+vacio_material_predominante,INM-00516,valor conservador (peor categoria) + marca incierto
+vacio_material_predominante,INM-00545,valor conservador (peor categoria) + marca incierto
+vacio_material_predominante,INM-00772,valor conservador (peor categoria) + marca incierto
+vacio_estado_estructural,INM-00020,valor conservador (peor categoria) + marca incierto
+vacio_estado_estructural,INM-00150,valor conservador (peor categoria) + marca incierto
+vacio_estado_estructural,INM-00185,valor conservador (peor categoria) + marca incierto
+vacio_estado_estructural,INM-00249,valor conservador (peor categoria) + marca incierto
+vacio_estado_estructural,INM-00318,valor conservador (peor categoria) + marca incierto
+vacio_estado_estructural,INM-00339,valor conservador (peor categoria) + marca incierto
+vacio_estado_estructural,INM-00353,valor conservador (peor categoria) + marca incierto
+vacio_estado_estructural,INM-00378,valor conservador (peor categoria) + marca incierto
+vacio_estado_estructural,INM-00380,valor conservador (peor categoria) + marca incierto
+vacio_estado_estructural,INM-00407,valor conservador (peor categoria) + marca incierto
+vacio_estado_estructural,INM-00417,valor conservador (peor categoria) + marca incierto
+vacio_estado_estructural,INM-00528,valor conservador (peor categoria) + marca incierto
+vacio_estado_estructural,INM-00533,valor conservador (peor categoria) + marca incierto
+vacio_estado_estructural,INM-00563,valor conservador (peor categoria) + marca incierto
+vacio_estado_estructural,INM-00579,valor conservador (peor categoria) + marca incierto
+vacio_estado_estructural,INM-00607,valor conservador (peor categoria) + marca incierto
+vacio_estado_estructural,INM-00610,valor conservador (peor categoria) + marca incierto
+vacio_estado_estructural,INM-00769,valor conservador (peor categoria) + marca incierto
+vacio_estado_estructural,INM-00790,valor conservador (peor categoria) + marca incierto
+vacio_estado_estructural,INM-00804,valor conservador (peor categoria) + marca incierto
+vacio_estado_estructural,INM-00830,valor conservador (peor categoria) + marca incierto
+vacio_estado_estructural,INM-00840,valor conservador (peor categoria) + marca incierto
+visita_anterior_a_construccion,INM-00020,la visita no cuenta como vigente
+visita_anterior_a_construccion,INM-00024,la visita no cuenta como vigente
+visita_anterior_a_construccion,INM-00027,la visita no cuenta como vigente
+visita_anterior_a_construccion,INM-00123,la visita no cuenta como vigente
+visita_anterior_a_construccion,INM-00127,la visita no cuenta como vigente
+visita_anterior_a_construccion,INM-00237,la visita no cuenta como vigente
+visita_anterior_a_construccion,INM-00263,la visita no cuenta como vigente
+visita_anterior_a_construccion,INM-00329,la visita no cuenta como vigente
+visita_anterior_a_construccion,INM-00363,la visita no cuenta como vigente
+visita_anterior_a_construccion,INM-00406,la visita no cuenta como vigente
+visita_anterior_a_construccion,INM-00411,la visita no cuenta como vigente
+visita_anterior_a_construccion,INM-00414,la visita no cuenta como vigente
+visita_anterior_a_construccion,INM-00443,la visita no cuenta como vigente
+visita_anterior_a_construccion,INM-00480,la visita no cuenta como vigente
+visita_anterior_a_construccion,INM-00502,la visita no cuenta como vigente
+visita_anterior_a_construccion,INM-00571,la visita no cuenta como vigente
+visita_anterior_a_construccion,INM-00577,la visita no cuenta como vigente
+visita_anterior_a_construccion,INM-00593,la visita no cuenta como vigente
+visita_anterior_a_construccion,INM-00657,la visita no cuenta como vigente
+visita_anterior_a_construccion,INM-00665,la visita no cuenta como vigente
+visita_anterior_a_construccion,INM-00682,la visita no cuenta como vigente
+visita_anterior_a_construccion,INM-00694,la visita no cuenta como vigente
+visita_anterior_a_construccion,INM-00731,la visita no cuenta como vigente
+visita_anterior_a_construccion,INM-00745,la visita no cuenta como vigente
+visita_anterior_a_construccion,INM-00780,la visita no cuenta como vigente
+visita_anterior_a_construccion,INM-00811,la visita no cuenta como vigente
+visita_anterior_a_construccion,INM-00854,la visita no cuenta como vigente
+nivel_atributo_vs_poligono,INM-00056,atributo=alta poligono=media; se usa el atributo y se marca
+nivel_atributo_vs_poligono,INM-00065,atributo=media poligono=fuera; se usa el atributo y se marca
+nivel_atributo_vs_poligono,INM-00422,atributo=alta poligono=media; se usa el atributo y se marca
+nivel_atributo_vs_poligono,INM-00481,atributo=media poligono=alta; se usa el atributo y se marca
+nivel_atributo_vs_poligono,INM-00704,atributo=media poligono=alta; se usa el atributo y se marca
+nivel_atributo_vs_poligono,INM-00844,atributo=media poligono=alta; se usa el atributo y se marca
+nivel_atributo_vs_poligono,INM-00860,atributo=media poligono=fuera; se usa el atributo y se marca

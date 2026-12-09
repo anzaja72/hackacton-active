@@ -1,0 +1,61 @@
+{
+  "_descripcion": "Estilos del mapa de Territorio Previene (Leaflet). Fuente única de colores para @diseno y @mapa. Ver ref/PLAN_UX_STITCH.md §6.1 y §6.5. Los polígonos se pintan por tipo de amenaza (tono) y nivel (intensidad y borde).",
+  "amenaza": {
+    "inundacion": {
+      "etiqueta": "Inundación",
+      "icono": "water",
+      "alta":  {"fillColor": "#1E5AA8", "fillOpacity": 0.38, "color": "#163F75", "weight": 2,   "dashArray": null},
+      "media": {"fillColor": "#6FA8DC", "fillOpacity": 0.22, "color": "#1E5AA8", "weight": 1.5, "dashArray": "6 4"}
+    },
+    "deslizamiento": {
+      "etiqueta": "Deslizamiento",
+      "icono": "landslide",
+      "alta":  {"fillColor": "#7B4B2A", "fillOpacity": 0.38, "color": "#54321C", "weight": 2,   "dashArray": null},
+      "media": {"fillColor": "#C49A6C", "fillOpacity": 0.24, "color": "#7B4B2A", "weight": 1.5, "dashArray": "6 4"}
+    },
+    "incendio_forestal": {
+      "etiqueta": "Incendio de cobertura vegetal",
+      "icono": "local_fire_department",
+      "alta":  {"fillColor": "#8E24AA", "fillOpacity": 0.38, "color": "#5E1773", "weight": 2,   "dashArray": null},
+      "media": {"fillColor": "#CE93D8", "fillOpacity": 0.24, "color": "#8E24AA", "weight": 1.5, "dashArray": "6 4"}
+    }
+  },
+  "cauce": {"color": "#0284C7", "weight": 3, "opacity": 0.9, "etiqueta": "Cauce"},
+  "riesgo": {
+    "critico": {"color": "#B42318", "texto": "#FFFFFF", "forma": "triangulo", "radio": 7, "borde": "#FFFFFF", "etiqueta": "Crítico"},
+    "alto":    {"color": "#E86A12", "texto": "#1A1A1A", "forma": "rombo",     "radio": 6, "borde": "#FFFFFF", "etiqueta": "Alto"},
+    "medio":   {"color": "#F4C430", "texto": "#1A1A1A", "forma": "circulo",   "radio": 5, "borde": "#5F4B00", "etiqueta": "Medio"},
+    "bajo":    {"color": "#5B7A99", "texto": "#FFFFFF", "forma": "circulo_vacio", "radio": 5, "borde": "#5B7A99", "etiqueta": "Bajo"}
+  },
+  "modos": {
+    "amenaza": {
+      "etiqueta": "Amenaza",
+      "descripcion": "Polígonos con color completo por tipo y nivel; inmuebles como puntos grises de 2 px, semitransparentes, para que no tapen los polígonos (solo funcionario).",
+      "factor_opacidad_poligonos": 1.0,
+      "puntos": "grises",
+      "orden_capas": ["media", "alta", "cauce", "puntos"]
+    },
+    "riesgo": {
+      "etiqueta": "Riesgo",
+      "descripcion": "Polígonos atenuados como contexto; inmuebles coloreados por nivel de riesgo (solo funcionario). Es el modo por defecto del funcionario.",
+      "factor_opacidad_poligonos": 0.4,
+      "puntos": "por_nivel",
+      "orden_capas": ["media", "alta", "cauce", "puntos_bajo", "puntos_medio", "puntos_alto", "puntos_critico"]
+    },
+    "publico": {
+      "etiqueta": "Vista pública",
+      "descripcion": "Solo polígonos (alta y media) coloreados por tipo de amenaza; al tocar uno se ve el resumen agregado de la zona con supresión de grupos de 1 a 4. Nunca hay puntos de inmuebles.",
+      "factor_opacidad_poligonos": 1.0,
+      "puntos": "nunca"
+    }
+  },
+  "capas_externas": {
+    "_descripcion": "Capas que se agregan desde una geodatabase (.gdb) u otra fuente abierta, convertidas a GeoJSON en data/capas/. Se muestran como contexto con su fuente; nunca entran al modelo de riesgo.",
+    "estilo_por_defecto": {"fillColor": "#374151", "fillOpacity": 0.12, "color": "#374151", "weight": 1, "dashArray": "2 4"}
+  },
+  "mapa_base": {
+    "url": "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+    "atribucion": "© OpenStreetMap",
+    "plan_b_sin_internet": "fondo #EEF1F4 sin mosaicos; solo polígonos, cauces y puntos; se activa si los mosaicos no cargan en 3 s"
+  }
+}

@@ -1,0 +1,153 @@
+{
+ "ETIQUETA": "PRELIMINAR - datos sinteticos - pesos por validar con mentor",
+ "limpieza": {
+  "visita_anterior_a_construccion": 27,
+  "vacio_estado_estructural": 22,
+  "vacio_material_predominante": 15,
+  "nivel_atributo_vs_poligono": 7,
+  "barrio_normalizado": 6,
+  "duplicado_exacto_eliminado": 5,
+  "lat_lon_invertidas_corregidas": 3
+ },
+ "distribucion": {
+  "critico": {
+   "inmuebles": 153,
+   "personas": 940,
+   "menores_5": 193,
+   "adultos_mayores": 100,
+   "discapacidad": 18
+  },
+  "alto": {
+   "inmuebles": 317,
+   "personas": 1670,
+   "menores_5": 325,
+   "adultos_mayores": 160,
+   "discapacidad": 33
+  },
+  "medio": {
+   "inmuebles": 259,
+   "personas": 1166,
+   "menores_5": 202,
+   "adultos_mayores": 100,
+   "discapacidad": 21
+  },
+  "bajo": {
+   "inmuebles": 181,
+   "personas": 784,
+   "menores_5": 145,
+   "adultos_mayores": 71,
+   "discapacidad": 13
+  }
+ },
+ "medidas": {
+  "comunicar": 416,
+  "mitigar": 404,
+  "vigilar_controlar_ocupacion": 54,
+  "reubicar": 36
+ },
+ "meta": [
+  {
+   "efecto": 1.0,
+   "criticos_antes": 153,
+   "criticos_que_bajan": 136,
+   "de_ellos_reubicados": 36,
+   "personas_criticas_antes": 940,
+   "personas_que_salen_de_critico": 849,
+   "vulnerables_criticos_antes": 311,
+   "vulnerables_que_salen_de_critico": 286
+  },
+  {
+   "efecto": 0.5,
+   "criticos_antes": 153,
+   "criticos_que_bajan": 109,
+   "de_ellos_reubicados": 36,
+   "personas_criticas_antes": 940,
+   "personas_que_salen_de_critico": 641,
+   "vulnerables_criticos_antes": 311,
+   "vulnerables_que_salen_de_critico": 200
+  }
+ ],
+ "sensibilidad_pesos": [
+  {
+   "escenario": "pesos_V_70_30",
+   "inmuebles_que_cambian_nivel": 81,
+   "criticos": 158
+  },
+  {
+   "escenario": "pesos_V_40_60",
+   "inmuebles_que_cambian_nivel": 123,
+   "criticos": 146
+  },
+  {
+   "escenario": "vacios_imputados_moda_no_peor",
+   "inmuebles_que_cambian_nivel": 12,
+   "criticos": 148
+  }
+ ],
+ "validacion_inmueble": {
+  "auc_puntaje_sin_eventos_vs_eventos_previos_ge2": 0.578,
+  "auc_amenaza_sola": 0.624,
+  "n_positivos": 431,
+  "n": 910,
+  "auc_inundacion": 0.568,
+  "auc_deslizamiento": 0.568,
+  "auc_incendio_forestal": 0.494,
+  "calibracion": {
+   "critico": {
+    "inmuebles": 155,
+    "pct_con_2o_mas_eventos": 56.8,
+    "eventos_previos_medio": 2.1
+   },
+   "alto": {
+    "inmuebles": 309,
+    "pct_con_2o_mas_eventos": 52.1,
+    "eventos_previos_medio": 1.72
+   },
+   "medio": {
+    "inmuebles": 262,
+    "pct_con_2o_mas_eventos": 42.4,
+    "eventos_previos_medio": 1.51
+   },
+   "bajo": {
+    "inmuebles": 184,
+    "pct_con_2o_mas_eventos": 38.6,
+    "eventos_previos_medio": 1.26
+   }
+  }
+ },
+ "validacion_zona": {
+  "spearman_puntaje_medio_sin_eventos_vs_eventos": -0.042,
+  "spearman_puntaje_medio_sin_eventos_vs_eventos_por_100_inm": -0.327,
+  "spearman_puntaje_medio_sin_eventos_vs_personas_afectadas": -0.508,
+  "spearman_pct_critico_alto_vs_eventos": 0.094,
+  "spearman_pct_critico_alto_vs_eventos_por_100_inm": -0.095,
+  "spearman_pct_critico_alto_vs_personas_afectadas": -0.31,
+  "estabilidad_temporal_eventos_zona_2015_20_vs_2021_26": 0.112,
+  "spearman_eventos_previos_medio_vs_eventos_zona": -0.288,
+  "spearman_ZI_puntaje_sin_eventos_vs_eventos (n=7)": 0.036,
+  "spearman_ZD_puntaje_sin_eventos_vs_eventos (n=5)": 0.105
+ },
+ "celdas_suprimidas_k5": 57,
+ "puntaje_describe": {
+  "count": 910.0,
+  "mean": 54.1,
+  "std": 16.1,
+  "min": 13.2,
+  "25%": 43.7,
+  "50%": 55.6,
+  "75%": 65.6,
+  "max": 88.8
+ },
+ "inciertos": 37,
+ "inciertos_por_nivel": {
+  "alto": 16,
+  "critico": 10,
+  "medio": 8,
+  "bajo": 3
+ },
+ "nuevas_2026": {
+  "total": 41,
+  "sin_visita": 30,
+  "sin_visita_vigente": 39
+ }
+}

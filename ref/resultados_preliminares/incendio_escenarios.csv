@@ -1,0 +1,17 @@
+escenario,tipo_amenaza,severidad,A_media,V_media,puntaje_medio,criticos,altos,personas_criticas,vulnerables_criticos
+base,deslizamiento,0.0,0.582,0.506,52.2,40,123.0,231.0,75.0
+base,incendio_forestal,0.0,0.521,0.401,42.7,2,21.0,14.0,3.0
+base,inundacion,0.0,0.753,0.468,57.6,111,173.0,695.0,233.0
+base,TOTAL,,,,,153,,,
+severidad_datos,deslizamiento,0.325,0.718,0.506,59.2,57,157.0,338.0,106.0
+severidad_datos,incendio_forestal,1.0,1.0,0.401,62.1,27,35.0,167.0,53.0
+severidad_datos,inundacion,0.281,0.822,0.468,61.0,119,202.0,770.0,250.0
+severidad_datos,TOTAL,,,,,203,,,
+severidad_media,deslizamiento,0.162,0.65,0.506,55.9,47,139.0,285.0,94.0
+severidad_media,incendio_forestal,0.5,0.76,0.401,53.8,7,35.0,44.0,20.0
+severidad_media,inundacion,0.141,0.788,0.468,59.4,115,178.0,743.0,247.0
+severidad_media,TOTAL,,,,,169,,,
+severidad_sin_EVT0133,deslizamiento,0.357,0.732,0.506,59.8,61,159.0,367.0,113.0
+severidad_sin_EVT0133,incendio_forestal,1.0,1.0,0.401,62.1,27,35.0,167.0,53.0
+severidad_sin_EVT0133,inundacion,0.309,0.829,0.468,61.3,120,207.0,775.0,252.0
+severidad_sin_EVT0133,TOTAL,,,,,208,,,

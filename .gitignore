@@ -1,0 +1,21 @@
+# Secretos: nunca al repositorio (el reto QVAC exige repositorio abierto)
+.env
+*.token
+# Entornos y cachés
+.venv/
+.venv-qvac/
+__pycache__/
+.pytest_cache/
+.DS_Store
+# Salidas generadas
+data/clean/
+data/out/
+data/lotes/
+# Documentos de los organizadores: no se redistribuyen
+ref/retos/
+# Capas externas: se suben solo si su licencia lo permite
+data/capas/*.geojson
+data/capas/*.fuente.json
+graphify-out/
+lotes/
+logs/

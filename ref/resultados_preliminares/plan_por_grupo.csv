@@ -1,0 +1,54 @@
+orden,id_zona,tipo_amenaza,medida,inmuebles,personas,menores_5,adultos_mayores,discapacidad,criticos,puntaje_medio,impacto,sin_visita_vigente,hogares_notificables,regla
+1,ZI-01,inundacion,mitigar,50,290,72,27,5,18,67.0,271.4,12,61.0,R3: critico/alto mitigable -> obra por tipo + mejoramiento si estado malo/regular
+2,ZI-05,inundacion,mitigar,46,288,56,27,2,7,65.4,248.0,15,60.0,R3: critico/alto mitigable -> obra por tipo + mejoramiento si estado malo/regular
+3,ZI-04,inundacion,mitigar,44,241,47,20,10,13,66.1,211.2,14,46.0,R3: critico/alto mitigable -> obra por tipo + mejoramiento si estado malo/regular
+4,ZD-04,deslizamiento,mitigar,39,204,48,14,4,8,64.1,174.5,9,47.0,R3: critico/alto mitigable -> obra por tipo + mejoramiento si estado malo/regular
+5,ZD-01,deslizamiento,mitigar,30,173,31,27,5,8,66.4,165.2,7,40.0,R3: critico/alto mitigable -> obra por tipo + mejoramiento si estado malo/regular
+6,ZD-03,deslizamiento,mitigar,32,174,34,21,7,5,63.5,150.1,10,36.0,R3: critico/alto mitigable -> obra por tipo + mejoramiento si estado malo/regular
+7,ZI-07,inundacion,mitigar,29,143,28,20,3,12,68.4,137.5,13,32.0,R3: critico/alto mitigable -> obra por tipo + mejoramiento si estado malo/regular
+8,ZI-03,inundacion,mitigar,24,151,25,18,0,6,66.7,130.6,8,25.0,R3: critico/alto mitigable -> obra por tipo + mejoramiento si estado malo/regular
+9,ZI-06,inundacion,mitigar,24,149,27,14,1,9,66.0,125.1,8,31.0,R3: critico/alto mitigable -> obra por tipo + mejoramiento si estado malo/regular
+10,ZI-02,inundacion,mitigar,25,127,26,9,4,7,65.6,111.1,8,26.0,R3: critico/alto mitigable -> obra por tipo + mejoramiento si estado malo/regular
+11,ZD-02,deslizamiento,mitigar,25,115,21,9,0,4,62.9,91.2,10,28.0,R3: critico/alto mitigable -> obra por tipo + mejoramiento si estado malo/regular
+12,ZI-01,inundacion,reubicar,7,51,9,5,0,7,79.5,52.8,2,9.0,"R2: critico y no mitigable (ladera >=40 % alta con informalidad/estado malo y >=2 eventos, o ronda <=30 m con >=2 eventos)"
+13,ZD-05,deslizamiento,mitigar,15,62,12,3,2,1,62.4,49.7,3,14.0,R3: critico/alto mitigable -> obra por tipo + mejoramiento si estado malo/regular
+14,ZF-01,incendio_forestal,mitigar,12,59,12,6,0,2,62.4,49.0,5,13.0,R3: critico/alto mitigable -> obra por tipo + mejoramiento si estado malo/regular
+15,ZF-02,incendio_forestal,mitigar,9,53,14,5,3,0,59.3,43.5,2,12.0,R3: critico/alto mitigable -> obra por tipo + mejoramiento si estado malo/regular
+16,ZI-07,inundacion,reubicar,7,31,2,7,1,7,80.0,32.4,1,8.0,"R2: critico y no mitigable (ladera >=40 % alta con informalidad/estado malo y >=2 eventos, o ronda <=30 m con >=2 eventos)"
+17,ZI-07,inundacion,vigilar_controlar_ocupacion,3,28,5,4,0,3,79.8,29.9,3,6.0,R1: construccion 2026 en zona de amenaza sin visita vigente -> visita prioritaria y control
+18,ZI-05,inundacion,vigilar_controlar_ocupacion,6,35,2,7,1,2,58.9,29.9,6,8.0,R4: amenaza alta sin visita vigente -> visita tecnica
+19,ZI-04,inundacion,reubicar,3,24,1,4,1,3,79.0,24.3,2,5.0,"R2: critico y no mitigable (ladera >=40 % alta con informalidad/estado malo y >=2 eventos, o ronda <=30 m con >=2 eventos)"
+20,ZD-01,deslizamiento,reubicar,3,24,2,2,0,3,79.9,22.3,0,5.0,"R2: critico y no mitigable (ladera >=40 % alta con informalidad/estado malo y >=2 eventos, o ronda <=30 m con >=2 eventos)"
+21,ZD-04,deslizamiento,vigilar_controlar_ocupacion,4,27,5,1,0,0,55.8,20.8,4,4.0,R1: construccion 2026 en zona de amenaza sin visita vigente -> visita prioritaria y control
+22,ZD-03,deslizamiento,vigilar_controlar_ocupacion,6,34,5,2,1,0,45.4,19.7,6,9.0,R1: construccion 2026 en zona de amenaza sin visita vigente -> visita prioritaria y control
+23,ZI-05,inundacion,reubicar,3,19,4,2,0,3,76.4,19.0,1,2.0,"R2: critico y no mitigable (ladera >=40 % alta con informalidad/estado malo y >=2 eventos, o ronda <=30 m con >=2 eventos)"
+24,ZI-03,inundacion,reubicar,4,18,5,1,0,4,76.0,18.4,1,4.0,"R2: critico y no mitigable (ladera >=40 % alta con informalidad/estado malo y >=2 eventos, o ronda <=30 m con >=2 eventos)"
+25,ZI-01,inundacion,vigilar_controlar_ocupacion,4,17,3,3,0,2,68.2,17.3,4,3.0,R4: amenaza alta sin visita vigente -> visita tecnica
+26,ZI-06,inundacion,reubicar,2,19,4,1,0,2,71.8,17.2,0,3.0,"R2: critico y no mitigable (ladera >=40 % alta con informalidad/estado malo y >=2 eventos, o ronda <=30 m con >=2 eventos)"
+27,ZD-02,deslizamiento,vigilar_controlar_ocupacion,6,18,3,2,1,1,61.7,15.7,6,5.0,R1: construccion 2026 en zona de amenaza sin visita vigente -> visita prioritaria y control
+28,ZI-04,inundacion,vigilar_controlar_ocupacion,6,22,3,1,0,2,59.6,15.2,6,7.0,R4: amenaza alta sin visita vigente -> visita tecnica
+29,ZD-04,deslizamiento,reubicar,3,12,4,1,0,3,78.1,14.1,2,3.0,"R2: critico y no mitigable (ladera >=40 % alta con informalidad/estado malo y >=2 eventos, o ronda <=30 m con >=2 eventos)"
+30,ZI-02,inundacion,vigilar_controlar_ocupacion,5,18,5,2,1,0,52.0,14.1,5,5.0,R1: construccion 2026 en zona de amenaza sin visita vigente -> visita prioritaria y control
+31,ZD-01,deslizamiento,vigilar_controlar_ocupacion,4,18,4,0,0,2,65.0,13.1,4,3.0,R1: construccion 2026 en zona de amenaza sin visita vigente -> visita prioritaria y control
+32,ZD-05,deslizamiento,reubicar,1,10,0,2,0,1,88.8,10.7,0,2.0,"R2: critico y no mitigable (ladera >=40 % alta con informalidad/estado malo y >=2 eventos, o ronda <=30 m con >=2 eventos)"
+33,ZI-02,inundacion,reubicar,2,8,2,0,0,2,80.3,8.3,2,1.0,"R2: critico y no mitigable (ladera >=40 % alta con informalidad/estado malo y >=2 eventos, o ronda <=30 m con >=2 eventos)"
+34,ZD-05,deslizamiento,vigilar_controlar_ocupacion,3,7,2,0,0,3,78.9,7.1,3,1.0,R1: construccion 2026 en zona de amenaza sin visita vigente -> visita prioritaria y control
+35,ZI-03,inundacion,vigilar_controlar_ocupacion,3,9,1,1,0,1,55.5,7.1,3,2.0,R4: amenaza alta sin visita vigente -> visita tecnica
+36,ZF-01,incendio_forestal,vigilar_controlar_ocupacion,2,7,3,0,0,0,46.0,5.5,2,3.0,R1: construccion 2026 en zona de amenaza sin visita vigente -> visita prioritaria y control
+37,ZD-03,deslizamiento,reubicar,1,3,2,1,0,1,84.8,5.1,1,0.0,"R2: critico y no mitigable (ladera >=40 % alta con informalidad/estado malo y >=2 eventos, o ronda <=30 m con >=2 eventos)"
+38,ZI-06,inundacion,vigilar_controlar_ocupacion,1,5,1,0,0,1,76.4,4.6,1,1.0,R1: construccion 2026 en zona de amenaza sin visita vigente -> visita prioritaria y control
+39,ZF-02,incendio_forestal,vigilar_controlar_ocupacion,1,4,0,0,0,0,69.5,2.8,1,1.0,R1: construccion 2026 en zona de amenaza sin visita vigente -> visita prioritaria y control
+40,ZD-02,deslizamiento,comunicar,44,209,41,17,5,0,38.7,106.9,11,46.0,"R5: riesgo medio/bajo -> comunicar a familias (plan familiar, alertas por zona)"
+41,ZI-04,inundacion,comunicar,37,175,44,14,6,0,43.9,102.9,8,38.0,"R5: riesgo medio/bajo -> comunicar a familias (plan familiar, alertas por zona)"
+42,ZF-01,incendio_forestal,comunicar,36,165,18,14,1,0,37.8,79.7,11,39.0,"R5: riesgo medio/bajo -> comunicar a familias (plan familiar, alertas por zona)"
+43,ZI-01,inundacion,comunicar,34,139,29,20,1,0,41.1,79.6,8,33.0,"R5: riesgo medio/bajo -> comunicar a familias (plan familiar, alertas por zona)"
+44,ZD-03,deslizamiento,comunicar,41,158,19,12,2,0,41.1,77.3,17,43.0,"R5: riesgo medio/bajo -> comunicar a familias (plan familiar, alertas por zona)"
+45,ZI-05,inundacion,comunicar,30,151,24,12,1,0,40.2,77.1,10,31.0,"R5: riesgo medio/bajo -> comunicar a familias (plan familiar, alertas por zona)"
+46,ZD-01,deslizamiento,comunicar,33,145,24,18,2,0,39.2,75.1,15,26.0,"R5: riesgo medio/bajo -> comunicar a familias (plan familiar, alertas por zona)"
+47,ZD-04,deslizamiento,comunicar,24,127,23,8,3,0,39.1,66.3,7,26.0,"R5: riesgo medio/bajo -> comunicar a familias (plan familiar, alertas por zona)"
+48,ZF-02,incendio_forestal,comunicar,30,142,30,8,4,0,34.7,64.3,9,35.0,"R5: riesgo medio/bajo -> comunicar a familias (plan familiar, alertas por zona)"
+49,ZD-05,deslizamiento,comunicar,26,112,20,11,3,0,41.4,58.8,8,24.0,"R5: riesgo medio/bajo -> comunicar a familias (plan familiar, alertas por zona)"
+50,ZI-02,inundacion,comunicar,23,101,17,9,0,0,41.7,51.5,10,22.0,"R5: riesgo medio/bajo -> comunicar a familias (plan familiar, alertas por zona)"
+51,ZI-03,inundacion,comunicar,19,87,14,8,1,0,43.6,50.8,4,21.0,"R5: riesgo medio/bajo -> comunicar a familias (plan familiar, alertas por zona)"
+52,ZI-07,inundacion,comunicar,21,82,18,2,3,0,43.9,46.0,5,20.0,"R5: riesgo medio/bajo -> comunicar a familias (plan familiar, alertas por zona)"
+53,ZI-06,inundacion,comunicar,18,70,14,9,1,0,41.0,38.7,4,17.0,"R5: riesgo medio/bajo -> comunicar a familias (plan familiar, alertas por zona)"

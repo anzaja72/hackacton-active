@@ -1,0 +1,91 @@
+== Cargando Qwen3 4B (QWEN3_4B_INST_Q4_K_M)
+  descarga Qwen3 4B: 0 %
+  descarga Qwen3 4B: 10 %
+  descarga Qwen3 4B: 20 %
+  descarga Qwen3 4B: 30 %
+  descarga Qwen3 4B: 40 %
+  descarga Qwen3 4B: 50 %
+  descarga Qwen3 4B: 60 %
+  descarga Qwen3 4B: 70 %
+  descarga Qwen3 4B: 80 %
+  descarga Qwen3 4B: 90 %
+  descarga Qwen3 4B: 100 %
+cmn  common_fit_a: fit completed in 0.06 seconds: n_gpu_layers = -1, n_ctx = 1024, moe_cache_size = 0, prefetch_weights = off
+cmn          init: llama threadpool init, n_threads = 4
+  listo en 259.0 s
+
+== Opción 1: asistente
+
+P: ¿Qué zona atiendo primero en inundación?
+R: La zona que atiendo primero en inundación es ZI-01, con prioridad 1, ya que tiene 50 inmuebles y 290 personas afectadas. Luego viene ZI-05 con prioridad 2, con 46 inmuebles y 288 personas. Finalmente, ZI-04 con prioridad 3, con 44 inmuebles y 241 personas.
+   3.0 s · {'cifras_inventadas': [], 'codigos_inventados': [], 'orden_ok': True, 'verificada': True}
+
+P: ¿Cuántos inmuebles críticos bajan de nivel si se ejecuta el plan?
+R: Si se ejecuta el plan, 136 inmuebles críticos bajan de nivel con el efecto completo. El número de inmuebles críticos hoy es 153. La cantidad de inmuebles críticos que bajan de nivel con el efecto completo es menor que la cantidad de personas que salen de crítico con el efecto completo.
+   2.1 s · {'cifras_inventadas': [], 'codigos_inventados': [], 'orden_ok': True, 'verificada': True}
+
+P: ¿Por qué INM-00473 es crítico?
+R: INM-00473 es crítico porque está a 12 m del río en una zona de amenaza alta, y su estructura está en mal estado, además de vivir 12 personas en el inmueble. Su puntaje es 88.7, lo que indica un riesgo elevado. El puntaje con el plan es 67.3, lo que refuerza la necesidad de acción inmediata.
+   2.6 s · {'cifras_inventadas': [], 'codigos_inventados': [], 'orden_ok': True, 'verificada': True}
+
+== Cargando EmbeddingGemma 300M (EMBEDDINGGEMMA_300M_Q4_0)
+  descarga EmbeddingGemma: 0 %
+  descarga EmbeddingGemma: 10 %
+  descarga EmbeddingGemma: 20 %
+  descarga EmbeddingGemma: 30 %
+  descarga EmbeddingGemma: 40 %
+  descarga EmbeddingGemma: 50 %
+  descarga EmbeddingGemma: 60 %
+  descarga EmbeddingGemma: 70 %
+  descarga EmbeddingGemma: 80 %
+  descarga EmbeddingGemma: 90 %
+0.43.849.532 I cmn  common_fit_a: fit completed in 0.08 seconds: n_gpu_layers = 99, n_ctx = 2048, moe_cache_size = 0, prefetch_weights = off
+0.43.947.454 I cmn          init: llama threadpool init, n_threads = 4
+  listo en 35.1 s
+
+== Opción 2: sugerencias (texto = difflib, ia = embeddings)
+
+barrio: «Esperansa Alta»
+  texto: [('La Esperanza', 0.62), ('Las Palmas', 0.42), ('Santa Inés', 0.42)]
+  ia:    [('Alto Bonito', 0.75), ('La Esperanza', 0.69), ('Loma Verde', 0.58)]
+  combinada: [('Alto Bonito', 0.75), ('La Esperanza', 0.69), ('Loma Verde', 0.58)]
+
+barrio: «VILLA PARAISO»
+  texto: [('Villa Paraíso', 0.92), ('Villa del Sol', 0.62), ('Las Garzas', 0.61)]
+  ia:    [('Villa Paraíso', 0.86), ('Villa Linda', 0.65), ('Villa del Sol', 0.6)]
+  combinada: [('Villa Paraíso', 0.92), ('Villa Linda', 0.65), ('Villa del Sol', 0.62)]
+
+barrio: «Bº Las Palmas»
+  texto: [('Las Palmas', 0.87), ('Las Garzas', 0.61), ('Los Almendros', 0.54)]
+  ia:    [('Las Palmas', 0.88), ('Brisas del Sur', 0.59), ('Los Pinos', 0.57)]
+  combinada: [('Las Palmas', 0.88), ('Las Garzas', 0.61), ('Brisas del Sur', 0.59)]
+
+barrio: «loma verd»
+  texto: [('Loma Verde', 0.95), ('El Porvenir', 0.5), ('La Esperanza', 0.48)]
+  ia:    [('Loma Verde', 0.85), ('Villa Linda', 0.6), ('Las Palmas', 0.59)]
+  combinada: [('Loma Verde', 0.95), ('Villa Linda', 0.6), ('Las Palmas', 0.59)]
+
+columna: «No. personas»
+  texto: [('num_personas', 0.83), ('num_pisos', 0.57), ('personas_discapacidad', 0.48)]
+  ia:    [('num_personas', 0.7), ('personas_discapacidad', 0.53), ('num_hogares', 0.53)]
+  combinada: [('num_personas', 0.83), ('num_pisos', 0.57), ('personas_discapacidad', 0.53)]
+
+columna: «material pred.»
+  texto: [('material_predominante', 0.74), ('codigo_predial', 0.43), ('avaluo_catastral_cop', 0.41)]
+  ia:    [('material_predominante', 0.76), ('eventos_previos', 0.5), ('pendiente_terreno_pct', 0.47)]
+  combinada: [('material_predominante', 0.76), ('eventos_previos', 0.5), ('pendiente_terreno_pct', 0.47)]
+
+columna: «estado de la estructura»
+  texto: [('estado_estructural', 0.83), ('anio_construccion_aprox', 0.39), ('area_construida_m2', 0.39)]
+  ia:    [('estado_estructural', 0.9), ('estrato', 0.51), ('tiene_muro_contencion', 0.48)]
+  combinada: [('estado_estructural', 0.9), ('estrato', 0.51), ('tiene_muro_contencion', 0.48)]
+
+columna: «año de construcción»
+  texto: [('anio_construccion_aprox', 0.67), ('area_construida_m2', 0.59), ('estado_estructural', 0.49)]
+  ia:    [('anio_construccion_aprox', 0.88), ('area_construida_m2', 0.65), ('num_pisos', 0.58)]
+  combinada: [('anio_construccion_aprox', 0.88), ('area_construida_m2', 0.65), ('num_pisos', 0.58)]
+
+columna: «lat»
+  texto: [('latitud', 0.6), ('estrato', 0.4), ('longitud', 0.36)]
+  ia:    [('latitud', 0.79), ('estrato', 0.69), ('direccion_aprox', 0.63)]
+  combinada: [('latitud', 0.79), ('estrato', 0.69), ('direccion_aprox', 0.63)]

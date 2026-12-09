@@ -1,0 +1,23 @@
+  listo en 1.7 s
+   2.1 s · {'cifras_inventadas': [], 'codigos_inventados': [], 'orden_ok': True, 'verificada': True}
+   1.9 s · {'cifras_inventadas': [], 'codigos_inventados': [], 'orden_ok': True, 'verificada': True}
+   2.2 s · {'cifras_inventadas': [], 'codigos_inventados': [], 'orden_ok': True, 'verificada': True}
+  listo en 0.7 s
+barrio: «Esperansa Alta»
+  promedio: [('La Esperanza', 0.65), ('Alto Bonito', 0.49), ('San Rafael', 0.48)]
+barrio: «VILLA PARAISO»
+  promedio: [('Villa Paraíso', 0.89), ('Villa Linda', 0.62), ('Villa del Sol', 0.61)]
+barrio: «Bº Las Palmas»
+  promedio: [('Las Palmas', 0.87), ('Las Garzas', 0.59), ('Villa Paraíso', 0.52)]
+barrio: «loma verd»
+  promedio: [('Loma Verde', 0.9), ('Villa Linda', 0.5), ('El Porvenir', 0.49)]
+columna: «No. personas»
+  promedio: [('num_personas', 0.77), ('num_pisos', 0.54), ('personas_discapacidad', 0.51)]
+columna: «material pred.»
+  promedio: [('material_predominante', 0.75), ('codigo_predial', 0.44), ('eventos_previos', 0.42)]
+columna: «estado de la estructura»
+  promedio: [('estado_estructural', 0.87), ('anio_construccion_aprox', 0.43), ('area_construida_m2', 0.43)]
+columna: «año de construcción»
+  promedio: [('anio_construccion_aprox', 0.77), ('area_construida_m2', 0.62), ('estado_estructural', 0.49)]
+columna: «lat»
+  promedio: [('latitud', 0.7), ('estrato', 0.54), ('longitud', 0.49)]

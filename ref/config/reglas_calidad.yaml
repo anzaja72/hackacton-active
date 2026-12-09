@@ -1,0 +1,59 @@
+# Reglas de calidad de datos — PROPUESTA (preliminar). Se cargan al iniciar; el código no tiene umbrales fijos.
+# severidad: bloquea (error: el lote no se aprueba hasta resolverlo) | advertencia (se marca y se revisa) | correccion_auto (se corrige y se registra en la bitácora)
+# accion: eliminar_copia | intercambiar_latlon | normalizar | imputar_conservador | marcar | cuarentena | texto
+parametros:
+  bbox: {lat_min: 10.90, lat_max: 11.07, lon_min: -74.88, lon_max: -74.75}   # supuesto: margen alrededor del sample; el funcionario lo ajusta a su municipio
+  distancia_casi_duplicado_m: 2
+  barrio_umbral_similitud: 0.85          # difflib.SequenceMatcher; menor a esto va a cuarentena, no se adivina
+  barrio_sinonimos: {}                   # ej. {"villa d. sol": "Villa del Sol"}
+  catalogo_barrios: auto                 # auto = unión de la propiedad "barrios" del GeoJSON de zonas; o ruta a un CSV
+  imputacion_conservadora: {material_predominante: "Materiales recuperados", estado_estructural: "Malo"}   # nunca "Bueno"
+  predial_largo: 17                      # largo esperado del codigo_predial (advierte si difiere)
+  anio_actual: 2026
+  hoy: auto                              # fecha del sistema; eventos posteriores son «futuros»
+  tolerancia_cuadre_personas: 0
+alias_columnas:                          # nombre alternativo -> nombre estándar (por archivo)
+  inmuebles: {id: id_inmueble, lat: latitud, latitude: latitud, lng: longitud, lon: longitud, longitude: longitud, zona: id_zona,
+              predial: codigo_predial, material: material_predominante, estado: estado_estructural, anio_construccion: anio_construccion_aprox}
+  hogares: {id: id_hogar, inmueble: id_inmueble, sisben: grupo_sisben, notificaciones: acepta_notificaciones}
+  eventos: {id: id_evento, zona: id_zona, tipo: tipo_evento}
+  lluvia: {estacion: id_estacion, hora: fecha_hora, mm: lluvia_mm}
+columnas_texto: [codigo_predial, id_inmueble, id_hogar, id_zona, id_evento, id_estacion]   # se leen como texto (el predial tiene 17 dígitos y Excel/float lo corrompe)
+esquema:                                 # columnas obligatorias, tipo y rango por archivo
+  inmuebles:
+    obligatorias: [id_inmueble, barrio, latitud, longitud, id_zona, tipo_amenaza, nivel_amenaza, num_personas]
+    enumeraciones: {tipo_amenaza: [inundacion, deslizamiento, incendio_forestal], nivel_amenaza: [alta, media, baja],
+                    estado_estructural: [Bueno, Regular, Malo], tipo_ocupacion: [Formal, Informal],
+                    material_predominante: [Bloque/concreto, Bahareque, Madera, Materiales recuperados, Mixto]}
+    rangos: {num_personas: [0, 60], menores_5: [0, 60], adultos_mayores: [0, 60], personas_discapacidad: [0, 60],
+             pendiente_terreno_pct: [0, 120], estrato: [1, 6], num_pisos: [1, 30], anio_construccion_aprox: [1800, 2026]}
+  hogares:
+    obligatorias: [id_hogar, id_inmueble, num_personas, acepta_notificaciones]
+    rangos: {num_personas: [1, 40]}
+  eventos:
+    obligatorias: [id_evento, fecha, tipo_evento, id_zona]
+  lluvia:
+    obligatorias: [id_estacion, fecha_hora, lluvia_mm]
+    rangos: {lluvia_mm: [0, 300]}
+reglas:
+  - {id: Q01, nombre: columnas_faltantes_o_alias, descripcion: "Faltan columnas obligatorias o vienen con otro nombre; se mapean con alias_columnas", severidad: bloquea, accion: cuarentena}
+  - {id: Q02, nombre: tipos_enumeraciones_rangos, descripcion: "Valor con tipo incorrecto, fuera de rango o fuera de enumeración", severidad: advertencia, accion: cuarentena}
+  - {id: Q10, nombre: duplicado_exacto, descripcion: "Fila idéntica en todas las columnas", severidad: correccion_auto, accion: eliminar_copia}
+  - {id: Q11, nombre: casi_duplicado, descripcion: "Mismo id con contenido distinto, o dos ids a menos de distancia_casi_duplicado_m", severidad: advertencia, accion: cuarentena}
+  - {id: Q20, nombre: coordenadas_invertidas, descripcion: "lat/lon intercambiadas: el intercambio cae dentro del bbox y el original no", severidad: correccion_auto, accion: intercambiar_latlon}
+  - {id: Q21, nombre: coordenadas_fuera_de_area, descripcion: "Punto fuera del bbox aun intercambiado", severidad: bloquea, accion: cuarentena}
+  - {id: Q30, nombre: barrio_normalizar, descripcion: "Mayúsculas, tildes, espacios, sinónimos o coincidencia aproximada >= umbral contra el catálogo", severidad: correccion_auto, accion: normalizar}
+  - {id: Q31, nombre: barrio_desconocido, descripcion: "Sin coincidencia sobre el umbral", severidad: advertencia, accion: cuarentena}
+  - {id: Q40, nombre: vacio_material, descripcion: "material_predominante vacío", severidad: correccion_auto, accion: imputar_conservador}
+  - {id: Q41, nombre: vacio_estado, descripcion: "estado_estructural vacío", severidad: correccion_auto, accion: imputar_conservador}
+  - {id: Q50, nombre: visita_antes_de_construccion, descripcion: "Año de la última visita menor al año de construcción", severidad: advertencia, accion: marcar}
+  - {id: Q51, nombre: evento_futuro, descripcion: "Fecha de evento posterior a hoy", severidad: advertencia, accion: cuarentena}
+  - {id: Q52, nombre: construccion_nueva_sin_visita_valida, descripcion: "Construcción del año actual sin visita vigente", severidad: advertencia, accion: marcar}
+  - {id: Q60, nombre: nivel_vs_poligono, descripcion: "nivel_amenaza distinto del polígono que contiene al punto", severidad: advertencia, accion: marcar}
+  - {id: Q61, nombre: inmueble_en_dos_zonas, descripcion: "Punto dentro del polígono de otra zona", severidad: advertencia, accion: marcar}
+  - {id: Q70, nombre: hogar_sin_inmueble, descripcion: "id_inmueble del hogar no existe", severidad: bloquea, accion: cuarentena}
+  - {id: Q71, nombre: inmueble_sin_hogares, descripcion: "Inmueble sin hogares (p. ej. comercial)", severidad: advertencia, accion: marcar}
+  - {id: Q72, nombre: id_zona_inexistente, descripcion: "id_zona no está en el GeoJSON de zonas", severidad: bloquea, accion: cuarentena}
+  - {id: Q73, nombre: evento_fuera_de_su_zona, descripcion: "Coordenadas del evento fuera de los polígonos de su zona", severidad: advertencia, accion: marcar}
+  - {id: Q80, nombre: codigos_como_texto, descripcion: "Códigos largos leídos como número o en notación científica", severidad: correccion_auto, accion: texto}
+  - {id: Q81, nombre: cuadre_hogares_inmueble, descripcion: "num_hogares/personas/subgrupos del inmueble no igualan la suma de sus hogares", severidad: advertencia, accion: cuarentena}
