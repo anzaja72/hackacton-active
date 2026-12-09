@@ -477,8 +477,9 @@
       try {
         const urlCalidad = rol === "funcionario" && token ? "/api/lotes/sample/calidad" : "/api/publico/calidad";
         const d = await apiFetch(urlCalidad);
-        const loteId = d.lote_id || d.id_lote || "sample";
-        const aprobado = d.estado === "aprobado" || (Number(d.bloqueantes_pendientes || 0) === 0);
+        const lote = d.lote && typeof d.lote === "object" ? d.lote : {};
+        const loteId = d.lote_id || lote.id || (typeof d.lote === "string" ? d.lote : "sample");
+        const aprobado = (d.estado || lote.estado) === "aprobado";
         badgeLote.innerHTML = `
           <span class="${aprobado ? "tp-dot-ok" : "tp-dot-warn"}" aria-hidden="true"></span>
           <span>${aprobado ? "Datos aprobados" : "Lote en revisión"} · lote ${escapar(loteId)}</span>

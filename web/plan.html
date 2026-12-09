@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="es-CO">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Plan · Territorio Previene</title>
+  <link rel="stylesheet" href="/css/tokens.css">
+  <link rel="stylesheet" href="/css/app.css">
+  <script src="/vendor/tailwind.js"></script>
+  <script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          colors: {
+            "secondary": "#42617f",
+            "secondary-fixed-dim": "#aacaec",
+            "on-tertiary-fixed-variant": "#930303",
+            "surface": "#f7f8fa",
+            "background": "#f7f8fa",
+            "on-primary-fixed-variant": "#07497d",
+            "on-surface-variant": "#4b5563",
+            "error-container": "#ffdad6",
+            "on-primary-container": "#8ebdf9",
+            "on-background": "#111827",
+            "on-secondary": "#ffffff",
+            "error": "#b42318",
+            "surface-tint": "#2d6197",
+            "on-error-container": "#93000a",
+            "surface-container": "#edeef0",
+            "tertiary": "#6f0001",
+            "primary": "#00355f",
+            "inverse-surface": "#2e3132",
+            "outline": "#727780",
+            "tertiary-container": "#980906",
+            "surface-variant": "#e1e2e4",
+            "surface-dim": "#d9dadc",
+            "surface-container-high": "#e7e8ea",
+            "tertiary-fixed": "#ffdad5",
+            "on-error": "#ffffff",
+            "primary-container": "#0f4c81",
+            "surface-container-highest": "#e1e2e4",
+            "on-secondary-container": "#41607e",
+            "outline-variant": "#e5e7eb",
+            "tertiary-fixed-dim": "#ffb4a8",
+            "on-tertiary-container": "#ffa294",
+            "inverse-on-surface": "#f0f1f3",
+            "on-tertiary": "#ffffff",
+            "primary-fixed-dim": "#a0c9ff",
+            "on-tertiary-fixed": "#410000",
+            "on-surface": "#111827",
+            "on-primary": "#ffffff",
+            "on-primary-fixed": "#001c37",
+            "primary-fixed": "#d2e4ff",
+            "surface-container-low": "#f2f4f6",
+            "secondary-container": "#badafd",
+            "on-secondary-fixed": "#001d33",
+            "surface-bright": "#f8f9fb",
+            "secondary-fixed": "#cee5ff",
+            "surface-container-lowest": "#ffffff",
+            "inverse-primary": "#a0c9ff",
+            "on-secondary-fixed-variant": "#294966"
+          },
+          borderRadius: {
+            "DEFAULT": "0.375rem",
+            "lg": "0.625rem",
+            "xl": "1rem",
+            "full": "9999px"
+          },
+          spacing: {
+            "space-md": "1rem",
+            "space-xl": "2rem",
+            "space-lg": "1.5rem",
+            "margin": "1.5rem",
+            "space-xs": "0.25rem",
+            "gutter": "1rem",
+            "space-sm": "0.5rem"
+          },
+          fontFamily: {
+            "body-md": ["Public Sans", "system-ui", "sans-serif"],
+            "headline-sm": ["Public Sans", "system-ui", "sans-serif"],
+            "label-md": ["Public Sans", "system-ui", "sans-serif"],
+            "headline-lg": ["Public Sans", "system-ui", "sans-serif"],
+            "headline-md": ["Public Sans", "system-ui", "sans-serif"],
+            "kpi-lg-mobile": ["Public Sans", "system-ui", "sans-serif"],
+            "label-sm": ["Public Sans", "system-ui", "sans-serif"],
+            "body-sm": ["Public Sans", "system-ui", "sans-serif"],
+            "label-lg": ["Public Sans", "system-ui", "sans-serif"],
+            "body-lg": ["Public Sans", "system-ui", "sans-serif"],
+            "kpi-lg": ["Public Sans", "system-ui", "sans-serif"]
+          },
+          fontSize: {
+            "body-md": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "headline-sm": ["18px", { "lineHeight": "24px", "fontWeight": "600" }],
+            "label-md": ["12px", { "lineHeight": "16px", "letterSpacing": "0.02em", "fontWeight": "600" }],
+            "headline-lg": ["28px", { "lineHeight": "36px", "letterSpacing": "-0.015em", "fontWeight": "700" }],
+            "headline-md": ["22px", { "lineHeight": "28px", "letterSpacing": "-0.01em", "fontWeight": "600" }],
+            "kpi-lg-mobile": ["32px", { "lineHeight": "40px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+            "label-sm": ["11px", { "lineHeight": "14px", "letterSpacing": "0.03em", "fontWeight": "600" }],
+            "body-sm": ["12px", { "lineHeight": "16px", "fontWeight": "400" }],
+            "label-lg": ["14px", { "lineHeight": "20px", "fontWeight": "600" }],
+            "body-lg": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+            "kpi-lg": ["40px", { "lineHeight": "48px", "letterSpacing": "-0.02em", "fontWeight": "700" }]
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    #raiz-plan { max-width: 1400px; margin: 0 auto; padding: 18px 20px 40px; }
+    .pl-titulo { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+    .pl-titulo h1 { margin: 0; font-size: 28px; line-height: 36px; font-weight: 700; letter-spacing: -0.015em; }
+    .pl-acciones { display: flex; gap: 8px; }
+    .pl-meta { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 28px; padding: 20px 24px; margin-bottom: 16px; }
+    .pl-meta h2 { margin: 0 0 10px; font-size: 22px; line-height: 31px; font-weight: 600; }
+    .pl-meta h2 b { color: var(--marca); }
+    .pl-rango { margin: 0 0 14px; font-size: 14px; color: var(--texto-2); }
+    .pl-efecto { display: flex; align-items: center; gap: 10px; font-weight: 600; }
+    .pl-barras h3 { margin: 0 0 4px; font-size: 14px; display: flex; justify-content: space-between; font-weight: 600; }
+    .pl-barras h3 small { font-weight: 400; color: var(--texto-2); }
+    .pl-barra { display: flex; height: 34px; border-radius: 6px; overflow: hidden; border: 1px solid var(--borde); margin-bottom: 14px; }
+    .pl-barra > div { display: flex; align-items: center; justify-content: center; font-size: 12.5px; font-weight: 700; min-width: 0; overflow: hidden; white-space: nowrap; }
+    .pl-barra.atenuada { opacity: .4; }
+    .pl-leyenda { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 13px; }
+    .pl-nota-barra { font-size: 12.5px; color: var(--texto-2); margin: -6px 0 10px; }
+    .pl-medidas { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-bottom: 18px; }
+    .pl-medida { padding: 16px 18px; border-top: 4px solid currentColor; display: flex; flex-direction: column; gap: 4px; }
+    .pl-medida .kpi { color: var(--texto); }
+    .pl-medida .sub { color: var(--texto-2); font-size: 14px; }
+    .pl-medida .resumen { margin-top: auto; padding-top: 10px; border-top: 1px solid var(--borde); color: var(--texto-2); font-size: 13px; }
+    .pl-ultima { background: #F3EEFC; color: var(--medida-reubicar); font-weight: 600; font-size: 13px; padding: 6px 10px; border-radius: 6px; margin-top: 4px; }
+    .pl-filtros { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; padding: 12px 16px; margin-bottom: 12px; }
+    .pl-filtros label { display: flex; flex-direction: column; gap: 3px; font-size: 12.5px; font-weight: 600; color: var(--texto-2); }
+    .pl-filtros select { min-width: 190px; padding: 6px 8px; border: 1px solid var(--borde); border-radius: 6px; background: #fff; font: inherit; color: var(--texto); }
+    .pl-filtros .cuenta { margin-left: auto; font-size: 13px; color: var(--texto-2); }
+    .pl-tabla-wrap { overflow-x: auto; }
+    .pl-tabla { width: 100%; border-collapse: collapse; font-size: 14px; }
+    .pl-tabla th { background: var(--fondo); text-align: left; font-size: 12.5px; padding: 10px 10px; border-bottom: 1px solid var(--borde); white-space: nowrap; }
+    .pl-tabla td { padding: 10px; border-bottom: 1px solid var(--borde); vertical-align: top; }
+    .pl-tabla td:nth-child(3) { min-width: 190px; }
+    .pl-tabla .n { text-align: right; font-variant-numeric: tabular-nums; }
+    .pl-tabla td.crit { color: var(--nivel-critico); font-weight: 700; }
+    .pl-tabla .just { min-width: 260px; max-width: 360px; color: var(--texto-2); }
+    .pl-tabla tr.fila:hover { background: #F4F7FA; }
+    .pl-tabla .exp td { background: var(--fondo); }
+    .pl-exp-btn { background: none; border: 0; cursor: pointer; padding: 2px; border-radius: 4px; }
+    .pl-ids { display: flex; flex-wrap: wrap; gap: 4px 10px; margin: 6px 0 10px; font-size: 13px; }
+    .pl-ids a { color: var(--marca); text-decoration: none; }
+    .pl-ids a:hover { text-decoration: underline; }
+    .pl-tabla details { font-size: 13px; color: var(--texto-2); }
+    .pl-tabla details summary { cursor: pointer; font-weight: 600; }
+    .pl-link { color: var(--marca); font-weight: 600; text-decoration: none; white-space: nowrap; }
+    .pl-link:hover { text-decoration: underline; }
+    @media (max-width: 1000px) {
+      .pl-meta { grid-template-columns: 1fr; }
+      .pl-medidas { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media print {
+      #raiz-plan { padding: 0; }
+      .pl-tabla-wrap { overflow: visible; }
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface antialiased">
+  <header id="tp-header-root" class="tp-header"></header>
+  <main id="raiz-plan">
+    <div class="tp-estado-carga" role="status" aria-live="polite"><div class="tp-spinner" aria-hidden="true"></div><p>Cargando plan…</p></div>
+  </main>
+  <script src="/js/comun.js"></script>
+  <script src="/js/plan.js"></script>
+  <script src="/js/asistente.js"></script>
+</body>
+</html>
