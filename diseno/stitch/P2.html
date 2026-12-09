@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+
+<html lang="es-CO"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Mapa · Territorio Previene</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-primary-container": "#8ebdf9",
+            "outline": "#727780",
+            "tertiary": "#6f0001",
+            "primary-fixed": "#d2e4ff",
+            "on-tertiary-fixed": "#410000",
+            "primary": "#00355f",
+            "surface-variant": "#e1e2e4",
+            "on-primary-fixed-variant": "#07497d",
+            "on-tertiary-fixed-variant": "#930303",
+            "on-secondary-fixed-variant": "#294966",
+            "surface-bright": "#f8f9fb",
+            "surface-container-high": "#e7e8ea",
+            "secondary-fixed-dim": "#aacaec",
+            "secondary-fixed": "#cee5ff",
+            "tertiary-container": "#980906",
+            "tertiary-fixed": "#ffdad5",
+            "inverse-primary": "#a0c9ff",
+            "background": "#f8f9fb",
+            "on-tertiary": "#ffffff",
+            "secondary": "#42617f",
+            "inverse-surface": "#2e3132",
+            "outline-variant": "#c2c7d1",
+            "primary-container": "#0f4c81",
+            "secondary-container": "#badafd",
+            "error": "#ba1a1a",
+            "on-tertiary-container": "#ffa294",
+            "on-secondary": "#ffffff",
+            "inverse-on-surface": "#f0f1f3",
+            "on-secondary-container": "#41607e",
+            "surface-container": "#edeef0",
+            "on-surface": "#191c1e",
+            "surface-container-lowest": "#ffffff",
+            "on-error-container": "#93000a",
+            "on-surface-variant": "#42474f",
+            "surface-dim": "#d9dadc",
+            "on-primary-fixed": "#001c37",
+            "surface-tint": "#2d6197",
+            "on-secondary-fixed": "#001d33",
+            "error-container": "#ffdad6",
+            "surface": "#f8f9fb",
+            "primary-fixed-dim": "#a0c9ff",
+            "surface-container-highest": "#e1e2e4",
+            "on-background": "#191c1e",
+            "on-primary": "#ffffff",
+            "on-error": "#ffffff",
+            "surface-container-low": "#f2f4f6",
+            "tertiary-fixed-dim": "#ffb4a8"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-lg": "1.5rem",
+            "space-md": "1rem",
+            "space-sm": "0.5rem",
+            "space-xl": "2rem",
+            "gutter": "1rem",
+            "space-xs": "0.25rem",
+            "margin": "1.5rem"
+          },
+          "fontFamily": {
+            "label-sm": ["Public Sans"],
+            "label-md": ["Public Sans"],
+            "body-lg": ["Public Sans"],
+            "body-md": ["Public Sans"],
+            "headline-md": ["Public Sans"],
+            "headline-sm": ["Public Sans"],
+            "kpi-lg": ["Public Sans"],
+            "body-sm": ["Public Sans"],
+            "label-lg": ["Public Sans"],
+            "headline-lg": ["Public Sans"],
+            "kpi-lg-mobile": ["Public Sans"]
+          },
+          "fontSize": {
+            "label-sm": ["11px", { "lineHeight": "14px", "letterSpacing": "0.03em", "fontWeight": "600" }],
+            "label-md": ["12px", { "lineHeight": "16px", "letterSpacing": "0.02em", "fontWeight": "600" }],
+            "body-lg": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+            "body-md": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "headline-md": ["22px", { "lineHeight": "28px", "letterSpacing": "-0.01em", "fontWeight": "600" }],
+            "headline-sm": ["18px", { "lineHeight": "24px", "fontWeight": "600" }],
+            "kpi-lg": ["40px", { "lineHeight": "48px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+            "body-sm": ["12px", { "lineHeight": "16px", "fontWeight": "400" }],
+            "label-lg": ["14px", { "lineHeight": "20px", "fontWeight": "600" }],
+            "headline-lg": ["28px", { "lineHeight": "36px", "letterSpacing": "-0.015em", "fontWeight": "700" }],
+            "kpi-lg-mobile": ["32px", { "lineHeight": "40px", "letterSpacing": "-0.02em", "fontWeight": "700" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    body {
+      font-family: 'Public Sans', sans-serif;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 20;
+      vertical-align: middle;
+    }
+  </style>
+</head>
+<body class="bg-background text-on-background min-h-screen flex flex-col">
+<!-- TopNavBar -->
+<header class="bg-surface-container-lowest dark:bg-inverse-surface border-b border-outline-variant dark:border-outline sticky top-0 z-30">
+<div class="flex justify-between items-center w-full max-w-7xl mx-auto px-margin h-16">
+<!-- Brand & Navigation -->
+<div class="flex items-center gap-space-xl">
+<a class="text-headline-sm font-headline-sm text-primary dark:text-inverse-primary tracking-tight" href="#">
+          Territorio Previene
+        </a>
+<nav aria-label="Navegación principal" class="hidden md:flex items-center gap-space-lg h-16">
+<a class="text-on-surface-variant dark:text-surface-variant font-label-lg text-label-lg hover:bg-surface-container-low dark:hover:bg-inverse-surface hover:text-on-surface dark:hover:text-inverse-on-surface transition-colors duration-150 px-space-sm py-space-xs rounded" href="#">Tablero</a>
+<a aria-current="page" class="border-b-2 border-primary dark:border-inverse-primary text-primary dark:text-inverse-primary font-label-lg text-label-lg pb-1 pt-1 px-space-sm" href="#">Mapa</a>
+<a class="text-on-surface-variant dark:text-surface-variant font-label-lg text-label-lg hover:bg-surface-container-low dark:hover:bg-inverse-surface hover:text-on-surface dark:hover:text-inverse-on-surface transition-colors duration-150 px-space-sm py-space-xs rounded" href="#">Plan</a>
+<a class="text-on-surface-variant dark:text-surface-variant font-label-lg text-label-lg hover:bg-surface-container-low dark:hover:bg-inverse-surface hover:text-on-surface dark:hover:text-inverse-on-surface transition-colors duration-150 px-space-sm py-space-xs rounded" href="#">Alertas</a>
+<a class="text-on-surface-variant dark:text-surface-variant font-label-lg text-label-lg hover:bg-surface-container-low dark:hover:bg-inverse-surface hover:text-on-surface dark:hover:text-inverse-on-surface transition-colors duration-150 px-space-sm py-space-xs rounded" href="#">Datos</a>
+</nav>
+</div>
+<!-- Trailing Actions -->
+<div class="flex items-center gap-space-md">
+<button class="hidden sm:inline-flex items-center gap-space-xs px-space-sm py-space-xs rounded-lg border border-outline-variant bg-surface-container-lowest text-on-surface font-label-md text-label-md hover:bg-surface-container-low transition-colors duration-150" type="button">
+<span class="material-symbols-outlined text-[18px] text-on-surface-variant">person</span>
+<span>Ver como: Funcionario</span>
+<span class="material-symbols-outlined text-[18px] text-on-surface-variant">expand_more</span>
+</button>
+<span class="inline-flex items-center gap-space-xs px-space-sm py-space-xs rounded-lg bg-surface-container-low border border-outline-variant text-on-surface-variant font-label-md text-label-md">
+<span class="material-symbols-outlined text-[16px] text-primary-container">verified</span>
+<span>Datos aprobados · lote sample v1</span>
+</span>
+</div>
+</div>
+</header>
+<!-- Main 3-Column Workspace -->
+<main class="flex-1 w-full max-w-[1440px] mx-auto px-margin py-space-lg flex flex-col lg:flex-row gap-gutter items-stretch">
+<!-- Left Column: Filters (260px) -->
+<aside class="w-full lg:w-[260px] shrink-0 bg-surface-container-lowest border border-outline-variant rounded-lg p-space-md flex flex-col justify-between gap-space-md">
+<div class="flex flex-col gap-space-md">
+<div class="flex items-center justify-between border-b border-outline-variant pb-space-sm">
+<h1 class="font-headline-sm text-headline-sm text-on-surface">Filtros</h1>
+<span class="material-symbols-outlined text-[20px] text-on-surface-variant">tune</span>
+</div>
+<!-- Dropdown Selectors -->
+<div class="flex flex-col gap-space-sm">
+<div>
+<label class="block font-label-md text-label-md text-on-surface mb-space-xs" for="filtro-localidad">Localidad</label>
+<select class="w-full h-10 rounded-lg border border-outline-variant bg-surface-container-lowest text-on-surface font-body-md text-body-md px-space-sm focus:border-primary-container focus:ring-1 focus:ring-primary-container" id="filtro-localidad">
+<option value="">Todas las localidades</option>
+<option selected="" value="sur">Sur</option>
+<option value="norte">Norte</option>
+<option value="oriente">Oriente</option>
+<option value="centro">Centro</option>
+</select>
+</div>
+<div>
+<label class="block font-label-md text-label-md text-on-surface mb-space-xs" for="filtro-barrio">Barrio</label>
+<select class="w-full h-10 rounded-lg border border-outline-variant bg-surface-container-lowest text-on-surface font-body-md text-body-md px-space-sm focus:border-primary-container focus:ring-1 focus:ring-primary-container" id="filtro-barrio">
+<option value="">Todos los barrios</option>
+<option value="las-palmas">Las Palmas</option>
+<option value="las-garzas">Las Garzas</option>
+<option value="el-mirador">El Mirador</option>
+<option value="la-rivera">La Rivera</option>
+</select>
+</div>
+<div>
+<label class="block font-label-md text-label-md text-on-surface mb-space-xs" for="filtro-zona">Zona</label>
+<select class="w-full h-10 rounded-lg border border-outline-variant bg-surface-container-lowest text-on-surface font-body-md text-body-md px-space-sm focus:border-primary-container focus:ring-1 focus:ring-primary-container" id="filtro-zona">
+<option value="">Todas las zonas</option>
+<option value="ZD-05">ZD-05</option>
+<option value="ZI-07">ZI-07</option>
+<option value="ZD-04">ZD-04</option>
+<option value="ZI-02">ZI-02</option>
+</select>
+</div>
+<div>
+<label class="block font-label-md text-label-md text-on-surface mb-space-xs" for="filtro-amenaza">Tipo de amenaza</label>
+<select class="w-full h-10 rounded-lg border border-outline-variant bg-surface-container-lowest text-on-surface font-body-md text-body-md px-space-sm focus:border-primary-container focus:ring-1 focus:ring-primary-container" id="filtro-amenaza">
+<option value="">Todas las amenazas</option>
+<option value="inundacion">Inundación</option>
+<option value="deslizamiento">Deslizamiento</option>
+<option value="incendio">Incendio</option>
+</select>
+</div>
+<div>
+<label class="block font-label-md text-label-md text-on-surface mb-space-xs" for="filtro-nivel">Nivel</label>
+<select class="w-full h-10 rounded-lg border border-outline-variant bg-surface-container-lowest text-on-surface font-body-md text-body-md px-space-sm focus:border-primary-container focus:ring-1 focus:ring-primary-container" id="filtro-nivel">
+<option value="">Todos los niveles</option>
+<option selected="" value="critico">Crítico</option>
+<option value="alto">Alto</option>
+<option value="medio">Medio</option>
+<option value="bajo">Bajo</option>
+</select>
+</div>
+</div>
+<!-- Checkboxes -->
+<div class="flex flex-col gap-space-sm pt-space-xs border-t border-outline-variant">
+<label class="flex items-start gap-space-sm cursor-pointer">
+<input class="mt-0.5 h-4 w-4 rounded border-outline text-primary-container focus:ring-primary-container" type="checkbox"/>
+<span class="font-body-sm text-body-sm text-on-surface">Solo con menores de 5, adultos mayores o discapacidad</span>
+</label>
+<label class="flex items-start gap-space-sm cursor-pointer">
+<input class="mt-0.5 h-4 w-4 rounded border-outline text-primary-container focus:ring-primary-container" type="checkbox"/>
+<span class="font-body-sm text-body-sm text-on-surface">Solo construcciones nuevas</span>
+</label>
+</div>
+<!-- Active Filter Chips -->
+<div class="flex flex-wrap gap-space-xs pt-space-xs" id="active-chips">
+<span class="inline-flex items-center gap-space-xs px-space-sm py-space-xs rounded-lg bg-surface-container-low border border-outline-variant font-label-md text-label-md text-on-surface">
+<span>Localidad: Sur</span>
+<button aria-label="Quitar filtro Localidad: Sur" class="text-on-surface-variant hover:text-on-surface leading-none" onclick="this.parentElement.remove()" type="button">×</button>
+</span>
+<span class="inline-flex items-center gap-space-xs px-space-sm py-space-xs rounded-lg bg-surface-container-low border border-outline-variant font-label-md text-label-md text-on-surface">
+<span>Nivel: Crítico</span>
+<button aria-label="Quitar filtro Nivel: Crítico" class="text-on-surface-variant hover:text-on-surface leading-none" onclick="this.parentElement.remove()" type="button">×</button>
+</span>
+</div>
+</div>
+<!-- Clear Filters Action -->
+<div class="pt-space-sm border-t border-outline-variant">
+<button class="w-full py-space-sm px-space-md rounded-lg border border-outline-variant bg-surface-container-lowest text-primary-container font-label-lg text-label-lg hover:bg-surface-container-low transition-colors duration-150" type="button">
+          Quitar filtros
+        </button>
+</div>
+</aside>
+<!-- Center Column: Map Canvas (Flexible) -->
+<section aria-label="Mapa territorial" class="flex-1 min-w-0 bg-surface-container-low border border-outline-variant rounded-lg relative overflow-hidden min-h-[680px] flex flex-col justify-between">
+<!-- Subtle Territorial Grid / Zone Polygons Representation -->
+<div class="absolute inset-0 pointer-events-none opacity-60">
+<!-- Subtle coordinate grid -->
+<div class="w-full h-full" style="background-image: linear-gradient(to right, #E5E7EB 1px, transparent 1px), linear-gradient(to bottom, #E5E7EB 1px, transparent 1px); background-size: 48px 48px;"></div>
+<!-- Subtle Zone Polygons -->
+<div class="absolute top-16 left-20 w-56 h-40 rounded-xl border-2" style="background-color: rgba(111, 168, 220, 0.22); border-color: #1E5AA8;"></div>
+<div class="absolute top-44 left-64 w-64 h-44 rounded-xl border-2 border-dashed" style="background-color: rgba(196, 154, 108, 0.22); border-color: #7B4B2A;"></div>
+<div class="absolute bottom-36 right-20 w-52 h-36 rounded-xl border-2" style="background-color: rgba(206, 147, 216, 0.20); border-color: #8E24AA;"></div>
+<!-- Cauce (River line) -->
+<div class="absolute top-0 bottom-0 left-1/3 w-1 -rotate-12" style="background-color: #0284C7; opacity: 0.55;"></div>
+</div>
+<!-- Top-Right Segmented Control: Amenaza | Riesgo -->
+<div class="relative z-10 flex justify-end p-space-md">
+<div aria-label="Capa del mapa" class="inline-flex rounded-lg border border-outline-variant bg-surface-container-lowest p-space-xs" role="group">
+<button class="px-space-md py-space-xs rounded font-label-lg text-label-lg bg-primary-container text-on-primary transition-colors duration-150" id="btn-amenaza" onclick="setMapLayer('amenaza')" type="button">
+            Amenaza
+          </button>
+<button class="px-space-md py-space-xs rounded font-label-lg text-label-lg text-on-surface-variant hover:text-on-surface transition-colors duration-150" id="btn-riesgo" onclick="setMapLayer('riesgo')" type="button">
+            Riesgo
+          </button>
+</div>
+</div>
+<!-- Center Placeholder Badge -->
+<div class="relative z-10 flex flex-col items-center justify-center my-auto pointer-events-none">
+<div class="bg-surface-container-lowest border border-outline-variant rounded-lg px-space-lg py-space-md flex items-center gap-space-sm">
+<span class="material-symbols-outlined text-[24px] text-primary-container">map</span>
+<span class="font-label-lg text-label-lg text-on-surface">Mapa territorial (Leaflet)</span>
+</div>
+</div>
+<!-- Bottom-Left Fixed Legend -->
+<div class="relative z-10 p-space-md flex justify-start">
+<div class="bg-surface-container-lowest border border-outline-variant rounded-lg p-space-md max-w-md w-full flex flex-col gap-space-md">
+<!-- Block 1: Amenaza del sitio -->
+<div>
+<h2 class="font-label-md text-label-md text-on-surface mb-space-sm">Amenaza del sitio</h2>
+<div class="grid grid-cols-2 gap-x-space-md gap-y-space-xs font-body-sm text-body-sm text-on-surface-variant">
+<div class="flex items-center gap-space-sm">
+<span class="w-4 h-3 rounded-sm border-2 shrink-0" style="background-color: rgba(111, 168, 220, 0.35); border-color: #1E5AA8;"></span>
+<span>Inundación</span>
+</div>
+<div class="flex items-center gap-space-sm">
+<span class="w-4 h-3 rounded-sm border-2 shrink-0" style="background-color: rgba(196, 154, 108, 0.35); border-color: #7B4B2A;"></span>
+<span>Deslizamiento</span>
+</div>
+<div class="flex items-center gap-space-sm">
+<span class="w-4 h-3 rounded-sm border-2 shrink-0" style="background-color: rgba(206, 147, 216, 0.35); border-color: #8E24AA;"></span>
+<span>Incendio</span>
+</div>
+<div class="flex items-center gap-space-sm">
+<span class="w-4 h-0.5 shrink-0" style="background-color: #0284C7;"></span>
+<span>Cauce</span>
+</div>
+<div class="flex items-center gap-space-sm col-span-2 pt-space-xs text-on-surface-variant">
+<span class="inline-flex items-center gap-1"><span class="w-4 border-t-2 border-on-surface-variant"></span> Alta (continuo)</span>
+<span class="mx-1">·</span>
+<span class="inline-flex items-center gap-1"><span class="w-4 border-t-2 border-dashed border-on-surface-variant"></span> Media (punteado)</span>
+</div>
+</div>
+</div>
+<!-- Block 2: Riesgo del inmueble -->
+<div class="border-t border-outline-variant pt-space-sm">
+<h2 class="font-label-md text-label-md text-on-surface mb-space-xs">Riesgo del inmueble</h2>
+<div class="flex flex-wrap items-center gap-x-space-md gap-y-space-xs font-body-sm text-body-sm text-on-surface-variant">
+<span class="inline-flex items-center gap-1 font-label-md text-label-md" style="color: #B42318;">▲ Crítico</span>
+<span class="inline-flex items-center gap-1 font-label-md text-label-md" style="color: #E86A12;">◆ Alto</span>
+<span class="inline-flex items-center gap-1 font-label-md text-label-md" style="color: #B45309;"><span style="color: #F4C430;">●</span> Medio</span>
+<span class="inline-flex items-center gap-1 font-label-md text-label-md" style="color: #5B7A99;">○ Bajo</span>
+</div>
+</div>
+</div>
+</div>
+</section>
+<!-- Right Column: Prioritized List (380px) -->
+<aside class="w-full lg:w-[380px] shrink-0 bg-surface-container-lowest border border-outline-variant rounded-lg flex flex-col overflow-hidden">
+<!-- Header & Sort -->
+<div class="p-space-md border-b border-outline-variant flex items-center justify-between gap-space-sm bg-surface-container-lowest">
+<h2 class="font-headline-sm text-headline-sm text-on-surface tabular-nums">Lista priorizada · 910 inmuebles</h2>
+<div class="flex items-center gap-space-xs shrink-0">
+<label class="sr-only" for="ordenar-por">Ordenar por</label>
+<select class="h-8 rounded-lg border border-outline-variant bg-surface-container-lowest text-on-surface font-label-md text-label-md px-space-sm focus:border-primary-container focus:ring-1 focus:ring-primary-container" id="ordenar-por">
+<option selected="" value="puntaje">Puntaje</option>
+<option value="impacto">Impacto</option>
+</select>
+</div>
+</div>
+<!-- Compact Rows List -->
+<div class="divide-y divide-outline-variant overflow-y-auto flex-1">
+<!-- Row 1 -->
+<article class="p-space-md hover:bg-surface-container-low transition-colors duration-150 cursor-pointer">
+<div class="flex items-center justify-between gap-space-sm mb-space-xs">
+<div class="flex items-center gap-space-sm">
+<span class="font-label-md text-label-md text-on-surface-variant tabular-nums w-5">1</span>
+<span class="font-label-lg text-label-lg text-on-surface tabular-nums">88,8</span>
+<div class="w-12 h-1.5 bg-surface-container-high rounded-full overflow-hidden">
+<div class="h-full rounded-full" style="width: 89%; background-color: #B42318;"></div>
+</div>
+</div>
+<span class="font-label-md text-label-md inline-flex items-center gap-1" style="color: #B42318;">▲ Crítico</span>
+</div>
+<div class="flex items-center justify-between gap-space-sm pl-7">
+<div class="flex flex-col">
+<span class="font-label-lg text-label-lg text-on-surface">Las Palmas · ZD-05</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant inline-flex items-center gap-1 mt-0.5">
+<span class="material-symbols-outlined text-[16px]" style="color: #7B4B2A;">landslide</span>
+<span>Deslizamiento</span>
+</span>
+</div>
+<span class="px-2.5 py-1 rounded border font-label-md text-label-md bg-surface-container-lowest shrink-0" style="border-color: #6D28D9; color: #6D28D9;">Reubicar</span>
+</div>
+</article>
+<!-- Row 2 -->
+<article class="p-space-md hover:bg-surface-container-low transition-colors duration-150 cursor-pointer">
+<div class="flex items-center justify-between gap-space-sm mb-space-xs">
+<div class="flex items-center gap-space-sm">
+<span class="font-label-md text-label-md text-on-surface-variant tabular-nums w-5">2</span>
+<span class="font-label-lg text-label-lg text-on-surface tabular-nums">88,7</span>
+<div class="w-12 h-1.5 bg-surface-container-high rounded-full overflow-hidden">
+<div class="h-full rounded-full" style="width: 89%; background-color: #B42318;"></div>
+</div>
+</div>
+<span class="font-label-md text-label-md inline-flex items-center gap-1" style="color: #B42318;">▲ Crítico</span>
+</div>
+<div class="flex items-center justify-between gap-space-sm pl-7">
+<div class="flex flex-col">
+<span class="font-label-lg text-label-lg text-on-surface">Las Garzas · ZI-07</span>
+<div class="flex flex-wrap items-center gap-space-sm mt-0.5">
+<span class="font-body-sm text-body-sm text-on-surface-variant inline-flex items-center gap-1">
+<span class="material-symbols-outlined text-[16px]" style="color: #1E5AA8;">water</span>
+<span>Inundación</span>
+</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant inline-flex items-center gap-0.5 tabular-nums" title="3 menores de 5 años">
+<span class="material-symbols-outlined text-[16px]">child_care</span>
+<span>3</span>
+</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant inline-flex items-center gap-0.5 tabular-nums" title="3 adultos mayores">
+<span class="material-symbols-outlined text-[16px]">elderly</span>
+<span>3</span>
+</span>
+</div>
+</div>
+<span class="px-2.5 py-1 rounded border font-label-md text-label-md bg-surface-container-lowest shrink-0" style="border-color: #1D4ED8; color: #1D4ED8;">Mitigar</span>
+</div>
+</article>
+<!-- Row 3 -->
+<article class="p-space-md hover:bg-surface-container-low transition-colors duration-150 cursor-pointer">
+<div class="flex items-center justify-between gap-space-sm mb-space-xs">
+<div class="flex items-center gap-space-sm">
+<span class="font-label-md text-label-md text-on-surface-variant tabular-nums w-5">3</span>
+<span class="font-label-lg text-label-lg text-on-surface tabular-nums">88,1</span>
+<div class="w-12 h-1.5 bg-surface-container-high rounded-full overflow-hidden">
+<div class="h-full rounded-full" style="width: 88%; background-color: #B42318;"></div>
+</div>
+</div>
+<span class="font-label-md text-label-md inline-flex items-center gap-1" style="color: #B42318;">▲ Crítico</span>
+</div>
+<div class="flex items-center justify-between gap-space-sm pl-7">
+<div class="flex flex-col">
+<span class="font-label-lg text-label-lg text-on-surface">El Mirador · ZD-04</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant inline-flex items-center gap-1 mt-0.5">
+<span class="material-symbols-outlined text-[16px]" style="color: #7B4B2A;">landslide</span>
+<span>Deslizamiento</span>
+</span>
+</div>
+<span class="px-2.5 py-1 rounded border font-label-md text-label-md bg-surface-container-lowest shrink-0" style="border-color: #6D28D9; color: #6D28D9;">Reubicar</span>
+</div>
+</article>
+<!-- Row 4 -->
+<article class="p-space-md hover:bg-surface-container-low transition-colors duration-150 cursor-pointer">
+<div class="flex items-center justify-between gap-space-sm mb-space-xs">
+<div class="flex items-center gap-space-sm">
+<span class="font-label-md text-label-md text-on-surface-variant tabular-nums w-5">4</span>
+<span class="font-label-lg text-label-lg text-on-surface tabular-nums">86,4</span>
+<div class="w-12 h-1.5 bg-surface-container-high rounded-full overflow-hidden">
+<div class="h-full rounded-full" style="width: 86%; background-color: #B42318;"></div>
+</div>
+</div>
+<span class="font-label-md text-label-md inline-flex items-center gap-1" style="color: #B42318;">▲ Crítico</span>
+</div>
+<div class="flex items-center justify-between gap-space-sm pl-7">
+<div class="flex flex-col">
+<span class="font-label-lg text-label-lg text-on-surface">La Rivera · ZI-02</span>
+<div class="flex flex-wrap items-center gap-space-sm mt-0.5">
+<span class="font-body-sm text-body-sm text-on-surface-variant inline-flex items-center gap-1">
+<span class="material-symbols-outlined text-[16px]" style="color: #1E5AA8;">water</span>
+<span>Inundación</span>
+</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant inline-flex items-center gap-0.5 tabular-nums" title="2 personas con discapacidad">
+<span class="material-symbols-outlined text-[16px]">accessible</span>
+<span>2</span>
+</span>
+</div>
+</div>
+<span class="px-2.5 py-1 rounded border font-label-md text-label-md bg-surface-container-lowest shrink-0" style="border-color: #1D4ED8; color: #1D4ED8;">Mitigar</span>
+</div>
+</article>
+<!-- Row 5 -->
+<article class="p-space-md hover:bg-surface-container-low transition-colors duration-150 cursor-pointer">
+<div class="flex items-center justify-between gap-space-sm mb-space-xs">
+<div class="flex items-center gap-space-sm">
+<span class="font-label-md text-label-md text-on-surface-variant tabular-nums w-5">5</span>
+<span class="font-label-lg text-label-lg text-on-surface tabular-nums">84,2</span>
+<div class="w-12 h-1.5 bg-surface-container-high rounded-full overflow-hidden">
+<div class="h-full rounded-full" style="width: 84%; background-color: #E86A12;"></div>
+</div>
+</div>
+<span class="font-label-md text-label-md inline-flex items-center gap-1" style="color: #E86A12;">◆ Alto</span>
+</div>
+<div class="flex items-center justify-between gap-space-sm pl-7">
+<div class="flex flex-col">
+<span class="font-label-lg text-label-lg text-on-surface">San Mateo · ZIF-01</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant inline-flex items-center gap-1 mt-0.5">
+<span class="material-symbols-outlined text-[16px]" style="color: #8E24AA;">local_fire_department</span>
+<span>Incendio</span>
+</span>
+</div>
+<span class="px-2.5 py-1 rounded border font-label-md text-label-md bg-surface-container-lowest shrink-0" style="border-color: #B45309; color: #B45309;">Vigilar</span>
+</div>
+</article>
+<!-- Row 6 -->
+<article class="p-space-md hover:bg-surface-container-low transition-colors duration-150 cursor-pointer">
+<div class="flex items-center justify-between gap-space-sm mb-space-xs">
+<div class="flex items-center gap-space-sm">
+<span class="font-label-md text-label-md text-on-surface-variant tabular-nums w-5">6</span>
+<span class="font-label-lg text-label-lg text-on-surface tabular-nums">79,5</span>
+<div class="w-12 h-1.5 bg-surface-container-high rounded-full overflow-hidden">
+<div class="h-full rounded-full" style="width: 80%; background-color: #E86A12;"></div>
+</div>
+</div>
+<span class="font-label-md text-label-md inline-flex items-center gap-1" style="color: #E86A12;">◆ Alto</span>
+</div>
+<div class="flex items-center justify-between gap-space-sm pl-7">
+<div class="flex flex-col">
+<span class="font-label-lg text-label-lg text-on-surface">Brisas del Río · ZI-05</span>
+<div class="flex flex-wrap items-center gap-space-sm mt-0.5">
+<span class="font-body-sm text-body-sm text-on-surface-variant inline-flex items-center gap-1">
+<span class="material-symbols-outlined text-[16px]" style="color: #1E5AA8;">water</span>
+<span>Inundación</span>
+</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant inline-flex items-center gap-0.5 tabular-nums" title="1 menor de 5 años">
+<span class="material-symbols-outlined text-[16px]">child_care</span>
+<span>1</span>
+</span>
+</div>
+</div>
+<span class="px-2.5 py-1 rounded border font-label-md text-label-md bg-surface-container-lowest shrink-0" style="border-color: #047857; color: #047857;">Comunicar</span>
+</div>
+</article>
+<!-- Row 7 -->
+<article class="p-space-md hover:bg-surface-container-low transition-colors duration-150 cursor-pointer">
+<div class="flex items-center justify-between gap-space-sm mb-space-xs">
+<div class="flex items-center gap-space-sm">
+<span class="font-label-md text-label-md text-on-surface-variant tabular-nums w-5">7</span>
+<span class="font-label-lg text-label-lg text-on-surface tabular-nums">74,0</span>
+<div class="w-12 h-1.5 bg-surface-container-high rounded-full overflow-hidden">
+<div class="h-full rounded-full" style="width: 74%; background-color: #F4C430;"></div>
+</div>
+</div>
+<span class="font-label-md text-label-md inline-flex items-center gap-1" style="color: #B45309;"><span style="color: #F4C430;">●</span> Medio</span>
+</div>
+<div class="flex items-center justify-between gap-space-sm pl-7">
+<div class="flex flex-col">
+<span class="font-label-lg text-label-lg text-on-surface">Altos de Oriente · ZD-02</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant inline-flex items-center gap-1 mt-0.5">
+<span class="material-symbols-outlined text-[16px]" style="color: #7B4B2A;">landslide</span>
+<span>Deslizamiento</span>
+</span>
+</div>
+<span class="px-2.5 py-1 rounded border font-label-md text-label-md bg-surface-container-lowest shrink-0" style="border-color: #B45309; color: #B45309;">Vigilar</span>
+</div>
+</article>
+</div>
+</aside>
+</main>
+<script>
+    function setMapLayer(layer) {
+      const btnAmenaza = document.getElementById('btn-amenaza');
+      const btnRiesgo = document.getElementById('btn-riesgo');
+      if (layer === 'amenaza') {
+        btnAmenaza.className = 'px-space-md py-space-xs rounded font-label-lg text-label-lg bg-primary-container text-on-primary transition-colors duration-150';
+        btnRiesgo.className = 'px-space-md py-space-xs rounded font-label-lg text-label-lg text-on-surface-variant hover:text-on-surface transition-colors duration-150';
+      } else {
+        btnRiesgo.className = 'px-space-md py-space-xs rounded font-label-lg text-label-lg bg-primary-container text-on-primary transition-colors duration-150';
+        btnAmenaza.className = 'px-space-md py-space-xs rounded font-label-lg text-label-lg text-on-surface-variant hover:text-on-surface transition-colors duration-150';
+      }
+    }
+  </script>
+<aside aria-label="Detalle del inmueble INM-00473" class="fixed inset-y-0 right-0 z-40 w-[440px] max-w-full bg-surface-container-lowest border-l border-[#E5E7EB] flex flex-col overflow-hidden" id="inmueble-detail-panel"><div class="px-space-lg py-space-md border-b border-[#E5E7EB] flex items-start justify-between gap-space-sm shrink-0"><div class="flex items-center gap-space-sm min-w-0"><span class="material-symbols-outlined text-[20px] shrink-0" style="color: #1E5AA8;">water</span><h2 class="font-headline-sm text-headline-sm text-on-surface leading-snug">INM-00473 · Las Garzas · ZI-07 Inundación</h2></div><button aria-label="Cerrar panel" class="p-1 rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low transition-colors duration-150 shrink-0" onclick="document.getElementById('inmueble-detail-panel').remove()" type="button"><span class="material-symbols-outlined text-[20px]">close</span></button></div><div class="flex-1 overflow-y-auto px-space-lg py-space-md flex flex-col gap-space-lg"><div class="flex items-center gap-space-md pb-space-md border-b border-[#E5E7EB]"><div class="w-20 h-20 rounded-full border-4 flex items-center justify-center shrink-0" style="border-color: #B42318;"><span class="font-bold text-[24px] text-on-surface tabular-nums">88,7</span></div><div class="flex flex-col gap-space-xs"><span class="inline-flex items-center gap-1 font-label-lg text-label-lg" style="color: #B42318;">▲ Crítico</span><span class="font-body-md text-body-md text-on-surface-variant tabular-nums">Posición 2 de 910</span></div></div><section class="flex flex-col gap-space-sm"><h3 class="font-label-lg text-label-lg text-on-surface">Por qué tiene este puntaje</h3><div class="flex flex-col gap-space-sm"><div class="flex flex-col gap-1"><div class="flex items-center justify-between gap-space-sm font-body-sm text-body-sm"><span class="text-on-surface">1. Está a 12 m del río, en zona de amenaza alta</span><span class="font-label-md text-label-md text-on-surface tabular-nums shrink-0">+33</span></div><div class="w-full h-1.5 bg-surface-container-high rounded-full overflow-hidden"><div class="h-full rounded-full" style="width: 85%; background-color: #B42318;"></div></div></div><div class="flex flex-col gap-1"><div class="flex items-center justify-between gap-space-sm font-body-sm text-body-sm"><span class="text-on-surface">2. La estructura está en mal estado</span><span class="font-label-md text-label-md text-on-surface tabular-nums shrink-0">+8</span></div><div class="w-full h-1.5 bg-surface-container-high rounded-full overflow-hidden"><div class="h-full rounded-full" style="width: 24%; background-color: #E86A12;"></div></div></div><div class="flex flex-col gap-1"><div class="flex items-center justify-between gap-space-sm font-body-sm text-body-sm"><span class="text-on-surface">3. Viven 12 personas</span><span class="font-label-md text-label-md text-on-surface tabular-nums shrink-0">+7</span></div><div class="w-full h-1.5 bg-surface-container-high rounded-full overflow-hidden"><div class="h-full rounded-full" style="width: 20%; background-color: #F4C430;"></div></div></div></div><div class="grid grid-cols-3 gap-space-sm pt-space-xs"><div class="flex flex-col gap-1"><span class="font-body-sm text-body-sm text-on-surface-variant tabular-nums">Amenaza 0,99</span><div class="w-full h-1 bg-surface-container-high rounded-full overflow-hidden"><div class="h-full rounded-full" style="width: 99%; background-color: #B42318;"></div></div></div><div class="flex flex-col gap-1"><span class="font-body-sm text-body-sm text-on-surface-variant tabular-nums">Vulnerabilidad física 0,80</span><div class="w-full h-1 bg-surface-container-high rounded-full overflow-hidden"><div class="h-full rounded-full" style="width: 80%; background-color: #E86A12;"></div></div></div><div class="flex flex-col gap-1"><span class="font-body-sm text-body-sm text-on-surface-variant tabular-nums">Vulnerabilidad social 0,79</span><div class="w-full h-1 bg-surface-container-high rounded-full overflow-hidden"><div class="h-full rounded-full" style="width: 79%; background-color: #E86A12;"></div></div></div></div></section><section class="flex flex-col gap-space-xs pt-space-sm border-t border-[#E5E7EB]"><h3 class="font-label-lg text-label-lg text-on-surface">Quiénes viven aquí</h3><p class="font-body-sm text-body-sm text-on-surface flex flex-wrap items-center gap-x-space-xs gap-y-1 tabular-nums"><span>2 hogares · 12 personas ·</span><span class="inline-flex items-center gap-0.5"><span class="material-symbols-outlined text-[16px] text-on-surface-variant">child_care</span><span>3 menores de 5</span></span><span>·</span><span class="inline-flex items-center gap-0.5"><span class="material-symbols-outlined text-[16px] text-on-surface-variant">elderly</span><span>3 adultos mayores</span></span><span>·</span><span class="inline-flex items-center gap-0.5"><span class="material-symbols-outlined text-[16px] text-on-surface-variant">accessible</span><span>0 con discapacidad</span></span></p><p class="font-body-sm text-body-sm text-on-surface-variant">Contacto preferido: WhatsApp · 3XX***XXXX (enmascarado)</p></section><section class="flex flex-col gap-space-xs pt-space-sm border-t border-[#E5E7EB]"><div class="flex items-center justify-between gap-space-sm"><h3 class="font-label-lg text-label-lg text-on-surface">Medida recomendada</h3><span class="px-2.5 py-0.5 rounded border font-label-md text-label-md bg-surface-container-lowest" style="border-color: #1D4ED8; color: #1D4ED8;">Mitigar</span></div><p class="font-body-md text-body-md text-on-surface">Obra de control del cauce y mejoramiento de vivienda</p><div class="flex items-center justify-between gap-space-sm"><span class="font-body-sm text-body-sm text-on-surface-variant tabular-nums">Con el plan: 88,7 → 67,3 (Alto)</span><a class="font-label-md text-label-md text-primary-container hover:underline" href="#">Ver regla técnica</a></div></section><div><span class="inline-flex items-center px-space-sm py-space-xs rounded-lg border font-label-md text-label-md" style="background-color: #FEF3C7; border-color: #F59E0B; color: #92400E;">Sin visita técnica vigente</span></div></div><div class="px-space-lg py-space-md border-t border-[#E5E7EB] bg-surface-container-lowest flex items-center gap-space-sm shrink-0"><button class="flex-1 py-space-sm px-space-md rounded-lg font-label-lg text-label-lg text-white transition-colors duration-150" style="background-color: #0F4C81;" type="button">Generar ficha familiar</button><button class="flex-1 py-space-sm px-space-md rounded-lg border border-[#E5E7EB] bg-surface-container-lowest text-on-surface font-label-lg text-label-lg hover:bg-surface-container-low transition-colors duration-150" type="button">Agregar a visitas</button></div></aside></body></html>

@@ -1,0 +1,11 @@
+# IA local con QVAC. Todo corre en este equipo. activo: false apaga la redacción con IA (queda la plantilla).
+activo: true
+modelo_texto: QWEN3_4B_INST_Q4_K_M          # elegido tras probar 3-4B instruct: ver ref/PLAN_UX_STITCH.md §14.7
+modelo_embeddings: EMBEDDINGGEMMA_300M_Q4_0
+tiempo_maximo_s: 20                          # si la IA tarda más, se responde con la plantilla
+umbral_sugerencia: 0.45                      # puntaje mínimo (promedio texto + embeddings) para sugerir
+# Contingencia de los organizadores (§15.3). Apagado por defecto; el token vive en .env, nunca aquí.
+servidor_delegado:
+  activo: false
+  url: ""
+  token_env: IA_SERVIDOR_DELEGADO_TOKEN

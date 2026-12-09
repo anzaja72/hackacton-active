@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+
+<html lang="es-CO"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Plan de prevención — Territorio Previene</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "tertiary-fixed-dim": "#ffb4a8",
+            "tertiary": "#6f0001",
+            "tertiary-container": "#980906",
+            "surface-dim": "#d9dadc",
+            "surface-container-highest": "#e1e2e4",
+            "tertiary-fixed": "#ffdad5",
+            "surface-container": "#edeef0",
+            "on-surface": "#191c1e",
+            "secondary-container": "#badafd",
+            "primary": "#00355f",
+            "surface-variant": "#e1e2e4",
+            "inverse-primary": "#a0c9ff",
+            "surface-bright": "#f8f9fb",
+            "error-container": "#ffdad6",
+            "secondary": "#42617f",
+            "outline": "#727780",
+            "on-error-container": "#93000a",
+            "on-tertiary-fixed": "#410000",
+            "on-primary-container": "#8ebdf9",
+            "surface-container-lowest": "#ffffff",
+            "on-secondary-fixed-variant": "#294966",
+            "on-primary": "#ffffff",
+            "on-secondary": "#ffffff",
+            "on-tertiary-container": "#ffa294",
+            "secondary-fixed-dim": "#aacaec",
+            "on-background": "#191c1e",
+            "inverse-surface": "#2e3132",
+            "on-secondary-container": "#41607e",
+            "on-secondary-fixed": "#001d33",
+            "primary-fixed-dim": "#a0c9ff",
+            "surface": "#f8f9fb",
+            "inverse-on-surface": "#f0f1f3",
+            "on-error": "#ffffff",
+            "on-primary-fixed": "#001c37",
+            "on-tertiary-fixed-variant": "#930303",
+            "on-primary-fixed-variant": "#07497d",
+            "outline-variant": "#c2c7d1",
+            "on-surface-variant": "#42474f",
+            "secondary-fixed": "#cee5ff",
+            "surface-container-low": "#f2f4f6",
+            "primary-fixed": "#d2e4ff",
+            "background": "#f8f9fb",
+            "primary-container": "#0f4c81",
+            "error": "#ba1a1a",
+            "on-tertiary": "#ffffff",
+            "surface-container-high": "#e7e8ea",
+            "surface-tint": "#2d6197"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "gutter": "1rem",
+            "space-md": "1rem",
+            "space-xl": "2rem",
+            "margin": "1.5rem",
+            "space-xs": "0.25rem",
+            "space-lg": "1.5rem",
+            "space-sm": "0.5rem"
+          },
+          "fontFamily": {
+            "headline-md": ["Public Sans"],
+            "body-lg": ["Public Sans"],
+            "kpi-lg": ["Public Sans"],
+            "body-md": ["Public Sans"],
+            "label-sm": ["Public Sans"],
+            "body-sm": ["Public Sans"],
+            "headline-lg": ["Public Sans"],
+            "label-lg": ["Public Sans"],
+            "kpi-lg-mobile": ["Public Sans"],
+            "label-md": ["Public Sans"],
+            "headline-sm": ["Public Sans"]
+          },
+          "fontSize": {
+            "headline-md": ["22px", { "lineHeight": "28px", "letterSpacing": "-0.01em", "fontWeight": "600" }],
+            "body-lg": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+            "kpi-lg": ["40px", { "lineHeight": "48px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+            "body-md": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "label-sm": ["11px", { "lineHeight": "14px", "letterSpacing": "0.03em", "fontWeight": "600" }],
+            "body-sm": ["12px", { "lineHeight": "16px", "fontWeight": "400" }],
+            "headline-lg": ["28px", { "lineHeight": "36px", "letterSpacing": "-0.015em", "fontWeight": "700" }],
+            "label-lg": ["14px", { "lineHeight": "20px", "fontWeight": "600" }],
+            "kpi-lg-mobile": ["32px", { "lineHeight": "40px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+            "label-md": ["12px", { "lineHeight": "16px", "letterSpacing": "0.02em", "fontWeight": "600" }],
+            "headline-sm": ["18px", { "lineHeight": "24px", "fontWeight": "600" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    body {
+      font-family: 'Public Sans', sans-serif;
+      background-color: #f8f9fb;
+      color: #191c1e;
+    }
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+      vertical-align: middle;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    @media print {
+      .no-print {
+        display: none !important;
+      }
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface antialiased min-h-screen flex flex-col">
+<!-- TopNavBar -->
+<header class="bg-surface-container-lowest dark:bg-inverse-surface docked full-width top-0 sticky z-30 border-b border-outline-variant dark:border-outline no-print">
+<div class="flex justify-between items-center w-full max-w-7xl mx-auto px-margin h-16">
+<div class="flex items-center gap-8">
+<a class="text-headline-sm font-headline-sm text-primary dark:text-inverse-primary tracking-tight" href="#">
+          Territorio Previene
+        </a>
+<nav aria-label="Navegación principal" class="hidden md:flex items-center gap-6 h-16">
+<a class="text-on-surface-variant dark:text-surface-variant font-label-lg text-label-lg hover:bg-surface-container-low dark:hover:bg-inverse-surface hover:text-on-surface dark:hover:text-inverse-on-surface transition-colors duration-150 px-2 py-1 rounded" href="#">Tablero</a>
+<a class="text-on-surface-variant dark:text-surface-variant font-label-lg text-label-lg hover:bg-surface-container-low dark:hover:bg-inverse-surface hover:text-on-surface dark:hover:text-inverse-on-surface transition-colors duration-150 px-2 py-1 rounded" href="#">Mapa</a>
+<a aria-current="page" class="border-b-2 border-primary dark:border-inverse-primary text-primary dark:text-inverse-primary font-label-lg text-label-lg pb-1 h-full flex items-center" href="#">Plan</a>
+<a class="text-on-surface-variant dark:text-surface-variant font-label-lg text-label-lg hover:bg-surface-container-low dark:hover:bg-inverse-surface hover:text-on-surface dark:hover:text-inverse-on-surface transition-colors duration-150 px-2 py-1 rounded" href="#">Alertas</a>
+<a class="text-on-surface-variant dark:text-surface-variant font-label-lg text-label-lg hover:bg-surface-container-low dark:hover:bg-inverse-surface hover:text-on-surface dark:hover:text-inverse-on-surface transition-colors duration-150 px-2 py-1 rounded" href="#">Datos</a>
+</nav>
+</div>
+<div class="hidden lg:flex items-center gap-3">
+<span class="text-label-md font-label-md text-on-surface-variant bg-surface-container-low px-3 py-1.5 rounded-lg border border-outline-variant">
+          Ver como: Funcionario
+        </span>
+<span class="text-label-md font-label-md text-primary bg-primary-fixed/40 px-3 py-1.5 rounded-lg border border-outline-variant">
+          Datos aprobados · lote sample v1
+        </span>
+</div>
+</div>
+</header>
+<!-- Main Content -->
+<main class="flex-1 w-full max-w-7xl mx-auto px-margin py-space-lg space-y-space-lg">
+<!-- 1. Barra superior de título y acciones -->
+<section class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-space-md">
+<div>
+<h1 class="text-headline-lg font-headline-lg text-on-surface">Plan de prevención</h1>
+</div>
+<div class="flex flex-wrap items-center gap-3 no-print">
+<button class="inline-flex items-center gap-2 bg-surface-container-lowest text-on-surface border border-outline-variant hover:bg-surface-container-low transition-colors duration-150 rounded-lg px-4 py-2 text-label-lg font-label-lg" onclick="exportCSV()" type="button">
+<span class="material-symbols-outlined text-[20px]">download</span>
+          Exportar CSV
+        </button>
+<button class="inline-flex items-center gap-2 bg-surface-container-lowest text-on-surface border border-outline-variant hover:bg-surface-container-low transition-colors duration-150 rounded-lg px-4 py-2 text-label-lg font-label-lg" onclick="window.print()" type="button">
+<span class="material-symbols-outlined text-[20px]">print</span>
+          Versión para imprimir
+        </button>
+</div>
+</section>
+<!-- 2. Bloque de resumen e impacto -->
+<section class="bg-surface-container-lowest border border-outline-variant rounded-lg p-space-lg">
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-space-lg items-center">
+<!-- Izquierda: Encabezado + Control segmentado -->
+<div class="lg:col-span-6 space-y-space-md">
+<p class="text-headline-md font-headline-md text-on-surface leading-snug" id="impact-headline">
+            Si se ejecuta el plan, entre <span class="tabular-nums font-bold text-primary">109 y 136</span> de los <span class="tabular-nums font-bold">153</span> inmuebles críticos bajan de nivel, y entre <span class="tabular-nums font-bold text-primary">641 y 849</span> personas salen de riesgo crítico.
+          </p>
+<div class="flex flex-wrap items-center gap-3 pt-1">
+<span class="text-label-lg font-label-lg text-on-surface-variant">Efecto:</span>
+<div aria-label="Efecto del plan" class="inline-flex rounded-lg border border-outline-variant bg-surface-container-low p-1" role="group">
+<button class="px-4 py-1.5 rounded text-label-lg font-label-lg transition-colors duration-150 bg-primary-container text-on-primary" id="btn-completo" onclick="setEffect('completo')" type="button">
+                Completo
+              </button>
+<button class="px-4 py-1.5 rounded text-label-lg font-label-lg transition-colors duration-150 text-on-surface-variant hover:text-on-surface" id="btn-mitad" onclick="setEffect('mitad')" type="button">
+                Mitad
+              </button>
+</div>
+</div>
+</div>
+<!-- Derecha: Gráfico de barras apiladas horizontales Antes vs Después -->
+<div class="lg:col-span-6 space-y-4">
+<div class="space-y-3">
+<!-- Barra Antes -->
+<div>
+<div class="flex justify-between items-center mb-1.5">
+<span class="text-label-lg font-label-lg text-on-surface">Antes</span>
+<span class="text-body-sm font-body-sm text-on-surface-variant tabular-nums">910 inmuebles</span>
+</div>
+<div aria-label="Distribución de riesgo antes del plan: 153 Crítico, 245 Alto, 312 Medio, 200 Bajo" class="w-full h-7 rounded overflow-hidden flex border border-outline-variant" role="img">
+<div class="h-full flex items-center justify-center text-on-primary text-label-sm font-label-sm tabular-nums" style="width: 16.8%; background-color: #B42318;" title="Crítico: 153">153</div>
+<div class="h-full flex items-center justify-center text-on-primary text-label-sm font-label-sm tabular-nums" style="width: 26.9%; background-color: #E86A12;" title="Alto: 245">245</div>
+<div class="h-full flex items-center justify-center text-on-surface text-label-sm font-label-sm tabular-nums" style="width: 34.3%; background-color: #F4C430;" title="Medio: 312">312</div>
+<div class="h-full flex items-center justify-center text-on-primary text-label-sm font-label-sm tabular-nums" style="width: 22.0%; background-color: #5B7A99;" title="Bajo: 200">200</div>
+</div>
+</div>
+<!-- Barra Después -->
+<div>
+<div class="flex justify-between items-center mb-1.5">
+<span class="text-label-lg font-label-lg text-on-surface">Después</span>
+<span class="text-body-sm font-body-sm text-on-surface-variant tabular-nums">910 inmuebles</span>
+</div>
+<div aria-label="Distribución de riesgo después del plan" class="w-full h-7 rounded overflow-hidden flex border border-outline-variant" id="bar-despues" role="img">
+<div class="h-full flex items-center justify-center text-on-primary text-label-sm font-label-sm tabular-nums transition-all duration-300" id="bar-critico" style="width: 3.4%; background-color: #B42318;" title="Crítico: 31">31</div>
+<div class="h-full flex items-center justify-center text-on-primary text-label-sm font-label-sm tabular-nums transition-all duration-300" id="bar-alto" style="width: 15.6%; background-color: #E86A12;" title="Alto: 142">142</div>
+<div class="h-full flex items-center justify-center text-on-surface text-label-sm font-label-sm tabular-nums transition-all duration-300" id="bar-medio" style="width: 39.2%; background-color: #F4C430;" title="Medio: 357">357</div>
+<div class="h-full flex items-center justify-center text-on-primary text-label-sm font-label-sm tabular-nums transition-all duration-300" id="bar-bajo" style="width: 41.8%; background-color: #5B7A99;" title="Bajo: 380">380</div>
+</div>
+</div>
+</div>
+<!-- Leyenda clara -->
+<div class="flex flex-wrap items-center gap-x-5 gap-y-2 pt-1 text-label-md font-label-md text-on-surface">
+<span class="inline-flex items-center gap-1.5">
+<span aria-hidden="true" style="color: #B42318;">▲</span> Crítico
+            </span>
+<span class="inline-flex items-center gap-1.5">
+<span aria-hidden="true" style="color: #E86A12;">◆</span> Alto
+            </span>
+<span class="inline-flex items-center gap-1.5">
+<span aria-hidden="true" style="color: #F4C430;">●</span> Medio
+            </span>
+<span class="inline-flex items-center gap-1.5">
+<span aria-hidden="true" style="color: #5B7A99;">○</span> Bajo
+            </span>
+</div>
+</div>
+</div>
+</section>
+<!-- 3. Cuatro tarjetas por medida -->
+<section aria-label="Resumen por medida de prevención">
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter">
+<!-- Tarjeta 1: Mitigar -->
+<article class="bg-surface-container-lowest border border-outline-variant rounded-lg p-space-md flex flex-col justify-between" style="border-top: 3px solid #1D4ED8;">
+<div class="space-y-3">
+<span class="inline-block bg-surface-container-lowest text-label-md font-label-md px-2.5 py-1 rounded border" style="color: #1D4ED8; border-color: #1D4ED8;">
+              Mitigar
+            </span>
+<div>
+<div class="text-kpi-lg font-kpi-lg text-on-surface tabular-nums">404</div>
+<div class="text-body-md font-body-md text-on-surface-variant">inmuebles</div>
+</div>
+</div>
+<p class="text-body-sm font-body-sm text-on-surface-variant mt-4 pt-3 border-t border-outline-variant truncate" title="Riesgo mitigable con obra o mejoramiento">
+            Riesgo mitigable con obra o mejoramiento
+          </p>
+</article>
+<!-- Tarjeta 2: Reubicar -->
+<article class="bg-surface-container-lowest border border-outline-variant rounded-lg p-space-md flex flex-col justify-between" style="border-top: 3px solid #6D28D9;">
+<div class="space-y-3">
+<span class="inline-block bg-surface-container-lowest text-label-md font-label-md px-2.5 py-1 rounded border" style="color: #6D28D9; border-color: #6D28D9;">
+              Reubicar
+            </span>
+<div>
+<div class="text-kpi-lg font-kpi-lg text-on-surface tabular-nums">36</div>
+<div class="text-body-md font-body-md text-on-surface-variant tabular-nums">inmuebles · 219 personas</div>
+</div>
+<p class="text-label-md font-label-md px-2.5 py-1.5 rounded bg-surface-container-low" style="color: #6D28D9;">
+              Última opción: solo riesgo no mitigable
+            </p>
+</div>
+<p class="text-body-sm font-body-sm text-on-surface-variant mt-4 pt-3 border-t border-outline-variant truncate" title="Riesgo crítico no mitigable en zona de amenaza">
+            Riesgo crítico no mitigable en zona de amenaza
+          </p>
+</article>
+<!-- Tarjeta 3: Vigilar y controlar la ocupación -->
+<article class="bg-surface-container-lowest border border-outline-variant rounded-lg p-space-md flex flex-col justify-between" style="border-top: 3px solid #B45309;">
+<div class="space-y-3">
+<span class="inline-block bg-surface-container-lowest text-label-md font-label-md px-2.5 py-1 rounded border" style="color: #B45309; border-color: #B45309;">
+              Vigilar
+            </span>
+<div>
+<div class="text-kpi-lg font-kpi-lg text-on-surface tabular-nums">54</div>
+<div class="text-body-md font-body-md text-on-surface-variant">inmuebles</div>
+</div>
+</div>
+<p class="text-body-sm font-body-sm text-on-surface-variant mt-4 pt-3 border-t border-outline-variant truncate" title="Control de ocupación en zonas de amenaza alta">
+            Control de ocupación en zonas de amenaza alta
+          </p>
+</article>
+<!-- Tarjeta 4: Comunicar -->
+<article class="bg-surface-container-lowest border border-outline-variant rounded-lg p-space-md flex flex-col justify-between" style="border-top: 3px solid #047857;">
+<div class="space-y-3">
+<span class="inline-block bg-surface-container-lowest text-label-md font-label-md px-2.5 py-1 rounded border" style="color: #047857; border-color: #047857;">
+              Comunicar
+            </span>
+<div>
+<div class="text-kpi-lg font-kpi-lg text-on-surface tabular-nums">416</div>
+<div class="text-body-md font-body-md text-on-surface-variant">inmuebles</div>
+</div>
+</div>
+<p class="text-body-sm font-body-sm text-on-surface-variant mt-4 pt-3 border-t border-outline-variant truncate" title="Información y preparación comunitaria preventiva">
+            Información y preparación comunitaria preventiva
+          </p>
+</article>
+</div>
+</section>
+<!-- 4. Tabla "Orden de intervención" -->
+<section class="bg-surface-container-lowest border border-outline-variant rounded-lg overflow-hidden">
+<div class="px-space-lg py-space-md border-b border-outline-variant flex items-center justify-between">
+<h2 class="text-headline-sm font-headline-sm text-on-surface">Orden de intervención</h2>
+<span class="text-body-sm font-body-sm text-on-surface-variant">Haga clic en una fila para ver el detalle de la intervención</span>
+</div>
+<div class="overflow-x-auto">
+<table class="w-full text-left border-collapse">
+<thead>
+<tr class="bg-surface-container-low border-b border-outline-variant text-label-md font-label-md text-on-surface-variant">
+<th aria-label="Expandir" class="py-3 px-4 w-10"></th>
+<th class="py-3 px-4 whitespace-nowrap">Orden</th>
+<th class="py-3 px-4 whitespace-nowrap">Zona</th>
+<th class="py-3 px-4 whitespace-nowrap">Amenaza</th>
+<th class="py-3 px-4 whitespace-nowrap">Medida</th>
+<th class="py-3 px-4 text-right whitespace-nowrap">Inmuebles</th>
+<th class="py-3 px-4 text-right whitespace-nowrap">Personas</th>
+<th class="py-3 px-4 text-right whitespace-nowrap" title="Menores de 5 años">
+<span class="inline-flex items-center gap-1">
+<span class="material-symbols-outlined text-[18px]">child_care</span>
+<span>Menores de 5</span>
+</span>
+</th>
+<th class="py-3 px-4 text-right whitespace-nowrap" title="Adultos mayores">
+<span class="inline-flex items-center gap-1">
+<span class="material-symbols-outlined text-[18px]">elderly</span>
+<span>Adultos mayores</span>
+</span>
+</th>
+<th class="py-3 px-4 text-right whitespace-nowrap" title="Personas con discapacidad">
+<span class="inline-flex items-center gap-1">
+<span class="material-symbols-outlined text-[18px]">accessible</span>
+<span>Discapacidad</span>
+</span>
+</th>
+<th class="py-3 px-4 text-right whitespace-nowrap">Críticos</th>
+<th class="py-3 px-4 min-w-[260px]">Justificación</th>
+<th class="py-3 px-4 text-right whitespace-nowrap no-print">Acción</th>
+</tr>
+</thead>
+<tbody class="divide-y divide-outline-variant text-body-md font-body-md text-on-surface">
+<!-- Fila 1 (Expandida por defecto) -->
+<tr class="hover:bg-surface-container-low cursor-pointer transition-colors duration-150" onclick="toggleRow('detail-1', 'icon-1')">
+<td class="py-3 px-4 text-on-surface-variant">
+<span class="material-symbols-outlined text-[20px]" id="icon-1">expand_more</span>
+</td>
+<td class="py-3 px-4 font-semibold tabular-nums">1</td>
+<td class="py-3 px-4 font-semibold whitespace-nowrap">ZI-01</td>
+<td class="py-3 px-4 whitespace-nowrap">
+<span class="inline-flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[20px]" style="color: #1E5AA8;">water</span>
+                  Inundación
+                </span>
+</td>
+<td class="py-3 px-4 whitespace-nowrap">
+<span class="inline-block bg-surface-container-lowest text-label-md font-label-md px-2.5 py-0.5 rounded border" style="color: #1D4ED8; border-color: #1D4ED8;">Mitigar</span>
+</td>
+<td class="py-3 px-4 text-right tabular-nums">50</td>
+<td class="py-3 px-4 text-right tabular-nums">290</td>
+<td class="py-3 px-4 text-right tabular-nums">72</td>
+<td class="py-3 px-4 text-right tabular-nums">27</td>
+<td class="py-3 px-4 text-right tabular-nums">5</td>
+<td class="py-3 px-4 text-right tabular-nums font-semibold" style="color: #B42318;">18</td>
+<td class="py-3 px-4">Críticos y altos mitigables: obra en el cauce + mejoramiento</td>
+<td class="py-3 px-4 text-right whitespace-nowrap no-print" onclick="event.stopPropagation()">
+<a class="text-primary hover:underline text-label-lg font-label-lg" href="#">Ver en el mapa</a>
+</td>
+</tr>
+<tr class="bg-surface-container-low/60" id="detail-1">
+<td class="px-8 py-4 text-body-sm font-body-sm text-on-surface-variant" colspan="13">
+<div class="flex flex-wrap gap-6">
+<div><strong class="text-on-surface">Acción técnica sugerida:</strong> Limpieza y ampliación hidráulica del cauce junto con mejoramiento estructural de pisos y muros.</div>
+<div><strong class="text-on-surface">Prioridad:</strong> Inmediata (Fase 1).</div>
+</div>
+</td>
+</tr>
+<!-- Fila 2 -->
+<tr class="hover:bg-surface-container-low cursor-pointer transition-colors duration-150" onclick="toggleRow('detail-2', 'icon-2')">
+<td class="py-3 px-4 text-on-surface-variant">
+<span class="material-symbols-outlined text-[20px]" id="icon-2">chevron_right</span>
+</td>
+<td class="py-3 px-4 font-semibold tabular-nums">2</td>
+<td class="py-3 px-4 font-semibold whitespace-nowrap">ZI-05</td>
+<td class="py-3 px-4 whitespace-nowrap">
+<span class="inline-flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[20px]" style="color: #1E5AA8;">water</span>
+                  Inundación
+                </span>
+</td>
+<td class="py-3 px-4 whitespace-nowrap">
+<span class="inline-block bg-surface-container-lowest text-label-md font-label-md px-2.5 py-0.5 rounded border" style="color: #1D4ED8; border-color: #1D4ED8;">Mitigar</span>
+</td>
+<td class="py-3 px-4 text-right tabular-nums">46</td>
+<td class="py-3 px-4 text-right tabular-nums">288</td>
+<td class="py-3 px-4 text-right tabular-nums">56</td>
+<td class="py-3 px-4 text-right tabular-nums">27</td>
+<td class="py-3 px-4 text-right tabular-nums">2</td>
+<td class="py-3 px-4 text-right tabular-nums font-semibold" style="color: #B42318;">7</td>
+<td class="py-3 px-4">Críticos y altos mitigables: obra en el cauce</td>
+<td class="py-3 px-4 text-right whitespace-nowrap no-print" onclick="event.stopPropagation()">
+<a class="text-primary hover:underline text-label-lg font-label-lg" href="#">Ver en el mapa</a>
+</td>
+</tr>
+<tr class="hidden bg-surface-container-low/60" id="detail-2">
+<td class="px-8 py-4 text-body-sm font-body-sm text-on-surface-variant" colspan="13">
+<div class="flex flex-wrap gap-6">
+<div><strong class="text-on-surface">Acción técnica sugerida:</strong> Construcción de jarillón de protección y drenaje pluvial en el sector.</div>
+<div><strong class="text-on-surface">Prioridad:</strong> Corto plazo (Fase 1).</div>
+</div>
+</td>
+</tr>
+<!-- Fila 3 -->
+<tr class="hover:bg-surface-container-low cursor-pointer transition-colors duration-150" onclick="toggleRow('detail-3', 'icon-3')">
+<td class="py-3 px-4 text-on-surface-variant">
+<span class="material-symbols-outlined text-[20px]" id="icon-3">chevron_right</span>
+</td>
+<td class="py-3 px-4 font-semibold tabular-nums">3</td>
+<td class="py-3 px-4 font-semibold whitespace-nowrap">ZI-04</td>
+<td class="py-3 px-4 whitespace-nowrap">
+<span class="inline-flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[20px]" style="color: #1E5AA8;">water</span>
+                  Inundación
+                </span>
+</td>
+<td class="py-3 px-4 whitespace-nowrap">
+<span class="inline-block bg-surface-container-lowest text-label-md font-label-md px-2.5 py-0.5 rounded border" style="color: #1D4ED8; border-color: #1D4ED8;">Mitigar</span>
+</td>
+<td class="py-3 px-4 text-right tabular-nums">44</td>
+<td class="py-3 px-4 text-right tabular-nums">241</td>
+<td class="py-3 px-4 text-right tabular-nums">47</td>
+<td class="py-3 px-4 text-right tabular-nums">20</td>
+<td class="py-3 px-4 text-right tabular-nums">10</td>
+<td class="py-3 px-4 text-right tabular-nums font-semibold" style="color: #B42318;">13</td>
+<td class="py-3 px-4">Críticos y altos mitigables: mejoramiento de vivienda</td>
+<td class="py-3 px-4 text-right whitespace-nowrap no-print" onclick="event.stopPropagation()">
+<a class="text-primary hover:underline text-label-lg font-label-lg" href="#">Ver en el mapa</a>
+</td>
+</tr>
+<tr class="hidden bg-surface-container-low/60" id="detail-3">
+<td class="px-8 py-4 text-body-sm font-body-sm text-on-surface-variant" colspan="13">
+<div class="flex flex-wrap gap-6">
+<div><strong class="text-on-surface">Acción técnica sugerida:</strong> Elevación de umbrales, impermeabilización y adecuación de instalaciones sanitarias.</div>
+<div><strong class="text-on-surface">Prioridad:</strong> Corto plazo (Fase 1).</div>
+</div>
+</td>
+</tr>
+<!-- Fila 4 (Orden 12) -->
+<tr class="hover:bg-surface-container-low cursor-pointer transition-colors duration-150" onclick="toggleRow('detail-12', 'icon-12')">
+<td class="py-3 px-4 text-on-surface-variant">
+<span class="material-symbols-outlined text-[20px]" id="icon-12">chevron_right</span>
+</td>
+<td class="py-3 px-4 font-semibold tabular-nums">12</td>
+<td class="py-3 px-4 font-semibold whitespace-nowrap">ZI-01</td>
+<td class="py-3 px-4 whitespace-nowrap">
+<span class="inline-flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[20px]" style="color: #1E5AA8;">water</span>
+                  Inundación
+                </span>
+</td>
+<td class="py-3 px-4 whitespace-nowrap">
+<span class="inline-block bg-surface-container-lowest text-label-md font-label-md px-2.5 py-0.5 rounded border" style="color: #6D28D9; border-color: #6D28D9;">Reubicar</span>
+</td>
+<td class="py-3 px-4 text-right tabular-nums">7</td>
+<td class="py-3 px-4 text-right tabular-nums">51</td>
+<td class="py-3 px-4 text-right tabular-nums">9</td>
+<td class="py-3 px-4 text-right tabular-nums">5</td>
+<td class="py-3 px-4 text-right tabular-nums">0</td>
+<td class="py-3 px-4 text-right tabular-nums font-semibold" style="color: #B42318;">7</td>
+<td class="py-3 px-4">Crítico y no mitigable: a 30 m o menos del cauce con 2 o más emergencias</td>
+<td class="py-3 px-4 text-right whitespace-nowrap no-print" onclick="event.stopPropagation()">
+<a class="text-primary hover:underline text-label-lg font-label-lg" href="#">Ver en el mapa</a>
+</td>
+</tr>
+<tr class="hidden bg-surface-container-low/60" id="detail-12">
+<td class="px-8 py-4 text-body-sm font-body-sm text-on-surface-variant" colspan="13">
+<div class="flex flex-wrap gap-6">
+<div><strong class="text-on-surface">Acción técnica sugerida:</strong> Gestión predial y reubicación concertada de 7 hogares en suelo seguro.</div>
+<div><strong class="text-on-surface">Prioridad:</strong> Alta prioridad social (acompañamiento integral).</div>
+</div>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+</main>
+<script>
+    function setEffect(mode) {
+      const btnCompleto = document.getElementById('btn-completo');
+      const btnMitad = document.getElementById('btn-mitad');
+      const headline = document.getElementById('impact-headline');
+      const barCritico = document.getElementById('bar-critico');
+      const barAlto = document.getElementById('bar-alto');
+      const barMedio = document.getElementById('bar-medio');
+      const barBajo = document.getElementById('bar-bajo');
+
+      if (mode === 'completo') {
+        btnCompleto.className = 'px-4 py-1.5 rounded text-label-lg font-label-lg transition-colors duration-150 bg-primary-container text-on-primary';
+        btnMitad.className = 'px-4 py-1.5 rounded text-label-lg font-label-lg transition-colors duration-150 text-on-surface-variant hover:text-on-surface';
+        headline.innerHTML = 'Si se ejecuta el plan, entre <span class="tabular-nums font-bold text-primary">109 y 136</span> de los <span class="tabular-nums font-bold">153</span> inmuebles críticos bajan de nivel, y entre <span class="tabular-nums font-bold text-primary">641 y 849</span> personas salen de riesgo crítico.';
+        barCritico.style.width = '3.4%'; barCritico.textContent = '31';
+        barAlto.style.width = '15.6%'; barAlto.textContent = '142';
+        barMedio.style.width = '39.2%'; barMedio.textContent = '357';
+        barBajo.style.width = '41.8%'; barBajo.textContent = '380';
+      } else {
+        btnMitad.className = 'px-4 py-1.5 rounded text-label-lg font-label-lg transition-colors duration-150 bg-primary-container text-on-primary';
+        btnCompleto.className = 'px-4 py-1.5 rounded text-label-lg font-label-lg transition-colors duration-150 text-on-surface-variant hover:text-on-surface';
+        headline.innerHTML = 'Con ejecución a la mitad, entre <span class="tabular-nums font-bold text-primary">54 y 68</span> de los <span class="tabular-nums font-bold">153</span> inmuebles críticos bajan de nivel, y entre <span class="tabular-nums font-bold text-primary">320 y 424</span> personas salen de riesgo crítico.';
+        barCritico.style.width = '10.1%'; barCritico.textContent = '92';
+        barAlto.style.width = '21.3%'; barAlto.textContent = '194';
+        barMedio.style.width = '36.7%'; barMedio.textContent = '334';
+        barBajo.style.width = '31.9%'; barBajo.textContent = '290';
+      }
+    }
+
+    function toggleRow(detailId, iconId) {
+      const detail = document.getElementById(detailId);
+      const icon = document.getElementById(iconId);
+      if (detail.classList.contains('hidden')) {
+        detail.classList.remove('hidden');
+        icon.textContent = 'expand_more';
+      } else {
+        detail.classList.add('hidden');
+        icon.textContent = 'chevron_right';
+      }
+    }
+
+    function exportCSV() {
+      const rows = [
+        ['Orden', 'Zona', 'Amenaza', 'Medida', 'Inmuebles', 'Personas', 'Menores de 5', 'Adultos mayores', 'Discapacidad', 'Críticos', 'Justificación'],
+        ['1', 'ZI-01', 'Inundación', 'Mitigar', '50', '290', '72', '27', '5', '18', 'Críticos y altos mitigables: obra en el cauce + mejoramiento'],
+        ['2', 'ZI-05', 'Inundación', 'Mitigar', '46', '288', '56', '27', '2', '7', 'Críticos y altos mitigables: obra en el cauce'],
+        ['3', 'ZI-04', 'Inundación', 'Mitigar', '44', '241', '47', '20', '10', '13', 'Críticos y altos mitigables: mejoramiento de vivienda'],
+        ['12', 'ZI-01', 'Inundación', 'Reubicar', '7', '51', '9', '5', '0', '7', 'Crítico y no mitigable: a 30 m o menos del cauce con 2 o más emergencias']
+      ];
+      const csvContent = 'data:text/csv;charset=utf-8,' + rows.map(e => e.map(v => `"${v}"`).join(',')).join('\n');
+      const encodedUri = encodeURI(csvContent);
+      const link = document.createElement('a');
+      link.setAttribute('href', encodedUri);
+      link.setAttribute('download', 'plan_de_prevencion_territorio_previene.csv');
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    }
+  </script>
+</body></html>

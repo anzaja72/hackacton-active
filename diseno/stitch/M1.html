@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+
+<html lang="es-CO"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Visitas pendientes · Territorio Previene</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "surface": "#f8f9fb",
+            "on-error": "#ffffff",
+            "surface-container": "#edeef0",
+            "tertiary-fixed": "#ffdad5",
+            "on-primary-container": "#8ebdf9",
+            "surface-container-low": "#f2f4f6",
+            "on-secondary-fixed-variant": "#294966",
+            "on-tertiary-fixed-variant": "#930303",
+            "error-container": "#ffdad6",
+            "background": "#f8f9fb",
+            "on-secondary": "#ffffff",
+            "primary-fixed": "#d2e4ff",
+            "inverse-primary": "#a0c9ff",
+            "primary-container": "#0f4c81",
+            "secondary-fixed-dim": "#aacaec",
+            "surface-container-high": "#e7e8ea",
+            "tertiary-fixed-dim": "#ffb4a8",
+            "outline": "#727780",
+            "on-tertiary": "#ffffff",
+            "outline-variant": "#c2c7d1",
+            "inverse-on-surface": "#f0f1f3",
+            "inverse-surface": "#2e3132",
+            "on-surface-variant": "#42474f",
+            "error": "#ba1a1a",
+            "on-secondary-container": "#41607e",
+            "on-secondary-fixed": "#001d33",
+            "surface-bright": "#f8f9fb",
+            "surface-tint": "#2d6197",
+            "surface-container-highest": "#e1e2e4",
+            "surface-variant": "#e1e2e4",
+            "on-surface": "#191c1e",
+            "primary-fixed-dim": "#a0c9ff",
+            "secondary": "#42617f",
+            "on-primary-fixed-variant": "#07497d",
+            "on-primary": "#ffffff",
+            "tertiary": "#6f0001",
+            "secondary-fixed": "#cee5ff",
+            "primary": "#00355f",
+            "surface-container-lowest": "#ffffff",
+            "on-tertiary-container": "#ffa294",
+            "on-primary-fixed": "#001c37",
+            "tertiary-container": "#980906",
+            "on-tertiary-fixed": "#410000",
+            "surface-dim": "#d9dadc",
+            "on-background": "#191c1e",
+            "on-error-container": "#93000a",
+            "secondary-container": "#badafd"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "gutter": "1rem",
+            "margin": "1.5rem",
+            "space-sm": "0.5rem",
+            "space-xl": "2rem",
+            "space-md": "1rem",
+            "space-xs": "0.25rem",
+            "space-lg": "1.5rem"
+          },
+          "fontFamily": {
+            "body-sm": ["Public Sans"],
+            "body-md": ["Public Sans"],
+            "headline-md": ["Public Sans"],
+            "label-lg": ["Public Sans"],
+            "headline-lg": ["Public Sans"],
+            "label-md": ["Public Sans"],
+            "body-lg": ["Public Sans"],
+            "kpi-lg-mobile": ["Public Sans"],
+            "label-sm": ["Public Sans"],
+            "headline-sm": ["Public Sans"],
+            "kpi-lg": ["Public Sans"]
+          },
+          "fontSize": {
+            "body-sm": ["12px", { "lineHeight": "16px", "fontWeight": "400" }],
+            "body-md": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "headline-md": ["22px", { "lineHeight": "28px", "letterSpacing": "-0.01em", "fontWeight": "600" }],
+            "label-lg": ["14px", { "lineHeight": "20px", "fontWeight": "600" }],
+            "headline-lg": ["28px", { "lineHeight": "36px", "letterSpacing": "-0.015em", "fontWeight": "700" }],
+            "label-md": ["12px", { "lineHeight": "16px", "letterSpacing": "0.02em", "fontWeight": "600" }],
+            "body-lg": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+            "kpi-lg-mobile": ["32px", { "lineHeight": "40px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+            "label-sm": ["11px", { "lineHeight": "14px", "letterSpacing": "0.03em", "fontWeight": "600" }],
+            "headline-sm": ["18px", { "lineHeight": "24px", "fontWeight": "600" }],
+            "kpi-lg": ["40px", { "lineHeight": "48px", "letterSpacing": "-0.02em", "fontWeight": "700" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    body {
+      font-family: 'Public Sans', sans-serif;
+      font-variant-numeric: tabular-nums;
+      -webkit-font-smoothing: antialiased;
+    }
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 20;
+      vertical-align: middle;
+    }
+  </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="bg-surface text-on-surface min-h-screen flex justify-center">
+<div class="w-full max-w-[390px] min-h-screen bg-surface flex flex-col relative pb-20">
+<!-- 1. Barra superior compacta institucional -->
+<header class="sticky top-0 z-20 bg-surface-container-lowest shadow-sm">
+<div class="flex items-center justify-between px-4 h-14">
+<span class="font-headline-sm text-headline-sm font-bold tracking-tight text-primary">
+          Territorio Previene
+        </span>
+<span class="font-label-sm text-label-sm text-on-surface-variant bg-surface-container-low px-2.5 py-1 rounded">
+          Campo
+        </span>
+</div>
+</header>
+<!-- Contenido principal -->
+<main class="flex-1 px-4 pt-5 pb-6 flex flex-col gap-4">
+<!-- 2. Encabezado de la vista -->
+<section class="flex flex-col gap-3">
+<div>
+<h1 class="font-headline-md text-headline-md text-on-surface">
+            Visitas pendientes
+          </h1>
+<p class="font-body-md text-body-md text-on-surface-variant mt-0.5 tabular-nums">
+            54 visitas · Localidad Suroccidente
+          </p>
+</div>
+<!-- Control de filtro de localidad -->
+<div class="relative">
+<label class="sr-only" for="localidad-select">Filtrar por localidad</label>
+<select class="w-full h-10 bg-surface-container-lowest border border-outline-variant rounded-lg px-3 pr-9 font-label-lg text-label-lg text-on-surface focus:outline-none focus:ring-2 focus:ring-primary-container focus:border-primary-container appearance-none cursor-pointer" id="localidad-select">
+<option selected="" value="suroccidente">Localidad: Suroccidente</option>
+<option value="centro">Localidad: Centro</option>
+<option value="nororiente">Localidad: Nororiente</option>
+<option value="todas">Localidad: Todas</option>
+</select>
+<span class="material-symbols-outlined pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-on-surface-variant text-[20px]">
+            expand_more
+          </span>
+</div>
+</section>
+<!-- 3. Lista de tarjetas en orden de prioridad -->
+<section aria-label="Lista de visitas prioritarias" class="flex flex-col gap-3">
+<!-- Tarjeta 1 -->
+<article class="bg-surface-container-lowest border border-outline-variant rounded-lg p-4 flex flex-col gap-3">
+<div class="flex items-center justify-between gap-2">
+<div class="flex items-center gap-2.5 min-w-0">
+<span class="w-6 h-6 rounded-full bg-surface-container-low border border-outline-variant text-on-surface font-label-md text-label-md flex items-center justify-center shrink-0 tabular-nums">
+                1
+              </span>
+<h2 class="font-headline-sm text-headline-sm text-on-surface truncate">
+                Las Garzas
+              </h2>
+</div>
+<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-error-container text-on-error-container font-label-md text-label-md shrink-0">
+<span aria-hidden="true">▲</span> Crítico
+            </span>
+</div>
+<p class="font-body-md text-body-md text-on-surface-variant">
+            Cra. 78B # 42-15 Sur
+          </p>
+<div class="flex items-center gap-2 text-on-surface font-body-sm text-body-sm bg-surface-container-low px-2.5 py-1.5 rounded">
+<span class="material-symbols-outlined text-on-surface-variant text-[18px] shrink-0">
+              home_work
+            </span>
+<span class="truncate">Construcción de 2026 sin visita técnica</span>
+</div>
+<div class="grid grid-cols-2 gap-2.5 pt-1">
+<button class="h-10 px-3 bg-surface-container-lowest border border-outline-variant rounded-lg font-label-lg text-label-lg text-primary-container flex items-center justify-center gap-1.5 hover:bg-surface-container-low transition-colors" type="button">
+<span class="material-symbols-outlined text-[18px]">directions</span>
+<span>Cómo llegar</span>
+</button>
+<button class="h-10 px-3 bg-primary-container rounded-lg font-label-lg text-label-lg text-on-primary flex items-center justify-center hover:bg-primary transition-colors" type="button">
+<span>Ver ficha</span>
+</button>
+</div>
+</article>
+<!-- Tarjeta 2 -->
+<article class="bg-surface-container-lowest border border-outline-variant rounded-lg p-4 flex flex-col gap-3">
+<div class="flex items-center justify-between gap-2">
+<div class="flex items-center gap-2.5 min-w-0">
+<span class="w-6 h-6 rounded-full bg-surface-container-low border border-outline-variant text-on-surface font-label-md text-label-md flex items-center justify-center shrink-0 tabular-nums">
+                2
+              </span>
+<h2 class="font-headline-sm text-headline-sm text-on-surface truncate">
+                El Mirador
+              </h2>
+</div>
+<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-error-container text-on-error-container font-label-md text-label-md shrink-0">
+<span aria-hidden="true">▲</span> Crítico
+            </span>
+</div>
+<p class="font-body-md text-body-md text-on-surface-variant">
+            Cl. 54 Sur # 81-20
+          </p>
+<div class="flex items-center gap-2 text-on-surface font-body-sm text-body-sm bg-surface-container-low px-2.5 py-1.5 rounded">
+<span class="material-symbols-outlined text-on-surface-variant text-[18px] shrink-0">
+              warning
+            </span>
+<span class="truncate">Amenaza alta sin visita vigente</span>
+</div>
+<div class="grid grid-cols-2 gap-2.5 pt-1">
+<button class="h-10 px-3 bg-surface-container-lowest border border-outline-variant rounded-lg font-label-lg text-label-lg text-primary-container flex items-center justify-center gap-1.5 hover:bg-surface-container-low transition-colors" type="button">
+<span class="material-symbols-outlined text-[18px]">directions</span>
+<span>Cómo llegar</span>
+</button>
+<button class="h-10 px-3 bg-primary-container rounded-lg font-label-lg text-label-lg text-on-primary flex items-center justify-center hover:bg-primary transition-colors" type="button">
+<span>Ver ficha</span>
+</button>
+</div>
+</article>
+<!-- Tarjeta 3 -->
+<article class="bg-surface-container-lowest border border-outline-variant rounded-lg p-4 flex flex-col gap-3">
+<div class="flex items-center justify-between gap-2">
+<div class="flex items-center gap-2.5 min-w-0">
+<span class="w-6 h-6 rounded-full bg-surface-container-low border border-outline-variant text-on-surface font-label-md text-label-md flex items-center justify-center shrink-0 tabular-nums">
+                3
+              </span>
+<h2 class="font-headline-sm text-headline-sm text-on-surface truncate">
+                La Rivera
+              </h2>
+</div>
+<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-tertiary-fixed text-on-tertiary-fixed-variant font-label-md text-label-md shrink-0">
+<span aria-hidden="true">◆</span> Alto
+            </span>
+</div>
+<p class="font-body-md text-body-md text-on-surface-variant">
+            Diag. 62 # 74-08 Sur
+          </p>
+<div class="flex items-center gap-2 text-on-surface font-body-sm text-body-sm bg-surface-container-low px-2.5 py-1.5 rounded">
+<span class="material-symbols-outlined text-on-surface-variant text-[18px] shrink-0">
+              home_work
+            </span>
+<span class="truncate">Construcción de 2026 sin visita técnica</span>
+</div>
+<div class="grid grid-cols-2 gap-2.5 pt-1">
+<button class="h-10 px-3 bg-surface-container-lowest border border-outline-variant rounded-lg font-label-lg text-label-lg text-primary-container flex items-center justify-center gap-1.5 hover:bg-surface-container-low transition-colors" type="button">
+<span class="material-symbols-outlined text-[18px]">directions</span>
+<span>Cómo llegar</span>
+</button>
+<button class="h-10 px-3 bg-primary-container rounded-lg font-label-lg text-label-lg text-on-primary flex items-center justify-center hover:bg-primary transition-colors" type="button">
+<span>Ver ficha</span>
+</button>
+</div>
+</article>
+<!-- Tarjeta 4 -->
+<article class="bg-surface-container-lowest border border-outline-variant rounded-lg p-4 flex flex-col gap-3">
+<div class="flex items-center justify-between gap-2">
+<div class="flex items-center gap-2.5 min-w-0">
+<span class="w-6 h-6 rounded-full bg-surface-container-low border border-outline-variant text-on-surface font-label-md text-label-md flex items-center justify-center shrink-0 tabular-nums">
+                4
+              </span>
+<h2 class="font-headline-sm text-headline-sm text-on-surface truncate">
+                San Mateo
+              </h2>
+</div>
+<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-tertiary-fixed text-on-tertiary-fixed-variant font-label-md text-label-md shrink-0">
+<span aria-hidden="true">◆</span> Alto
+            </span>
+</div>
+<p class="font-body-md text-body-md text-on-surface-variant">
+            Tv. 71 # 39-12 Sur
+          </p>
+<div class="flex items-center gap-2 text-on-surface font-body-sm text-body-sm bg-surface-container-low px-2.5 py-1.5 rounded">
+<span class="material-symbols-outlined text-on-surface-variant text-[18px] shrink-0">
+              warning
+            </span>
+<span class="truncate">Amenaza alta sin visita vigente</span>
+</div>
+<div class="grid grid-cols-2 gap-2.5 pt-1">
+<button class="h-10 px-3 bg-surface-container-lowest border border-outline-variant rounded-lg font-label-lg text-label-lg text-primary-container flex items-center justify-center gap-1.5 hover:bg-surface-container-low transition-colors" type="button">
+<span class="material-symbols-outlined text-[18px]">directions</span>
+<span>Cómo llegar</span>
+</button>
+<button class="h-10 px-3 bg-primary-container rounded-lg font-label-lg text-label-lg text-on-primary flex items-center justify-center hover:bg-primary transition-colors" type="button">
+<span>Ver ficha</span>
+</button>
+</div>
+</article>
+</section>
+</main>
+<!-- 4. Barra de navegación inferior fija -->
+<nav aria-label="Navegación principal" class="fixed bottom-0 w-full max-w-[390px] bg-surface-container-lowest shadow-[0_-2px_6px_rgba(17,24,39,0.06)] z-20">
+<div class="grid grid-cols-2 h-16">
+<a aria-current="page" class="flex flex-col items-center justify-center gap-1 text-primary-container" href="#visitas">
+<span class="material-symbols-outlined text-[22px]" style="font-variation-settings: 'FILL' 1;">
+            fact_check
+          </span>
+<span class="font-label-md text-label-md">Visitas</span>
+</a>
+<a class="flex flex-col items-center justify-center gap-1 text-on-surface-variant hover:text-on-surface transition-colors" href="#mapa">
+<span class="material-symbols-outlined text-[22px]">
+            map
+          </span>
+<span class="font-label-md text-label-md">Mapa</span>
+</a>
+</div>
+</nav>
+</div>
+</body></html>

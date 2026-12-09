@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+
+<html lang="es"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Tablero de decisión — Territorio Previene</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-error-container": "#93000a",
+            "on-tertiary-fixed": "#410000",
+            "error-container": "#ffdad6",
+            "on-background": "#191c1e",
+            "surface-bright": "#f8f9fb",
+            "on-secondary-fixed-variant": "#294966",
+            "background": "#f8f9fb",
+            "primary-fixed-dim": "#a0c9ff",
+            "secondary": "#42617f",
+            "inverse-primary": "#a0c9ff",
+            "on-primary": "#ffffff",
+            "secondary-fixed-dim": "#aacaec",
+            "on-tertiary": "#ffffff",
+            "primary": "#00355f",
+            "on-primary-fixed": "#001c37",
+            "on-surface": "#191c1e",
+            "surface-tint": "#2d6197",
+            "tertiary-container": "#980906",
+            "secondary-container": "#badafd",
+            "surface-container": "#edeef0",
+            "secondary-fixed": "#cee5ff",
+            "surface-container-low": "#f2f4f6",
+            "tertiary-fixed": "#ffdad5",
+            "inverse-on-surface": "#f0f1f3",
+            "inverse-surface": "#2e3132",
+            "surface-container-lowest": "#ffffff",
+            "on-surface-variant": "#42474f",
+            "surface-container-high": "#e7e8ea",
+            "outline-variant": "#c2c7d1",
+            "on-tertiary-fixed-variant": "#930303",
+            "surface": "#f8f9fb",
+            "surface-variant": "#e1e2e4",
+            "outline": "#727780",
+            "on-secondary-fixed": "#001d33",
+            "on-tertiary-container": "#ffa294",
+            "on-secondary": "#ffffff",
+            "primary-fixed": "#d2e4ff",
+            "surface-dim": "#d9dadc",
+            "on-error": "#ffffff",
+            "on-primary-container": "#8ebdf9",
+            "error": "#ba1a1a",
+            "surface-container-highest": "#e1e2e4",
+            "primary-container": "#0f4c81",
+            "on-primary-fixed-variant": "#07497d",
+            "on-secondary-container": "#41607e",
+            "tertiary-fixed-dim": "#ffb4a8",
+            "tertiary": "#6f0001"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-xl": "2rem",
+            "space-lg": "1.5rem",
+            "space-xs": "0.25rem",
+            "space-md": "1rem",
+            "gutter": "1rem",
+            "space-sm": "0.5rem",
+            "margin": "1.5rem"
+          },
+          "fontFamily": {
+            "body-md": ["Public Sans"],
+            "kpi-lg-mobile": ["Public Sans"],
+            "label-md": ["Public Sans"],
+            "body-sm": ["Public Sans"],
+            "kpi-lg": ["Public Sans"],
+            "label-sm": ["Public Sans"],
+            "headline-md": ["Public Sans"],
+            "headline-sm": ["Public Sans"],
+            "headline-lg": ["Public Sans"],
+            "label-lg": ["Public Sans"],
+            "body-lg": ["Public Sans"]
+          },
+          "fontSize": {
+            "body-md": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "kpi-lg-mobile": ["32px", { "lineHeight": "40px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+            "label-md": ["12px", { "lineHeight": "16px", "letterSpacing": "0.02em", "fontWeight": "600" }],
+            "body-sm": ["12px", { "lineHeight": "16px", "fontWeight": "400" }],
+            "kpi-lg": ["40px", { "lineHeight": "48px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+            "label-sm": ["11px", { "lineHeight": "14px", "letterSpacing": "0.03em", "fontWeight": "600" }],
+            "headline-md": ["22px", { "lineHeight": "28px", "letterSpacing": "-0.01em", "fontWeight": "600" }],
+            "headline-sm": ["18px", { "lineHeight": "24px", "fontWeight": "600" }],
+            "headline-lg": ["28px", { "lineHeight": "36px", "letterSpacing": "-0.015em", "fontWeight": "700" }],
+            "label-lg": ["14px", { "lineHeight": "20px", "fontWeight": "600" }],
+            "body-lg": ["16px", { "lineHeight": "24px", "fontWeight": "400" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    body {
+      font-family: 'Public Sans', sans-serif;
+      background-color: #f8f9fb;
+      color: #191c1e;
+    }
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+      vertical-align: middle;
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface min-h-screen flex flex-col">
+<!-- Top Navigation Bar -->
+<header class="bg-surface-container-lowest border-b border-outline-variant sticky top-0 z-30">
+<div class="flex justify-between items-center w-full max-w-7xl mx-auto px-margin h-14">
+<!-- Left: Brand & Navigation -->
+<div class="flex items-center gap-8">
+<a class="text-headline-sm font-headline-sm text-primary tracking-tight" href="#">
+          Territorio Previene
+        </a>
+<nav aria-label="Navegación principal" class="hidden md:flex items-center gap-6 h-14">
+<a class="border-b-2 border-primary text-primary font-label-lg text-label-lg pb-1 h-full flex items-center transition-colors duration-150" href="#">Tablero</a>
+<a class="text-on-surface-variant font-label-lg text-label-lg hover:bg-surface-container-low hover:text-on-surface px-2 py-1 rounded transition-colors duration-150" href="#">Mapa</a>
+<a class="text-on-surface-variant font-label-lg text-label-lg hover:bg-surface-container-low hover:text-on-surface px-2 py-1 rounded transition-colors duration-150" href="#">Plan</a>
+<a class="text-on-surface-variant font-label-lg text-label-lg hover:bg-surface-container-low hover:text-on-surface px-2 py-1 rounded transition-colors duration-150" href="#">Alertas</a>
+<a class="text-on-surface-variant font-label-lg text-label-lg hover:bg-surface-container-low hover:text-on-surface px-2 py-1 rounded transition-colors duration-150" href="#">Datos</a>
+</nav>
+</div>
+<!-- Right: Role Selector & Data Status Badge -->
+<div class="flex items-center gap-3">
+<div class="relative">
+<button class="flex items-center gap-1.5 bg-surface-container-lowest border border-outline-variant rounded-lg px-3 py-1.5 font-body-md text-body-md text-on-surface hover:bg-surface-container-low transition-colors duration-150" type="button">
+<span>Ver como: Funcionario</span>
+<span class="material-symbols-outlined text-on-surface-variant" style="font-size: 18px;">expand_more</span>
+</button>
+</div>
+<span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-outline-variant bg-surface-container-low font-label-md text-label-md text-on-surface">
+<span class="w-2 h-2 rounded-full" style="background-color: #047857;"></span>
+          Datos aprobados · lote sample v1
+        </span>
+</div>
+</div>
+</header>
+<!-- Main Content Canvas -->
+<main class="flex-1 w-full max-w-7xl mx-auto px-margin py-3 space-y-3">
+<!-- 2. Highlighted Summary Sentence -->
+<section aria-label="Resumen ejecutivo" class="bg-surface-container-lowest border border-outline-variant rounded-lg px-space-md py-2.5">
+<p class="font-headline-md text-headline-md text-on-surface" style="font-size: 18px; line-height: 24px; font-weight: 500;">
+        Atienda primero <span class="font-semibold text-primary">ZI-01, ZI-05 y ZI-04</span> (inundación): concentran <span class="font-semibold tabular-nums">57</span> de los <span class="font-semibold tabular-nums">153</span> inmuebles críticos.
+      </p>
+</section>
+<!-- 3. Row of 4 KPI Indicator Cards -->
+<section aria-label="Indicadores clave" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter">
+<!-- Card 1 -->
+<div class="bg-surface-container-lowest border border-outline-variant rounded-lg p-3 flex flex-col justify-between">
+<div class="flex items-start justify-between gap-2">
+<span class="font-kpi-lg text-kpi-lg text-on-surface tabular-nums" style="font-size: 34px; line-height: 40px;">153</span>
+<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded border font-label-md text-label-md" style="color: #B42318; border-color: #B42318; background-color: #FEF3F2;">
+<span aria-hidden="true">▲</span> Crítico
+          </span>
+</div>
+<p class="font-body-md text-body-md text-on-surface-variant mt-1">
+          inmuebles críticos de <span class="tabular-nums font-medium text-on-surface">910</span>
+</p>
+</div>
+<!-- Card 2 -->
+<div class="bg-surface-container-lowest border border-outline-variant rounded-lg p-3 flex flex-col justify-between">
+<div>
+<span class="font-kpi-lg text-kpi-lg text-on-surface tabular-nums" style="font-size: 34px; line-height: 40px;">940</span>
+</div>
+<p class="font-body-md text-body-md text-on-surface-variant mt-1">
+          personas en riesgo crítico
+        </p>
+</div>
+<!-- Card 3 -->
+<div class="bg-surface-container-lowest border border-outline-variant rounded-lg p-3 flex flex-col justify-between">
+<p class="font-label-lg text-label-lg text-on-surface mb-1">En riesgo crítico:</p>
+<ul class="space-y-1 font-body-md text-body-md text-on-surface">
+<li class="flex items-center gap-2">
+<span class="material-symbols-outlined text-on-surface-variant" style="font-size: 18px;">child_care</span>
+<span><span class="font-semibold tabular-nums">193</span> menores de 5</span>
+</li>
+<li class="flex items-center gap-2">
+<span class="material-symbols-outlined text-on-surface-variant" style="font-size: 18px;">elderly</span>
+<span><span class="font-semibold tabular-nums">100</span> adultos mayores</span>
+</li>
+<li class="flex items-center gap-2">
+<span class="material-symbols-outlined text-on-surface-variant" style="font-size: 18px;">accessible</span>
+<span><span class="font-semibold tabular-nums">18</span> personas con discapacidad</span>
+</li>
+</ul>
+</div>
+<!-- Card 4 -->
+<div class="bg-surface-container-lowest border border-outline-variant rounded-lg p-3 flex flex-col justify-between">
+<p class="font-label-lg text-label-lg text-on-surface mb-1">Meta del plan:</p>
+<div class="space-y-1 font-body-md text-body-md text-on-surface">
+<p><span class="font-semibold tabular-nums">109–136</span> de <span class="tabular-nums">153</span> críticos bajan de nivel</p>
+<p class="text-on-surface-variant"><span class="font-semibold text-on-surface tabular-nums">641–849</span> personas salen de crítico</p>
+</div>
+</div>
+</section>
+<!-- 4. Two-Column Section -->
+<section class="grid grid-cols-1 lg:grid-cols-12 gap-space-lg">
+<!-- Left Column: Zonas a atender primero (7 cols) -->
+<div class="lg:col-span-7 flex flex-col">
+<div class="flex items-center justify-between mb-2">
+<h2 class="font-headline-sm text-headline-sm text-on-surface">Zonas a atender primero</h2>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Priorizadas por inmuebles críticos</span>
+</div>
+<div class="space-y-1.5">
+<!-- Item 1 -->
+<div class="bg-surface-container-lowest border border-outline-variant rounded-lg px-3 py-2 flex items-center justify-between gap-2">
+<div class="flex items-center gap-2 min-w-0">
+<span class="w-5 h-5 shrink-0 rounded-full bg-surface-container-low border border-outline-variant flex items-center justify-center font-label-md text-label-md text-on-surface tabular-nums">1</span>
+<span class="font-label-lg text-label-lg text-on-surface shrink-0">ZI-01</span>
+<span class="inline-flex items-center gap-1 font-body-sm text-body-sm text-on-surface-variant shrink-0">
+<span class="material-symbols-outlined" style="font-size: 17px; color: #1E5AA8;">water</span>
+                Inundación
+              </span>
+<span class="inline-flex items-center px-2 py-0.5 rounded border font-label-sm text-label-sm bg-surface-container-lowest shrink-0" style="border-color: #1D4ED8; color: #1D4ED8;">Mitigar</span>
+</div>
+<div class="flex items-center gap-3 font-body-sm text-body-sm text-on-surface-variant shrink-0">
+<span><strong class="text-on-surface tabular-nums">50</strong> inmuebles</span>
+<span><strong class="text-on-surface tabular-nums">290</strong> personas</span>
+<span><strong class="text-on-surface tabular-nums">72</strong> menores de 5</span>
+<a class="font-label-md text-label-md text-primary hover:underline whitespace-nowrap" href="#">Ver plan →</a>
+</div>
+</div>
+<!-- Item 2 -->
+<div class="bg-surface-container-lowest border border-outline-variant rounded-lg px-3 py-2 flex items-center justify-between gap-2">
+<div class="flex items-center gap-2 min-w-0">
+<span class="w-5 h-5 shrink-0 rounded-full bg-surface-container-low border border-outline-variant flex items-center justify-center font-label-md text-label-md text-on-surface tabular-nums">2</span>
+<span class="font-label-lg text-label-lg text-on-surface shrink-0">ZI-05</span>
+<span class="inline-flex items-center gap-1 font-body-sm text-body-sm text-on-surface-variant shrink-0">
+<span class="material-symbols-outlined" style="font-size: 17px; color: #1E5AA8;">water</span>
+                Inundación
+              </span>
+<span class="inline-flex items-center px-2 py-0.5 rounded border font-label-sm text-label-sm bg-surface-container-lowest shrink-0" style="border-color: #1D4ED8; color: #1D4ED8;">Mitigar</span>
+</div>
+<div class="flex items-center gap-3 font-body-sm text-body-sm text-on-surface-variant shrink-0">
+<span><strong class="text-on-surface tabular-nums">46</strong> inmuebles</span>
+<span><strong class="text-on-surface tabular-nums">288</strong> personas</span>
+<span><strong class="text-on-surface tabular-nums">56</strong> menores de 5</span>
+<a class="font-label-md text-label-md text-primary hover:underline whitespace-nowrap" href="#">Ver plan →</a>
+</div>
+</div>
+<!-- Item 3 -->
+<div class="bg-surface-container-lowest border border-outline-variant rounded-lg px-3 py-2 flex items-center justify-between gap-2">
+<div class="flex items-center gap-2 min-w-0">
+<span class="w-5 h-5 shrink-0 rounded-full bg-surface-container-low border border-outline-variant flex items-center justify-center font-label-md text-label-md text-on-surface tabular-nums">3</span>
+<span class="font-label-lg text-label-lg text-on-surface shrink-0">ZI-04</span>
+<span class="inline-flex items-center gap-1 font-body-sm text-body-sm text-on-surface-variant shrink-0">
+<span class="material-symbols-outlined" style="font-size: 17px; color: #1E5AA8;">water</span>
+                Inundación
+              </span>
+<span class="inline-flex items-center px-2 py-0.5 rounded border font-label-sm text-label-sm bg-surface-container-lowest shrink-0" style="border-color: #1D4ED8; color: #1D4ED8;">Mitigar</span>
+</div>
+<div class="flex items-center gap-3 font-body-sm text-body-sm text-on-surface-variant shrink-0">
+<span><strong class="text-on-surface tabular-nums">44</strong> inmuebles</span>
+<span><strong class="text-on-surface tabular-nums">241</strong> personas</span>
+<span><strong class="text-on-surface tabular-nums">47</strong> menores de 5</span>
+<a class="font-label-md text-label-md text-primary hover:underline whitespace-nowrap" href="#">Ver plan →</a>
+</div>
+</div>
+<!-- Item 4 -->
+<div class="bg-surface-container-lowest border border-outline-variant rounded-lg px-3 py-2 flex items-center justify-between gap-2">
+<div class="flex items-center gap-2 min-w-0">
+<span class="w-5 h-5 shrink-0 rounded-full bg-surface-container-low border border-outline-variant flex items-center justify-center font-label-md text-label-md text-on-surface tabular-nums">4</span>
+<span class="font-label-lg text-label-lg text-on-surface shrink-0">ZD-04</span>
+<span class="inline-flex items-center gap-1 font-body-sm text-body-sm text-on-surface-variant shrink-0">
+<span class="material-symbols-outlined" style="font-size: 17px; color: #7B4B2A;">landslide</span>
+                Deslizamiento
+              </span>
+<span class="inline-flex items-center px-2 py-0.5 rounded border font-label-sm text-label-sm bg-surface-container-lowest shrink-0" style="border-color: #1D4ED8; color: #1D4ED8;">Mitigar</span>
+</div>
+<div class="flex items-center gap-3 font-body-sm text-body-sm text-on-surface-variant shrink-0">
+<span><strong class="text-on-surface tabular-nums">39</strong> inmuebles</span>
+<span><strong class="text-on-surface tabular-nums">204</strong> personas</span>
+<span><strong class="text-on-surface tabular-nums">48</strong> menores de 5</span>
+<a class="font-label-md text-label-md text-primary hover:underline whitespace-nowrap" href="#">Ver plan →</a>
+</div>
+</div>
+<!-- Item 5 -->
+<div class="bg-surface-container-lowest border border-outline-variant rounded-lg px-3 py-2 flex items-center justify-between gap-2">
+<div class="flex items-center gap-2 min-w-0">
+<span class="w-5 h-5 shrink-0 rounded-full bg-surface-container-low border border-outline-variant flex items-center justify-center font-label-md text-label-md text-on-surface tabular-nums">5</span>
+<span class="font-label-lg text-label-lg text-on-surface shrink-0">ZD-01</span>
+<span class="inline-flex items-center gap-1 font-body-sm text-body-sm text-on-surface-variant shrink-0">
+<span class="material-symbols-outlined" style="font-size: 17px; color: #7B4B2A;">landslide</span>
+                Deslizamiento
+              </span>
+<span class="inline-flex items-center px-2 py-0.5 rounded border font-label-sm text-label-sm bg-surface-container-lowest shrink-0" style="border-color: #1D4ED8; color: #1D4ED8;">Mitigar</span>
+</div>
+<div class="flex items-center gap-3 font-body-sm text-body-sm text-on-surface-variant shrink-0">
+<span><strong class="text-on-surface tabular-nums">30</strong> inmuebles</span>
+<span><strong class="text-on-surface tabular-nums">173</strong> personas</span>
+<span><strong class="text-on-surface tabular-nums">31</strong> menores de 5</span>
+<a class="font-label-md text-label-md text-primary hover:underline whitespace-nowrap" href="#">Ver plan →</a>
+</div>
+</div>
+</div>
+</div>
+<!-- Right Column: Map Container (5 cols) -->
+<div class="lg:col-span-5 flex flex-col">
+<div class="flex items-center justify-between mb-2">
+<h2 class="font-headline-sm text-headline-sm text-on-surface">Distribución territorial</h2>
+</div>
+<div class="relative flex-1 min-h-[200px] bg-surface-container-high border border-outline-variant rounded-lg flex items-center justify-center p-space-md">
+<!-- Top-right Segmented Control -->
+<div aria-label="Capa del mapa" class="absolute top-3 right-3 inline-flex rounded-lg border border-outline-variant bg-surface-container-lowest p-0.5" role="group">
+<button class="px-3 py-1 rounded-md font-label-md text-label-md bg-primary-container text-on-primary transition-colors duration-150" id="btn-amenaza" type="button">
+              Amenaza
+            </button>
+<button class="px-3 py-1 rounded-md font-label-md text-label-md text-on-surface-variant hover:text-on-surface transition-colors duration-150" id="btn-riesgo" type="button">
+              Riesgo
+            </button>
+</div>
+<!-- Centered Placeholder Text -->
+<div class="text-center">
+<span class="material-symbols-outlined text-on-surface-variant mb-1 block" style="font-size: 28px;">map</span>
+<p class="font-label-lg text-label-lg text-on-surface-variant">Mapa de 14 zonas</p>
+</div>
+</div>
+</div>
+</section>
+<!-- 5. Bottom Section: Horizontal Stacked Bar Card & Pending Items -->
+<section aria-label="Distribución de inmuebles por nivel" class="bg-surface-container-lowest border border-outline-variant rounded-lg p-3.5 space-y-2.5">
+<div class="flex items-center justify-between">
+<h2 class="font-headline-sm text-headline-sm text-on-surface">Inmuebles por nivel</h2>
+<span class="font-body-sm text-body-sm text-on-surface-variant tabular-nums">Total: 910 inmuebles</span>
+</div>
+<!-- Proportional Stacked Bar (153 + 317 + 259 + 181 = 910) -->
+<div aria-label="Barra apilada: 153 Crítico, 317 Alto, 259 Medio, 181 Bajo" class="w-full h-4 rounded-md overflow-hidden flex border border-outline-variant" role="img">
+<div style="width: 16.81%; background-color: #B42318;" title="Crítico: 153"></div>
+<div style="width: 34.84%; background-color: #E86A12;" title="Alto: 317"></div>
+<div style="width: 28.46%; background-color: #F4C430;" title="Medio: 259"></div>
+<div style="width: 19.89%; background-color: #5B7A99;" title="Bajo: 181"></div>
+</div>
+<!-- Legend -->
+<div class="flex flex-wrap items-center gap-6 font-body-md text-body-md">
+<div class="flex items-center gap-2">
+<span aria-hidden="true" style="color: #B42318;">▲</span>
+<span class="font-medium text-on-surface">Crítico:</span>
+<span class="font-semibold text-on-surface tabular-nums">153</span>
+</div>
+<div class="flex items-center gap-2">
+<span aria-hidden="true" style="color: #E86A12;">◆</span>
+<span class="font-medium text-on-surface">Alto:</span>
+<span class="font-semibold text-on-surface tabular-nums">317</span>
+</div>
+<div class="flex items-center gap-2">
+<span aria-hidden="true" style="color: #F4C430;">●</span>
+<span class="font-medium text-on-surface">Medio:</span>
+<span class="font-semibold text-on-surface tabular-nums">259</span>
+</div>
+<div class="flex items-center gap-2">
+<span aria-hidden="true" style="color: #5B7A99;">○</span>
+<span class="font-medium text-on-surface">Bajo:</span>
+<span class="font-semibold text-on-surface tabular-nums">181</span>
+</div>
+</div>
+<!-- Clean Row of Pending Items -->
+<div class="pt-2.5 border-t border-outline-variant flex flex-wrap items-center gap-x-8 gap-y-2 font-body-md text-body-md text-on-surface-variant">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-on-surface-variant" style="font-size: 18px;">pending_actions</span>
+<span><strong class="text-on-surface tabular-nums">39</strong> construcciones nuevas sin visita vigente</span>
+</div>
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-on-surface-variant" style="font-size: 18px;">notifications_active</span>
+<span><strong class="text-on-surface tabular-nums">992</strong> hogares aceptan notificaciones</span>
+</div>
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-on-surface-variant" style="font-size: 18px;">fact_check</span>
+<span><strong class="text-on-surface tabular-nums">1</strong> dato por revisar</span>
+</div>
+</div>
+</section>
+</main>
+<script>
+    const btnAmenaza = document.getElementById('btn-amenaza');
+    const btnRiesgo = document.getElementById('btn-riesgo');
+
+    function setActiveLayer(activeBtn, inactiveBtn) {
+      activeBtn.classList.add('bg-primary-container', 'text-on-primary');
+      activeBtn.classList.remove('text-on-surface-variant', 'hover:text-on-surface');
+      inactiveBtn.classList.remove('bg-primary-container', 'text-on-primary');
+      inactiveBtn.classList.add('text-on-surface-variant', 'hover:text-on-surface');
+    }
+
+    btnAmenaza.addEventListener('click', () => setActiveLayer(btnAmenaza, btnRiesgo));
+    btnRiesgo.addEventListener('click', () => setActiveLayer(btnRiesgo, btnAmenaza));
+  </script>
+</body></html>

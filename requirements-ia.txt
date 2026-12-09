@@ -1,0 +1,5 @@
+# IA local con QVAC (Apache 2.0). Va aparte de requirements.txt: la app funciona sin esto (modo plantilla).
+# Instalar: uv pip install --python .venv-qvac/bin/python -r requirements-ia.txt
+-f https://github.com/tetherto/qvac/releases/expanded_assets/sdk-v0.26.0
+numpy
+tetherto-qvac-sdk==0.26.0

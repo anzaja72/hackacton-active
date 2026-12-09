@@ -1,0 +1,107 @@
+# 10 preguntas de referencia para el asistente «Pregúntele al plan» (P7).
+# Cubren las 8 intenciones del enrutador por reglas y los hechos verificables esperados.
+preguntas:
+  - id: Q01
+    pregunta: "¿Qué zona atiendo primero?"
+    intencion: zonas_prioritarias
+    primera_prioridad: ZI-01
+    hechos_esperados:
+      - ZI-01
+      - "50"
+      - "290"
+      - ZI-05
+      - ZI-04
+
+  - id: Q02
+    pregunta: "¿Qué zona atiendo primero en inundación?"
+    intencion: zonas_prioritarias
+    primera_prioridad: ZI-01
+    hechos_esperados:
+      - ZI-01
+      - inundación
+      - mitigar
+      - "50"
+      - "290"
+
+  - id: Q03
+    pregunta: "¿Qué hago primero en la localidad Suroccidente?"
+    intencion: zonas_prioritarias
+    primera_prioridad: ZI-05
+    hechos_esperados:
+      - Localidad Suroccidente
+      - ZI-05
+      - "46"
+      - "288"
+      - ZI-04
+
+  - id: Q04
+    pregunta: "¿Cuántos inmuebles críticos bajan de nivel si se ejecuta el plan?"
+    intencion: meta_plan
+    modo_esperado: plantilla
+    hechos_esperados:
+      - "153"
+      - "109"
+      - "136"
+      - "641"
+      - "849"
+
+  - id: Q05
+    pregunta: "¿Por qué INM-00473 es crítico?"
+    intencion: por_que_inmueble
+    primera_prioridad: INM-00473
+    hechos_esperados:
+      - INM-00473
+      - Las Garzas
+      - ZI-07
+      - "88,7"
+      - "12"
+
+  - id: Q06
+    pregunta: "¿Cuál es el resumen de riesgo y plan de la zona ZI-01?"
+    intencion: resumen_zona
+    primera_prioridad: ZI-01
+    hechos_esperados:
+      - ZI-01
+      - inundación
+      - mitigar
+      - "50"
+      - "290"
+
+  - id: Q07
+    pregunta: "¿Cuántos menores de 5 años, adultos mayores y personas con discapacidad están en riesgo crítico?"
+    intencion: vulnerables_critico
+    hechos_esperados:
+      - "153"
+      - "940"
+      - "193"
+      - "100"
+      - "18"
+
+  - id: Q08
+    pregunta: "¿Cuántas construcciones nuevas de 2026 no tienen visita vigente?"
+    intencion: construcciones_sin_visita
+    hechos_esperados:
+      - "41"
+      - "39"
+      - "30"
+
+  - id: Q09
+    pregunta: "¿Qué zonas superaron el umbral de lluvia en septiembre de 2026?"
+    intencion: alertas_lluvia
+    primera_prioridad: ZI-06
+    hechos_esperados:
+      - ZI-06
+      - "5"
+      - ZI-01
+      - "3"
+
+  - id: Q10
+    pregunta: "¿Cuál es el estado de calidad y limpieza del lote de datos?"
+    intencion: calidad_lote
+    hechos_esperados:
+      - sample
+      - "915"
+      - "910"
+      - "51"
+      - "138"
+      - "1"

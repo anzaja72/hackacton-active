@@ -1,0 +1,386 @@
+"""Verificador determinista de cifras, códigos y orden de prioridad, y flujo completo P7.
+
+Garantiza que ninguna respuesta de IA muestre números o códigos fuera de sus hechos,
+ni altere el primer elemento prioritario. Reintenta 1 vez; si falla, responde con
+plantilla fija verificada. Nunca guarda el texto de la pregunta en registros.
+"""
+from __future__ import annotations
+
+import datetime as dt
+import json
+import re
+import time
+from pathlib import Path
+from typing import Any
+
+from .enrutador import MENSAJE_GUIA, enrutar
+from .hechos import obtener_hechos
+from .motor import (
+    ErrorMotorIA,
+    cargar_config,
+    modo_redaccion_actual,
+    orquestar,
+    redactar,
+)
+
+RAIZ = Path(__file__).resolve().parents[2]
+RUTA_LOG = RAIZ / "logs" / "ia_local.log"
+
+CODIGO_ENTIDAD = re.compile(r"\b(?:Z[IDF]|INM|EVT|HOG|EST)-\d+\b")
+CODIGO_ZONA = re.compile(r"\bZ[IDF]-\d+\b")
+_CODIGOS_EXCLUIR_NUM = re.compile(r"\b(?:(?:Z[IDF]|INM|EVT|HOG|EST)-\d+|Q\d{2}|R[1-5])\b")
+
+
+def numeros(texto: str) -> set[float]:
+    """Extrae números en formato es-CO o decimal, excluyendo códigos como ZI-01 o INM-00473."""
+    limpio = _CODIGOS_EXCLUIR_NUM.sub(" ", texto or "")
+    out: set[float] = set()
+    for n in re.findall(r"\d[\d.]*(?:,\d+)?", limpio):
+        n = n.rstrip(".")
+        if not n:
+            continue
+        if "," in n:
+            normal = n.replace(".", "").replace(",", ".")
+        elif re.fullmatch(r"\d{1,3}(?:\.\d{3})+", n):
+            normal = n.replace(".", "")
+        else:
+            normal = n
+        try:
+            out.add(round(float(normal), 4))
+        except ValueError:
+            continue
+    return out
+
+
+def formatear_es_co(texto: str) -> str:
+    """Convierte decimales con punto (88.7 -> 88,7) y miles (1220 -> 1.220) respetando códigos y años."""
+    if not texto:
+        return ""
+    protegidos: list[str] = []
+
+    def _guardar(m: re.Match[str]) -> str:
+        protegidos.append(m.group(0))
+        return f"@@COD_{len(protegidos) - 1}@@"
+
+    tmp = _CODIGOS_EXCLUIR_NUM.sub(_guardar, texto)
+
+    # Decimales con punto (1 o 2 dígitos tras el punto, no grupos de 3 de miles)
+    tmp = re.sub(r"\b(\d+)\.(\d{1,2})\b(?!\.\d)", r"\1,\2", tmp)
+
+    # Enteros >= 1000 sin puntos (excluyendo años 1990-2035 y partes decimales tras coma)
+    def _miles(m: re.Match[str]) -> str:
+        s = m.group(0)
+        val = int(s)
+        if 1990 <= val <= 2035:
+            return s
+        return f"{val:,}".replace(",", ".")
+
+    tmp = re.sub(r"(?<![,\.\d])\b\d{4,9}\b(?![,\.\d])", _miles, tmp)
+
+    for idx, original in enumerate(protegidos):
+        tmp = tmp.replace(f"@@COD_{idx}@@", original)
+    return tmp
+
+
+def _numeros_permitidos(hechos: list[dict[str, Any]]) -> set[float]:
+    permitidos: set[float] = set()
+    for h in hechos:
+        permitidos.update(numeros(str(h.get("dato", ""))))
+        val = h.get("valor")
+        if isinstance(val, (int, float)) and not isinstance(val, bool):
+            permitidos.add(round(float(val), 4))
+        elif isinstance(val, str):
+            permitidos.update(numeros(val))
+    return permitidos
+
+
+def _codigos_permitidos(hechos: list[dict[str, Any]]) -> set[str]:
+    cods: set[str] = set()
+    for h in hechos:
+        cods.update(CODIGO_ENTIDAD.findall(str(h.get("dato", ""))))
+        cods.update(CODIGO_ENTIDAD.findall(str(h.get("valor", ""))))
+    return cods
+
+
+def verificar(
+    respuesta: str,
+    hechos: list[dict[str, Any]],
+    primera_prioridad: str | None = None,
+) -> dict[str, Any]:
+    """Comprueba cifras, códigos y que el primer código prioritario nombrado sea prioridad 1."""
+    if not respuesta or not respuesta.strip():
+        return {
+            "cifras_inventadas": [],
+            "codigos_inventados": [],
+            "orden_ok": False,
+            "verificada": False,
+        }
+    permitidos_num = _numeros_permitidos(hechos)
+    encontrados_num = numeros(respuesta)
+    sobrantes = sorted(
+        n for n in encontrados_num if not any(abs(n - p) < 1e-4 for p in permitidos_num)
+    )
+
+    permitidos_cod = _codigos_permitidos(hechos)
+    codigos_resp = CODIGO_ENTIDAD.findall(respuesta)
+    codigos_fuera = sorted(set(codigos_resp) - permitidos_cod)
+
+    orden_ok = True
+    if primera_prioridad:
+        if primera_prioridad.startswith("Z"):
+            mencionados = CODIGO_ZONA.findall(respuesta)
+        else:
+            mencionados = codigos_resp
+        orden_ok = bool(mencionados) and mencionados[0] == primera_prioridad
+
+    verificada = (not sobrantes) and (not codigos_fuera) and orden_ok
+    return {
+        "cifras_inventadas": sobrantes,
+        "codigos_inventados": codigos_fuera,
+        "orden_ok": orden_ok,
+        "verificada": verificada,
+    }
+
+
+def _registrar_evento(intencion: str, modo: str, verificada: bool, tiempo_s: float) -> None:
+    """Registra solo metadatos operativos; NUNCA recibe ni guarda el texto de la pregunta."""
+    try:
+        RUTA_LOG.parent.mkdir(parents=True, exist_ok=True)
+        registro = {
+            "fecha_hora": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
+            "intencion": intencion,
+            "modo": modo,
+            "verificada": verificada,
+            "tiempo_s": round(tiempo_s, 3),
+        }
+        with open(RUTA_LOG, "a", encoding="utf-8") as f:
+            f.write(json.dumps(registro, ensure_ascii=False) + "\n")
+    except Exception:
+        pass
+
+
+def _construir_herramientas(captura: dict[str, Any]) -> list[dict[str, Any]]:
+    """Construye las 8 intenciones como herramientas para completion_orchestrate."""
+
+    def _hacer_handler(nombre_intencion: str):
+        def _handler(args: dict[str, Any]) -> dict[str, Any]:
+            datos = obtener_hechos(nombre_intencion, args or {})
+            captura["intencion"] = nombre_intencion
+            captura["datos"] = datos
+            return {"intencion": nombre_intencion, "hechos": datos["hechos"]}
+
+        return _handler
+
+    especificaciones = [
+        (
+            "zonas_prioritarias",
+            "Consulta las zonas prioritarias del plan de intervención, con filtro opcional por localidad, tipo_amenaza o medida.",
+            {
+                "type": "object",
+                "properties": {
+                    "localidad": {"type": "string"},
+                    "tipo_amenaza": {
+                        "type": "string",
+                        "enum": ["inundacion", "deslizamiento", "incendio_forestal"],
+                    },
+                    "medida": {
+                        "type": "string",
+                        "enum": ["mitigar", "reubicar", "vigilar_controlar_ocupacion", "comunicar"],
+                    },
+                },
+            },
+        ),
+        (
+            "meta_plan",
+            "Consulta cuántos inmuebles y personas salen de riesgo crítico si se ejecuta el plan.",
+            {"type": "object", "properties": {}},
+        ),
+        (
+            "por_que_inmueble",
+            "Explica el puntaje, nivel, 3 variables principales y medida de un inmueble INM-#####.",
+            {
+                "type": "object",
+                "properties": {"id_inmueble": {"type": "string"}},
+                "required": ["id_inmueble"],
+            },
+        ),
+        (
+            "resumen_zona",
+            "Devuelve el resumen de inmuebles, críticos, personas y plan de una zona Z[IDF]-##.",
+            {
+                "type": "object",
+                "properties": {"id_zona": {"type": "string"}},
+                "required": ["id_zona"],
+            },
+        ),
+        (
+            "vulnerables_critico",
+            "Consulta menores de 5 años, adultos mayores y personas con discapacidad en riesgo crítico.",
+            {"type": "object", "properties": {}},
+        ),
+        (
+            "construcciones_sin_visita",
+            "Consulta construcciones nuevas de 2026 sin visita vigente o nunca visitadas.",
+            {"type": "object", "properties": {}},
+        ),
+        (
+            "alertas_lluvia",
+            "Consulta alertas y horas sobre umbral de lluvia por zona en septiembre de 2026.",
+            {"type": "object", "properties": {"id_zona": {"type": "string"}}},
+        ),
+        (
+            "calidad_lote",
+            "Consulta el resumen de calidad, limpieza y cuarentena del lote de datos.",
+            {"type": "object", "properties": {}},
+        ),
+    ]
+    return [
+        {
+            "name": nombre,
+            "description": desc,
+            "parameters": params,
+            "handler": _hacer_handler(nombre),
+        }
+        for nombre, desc, params in especificaciones
+    ]
+
+
+def responder_pregunta(pregunta: str) -> dict[str, Any]:
+    """Ejecuta el flujo de 4 pasos (enrutar -> hechos -> redactar -> verificar) y cumple respuesta_ia.schema.json."""
+    t0 = time.perf_counter()
+    cfg = cargar_config()
+    ia_activa = bool(cfg.get("activo", True))
+
+    intencion, params = enrutar(pregunta)
+    texto_pregenerado: str | None = None
+    datos: dict[str, Any] | None = None
+
+    # Si las reglas no reconocen la pregunta, intentar completion_orchestrate si QVAC está activo
+    if intencion is None and ia_activa:
+        captura: dict[str, Any] = {}
+        try:
+            bruto_orq = orquestar(pregunta, _construir_herramientas(captura))
+            if "datos" in captura and "intencion" in captura:
+                intencion = captura["intencion"]
+                datos = captura["datos"]
+                if bruto_orq and "FUERA_DE_ALCANCE" not in bruto_orq:
+                    texto_pregenerado = bruto_orq
+        except Exception:
+            pass
+
+    if intencion is None:
+        tiempo_s = round(max(0.0, time.perf_counter() - t0), 3)
+        _registrar_evento("fuera_de_alcance", "plantilla", True, tiempo_s)
+        return {
+            "respuesta": MENSAJE_GUIA,
+            "modo": "plantilla",
+            "intencion": "fuera_de_alcance",
+            "verificada": True,
+            "hechos": [],
+            "fuentes": [],
+            "enlaces": [
+                {"texto": "Ver en el plan →", "ruta": "/plan.html"},
+                {"texto": "Ver en el mapa →", "ruta": "/mapa.html"},
+            ],
+            "tiempo_s": tiempo_s,
+            "advertencia": None,
+        }
+
+    if datos is None:
+        datos = obtener_hechos(intencion, params)
+
+    hechos = datos["hechos"]
+    primera = datos["primera_prioridad"]
+    plantilla = formatear_es_co(datos["plantilla"])
+
+    # Regla dura: meta_plan siempre usa plantilla; activo:false también usa plantilla
+    if datos.get("forzar_plantilla") or not ia_activa:
+        adv = None if ia_activa or datos.get("forzar_plantilla") else "La IA local está desactivada: se muestra respuesta automática."
+        tiempo_s = round(max(0.0, time.perf_counter() - t0), 3)
+        _registrar_evento(intencion, "plantilla", True, tiempo_s)
+        return {
+            "respuesta": plantilla,
+            "modo": "plantilla",
+            "intencion": intencion,
+            "verificada": True,
+            "hechos": hechos,
+            "fuentes": datos["fuentes"],
+            "enlaces": datos["enlaces"],
+            "tiempo_s": tiempo_s,
+            "advertencia": adv,
+        }
+
+    modo_motor = modo_redaccion_actual()
+    if modo_motor not in ("ia_local", "servidor_delegado"):
+        tiempo_s = round(max(0.0, time.perf_counter() - t0), 3)
+        _registrar_evento(intencion, "plantilla", True, tiempo_s)
+        return {
+            "respuesta": plantilla,
+            "modo": "plantilla",
+            "intencion": intencion,
+            "verificada": True,
+            "hechos": hechos,
+            "fuentes": datos["fuentes"],
+            "enlaces": datos["enlaces"],
+            "tiempo_s": tiempo_s,
+            "advertencia": "La IA local no está disponible: se muestra respuesta automática.",
+        }
+
+    # Intento 1 + 1 reintento si falla el verificador
+    advertencia_fallo: str | None = None
+    for intento in range(2):
+        try:
+            if intento == 0 and texto_pregenerado is not None:
+                candidato = texto_pregenerado
+            else:
+                pregunta_intento = pregunta
+                if intento == 1:
+                    recordatorio = (
+                        f" Use SOLO cifras presentes en los datos"
+                        + (f" y mencione primero {primera}." if primera else ".")
+                    )
+                    pregunta_intento = f"{pregunta}\nRecordatorio estricto:{recordatorio}"
+                candidato = redactar(hechos, pregunta_intento)
+
+            candidato_fmt = formatear_es_co(candidato)
+            ver = verificar(candidato_fmt, hechos, primera)
+            if ver["verificada"]:
+                tiempo_s = round(max(0.0, time.perf_counter() - t0), 3)
+                adv_delegado = (
+                    "Inferencia ejecutada en el servidor delegado del evento."
+                    if modo_motor == "servidor_delegado"
+                    else None
+                )
+                _registrar_evento(intencion, modo_motor, True, tiempo_s)
+                return {
+                    "respuesta": candidato_fmt,
+                    "modo": modo_motor,
+                    "intencion": intencion,
+                    "verificada": True,
+                    "hechos": hechos,
+                    "fuentes": datos["fuentes"],
+                    "enlaces": datos["enlaces"],
+                    "tiempo_s": tiempo_s,
+                    "advertencia": adv_delegado,
+                }
+            advertencia_fallo = "Se muestra respuesta automática porque la redacción de IA no superó la verificación de cifras u orden."
+        except ErrorMotorIA:
+            advertencia_fallo = "La IA local no está disponible: se muestra respuesta automática."
+            break
+        except Exception:
+            advertencia_fallo = "Tiempo agotado o fallo en IA local: se muestra respuesta automática."
+            break
+
+    tiempo_s = round(max(0.0, time.perf_counter() - t0), 3)
+    _registrar_evento(intencion, "plantilla", True, tiempo_s)
+    return {
+        "respuesta": plantilla,
+        "modo": "plantilla",
+        "intencion": intencion,
+        "verificada": True,
+        "hechos": hechos,
+        "fuentes": datos["fuentes"],
+        "enlaces": datos["enlaces"],
+        "tiempo_s": tiempo_s,
+        "advertencia": advertencia_fallo,
+    }

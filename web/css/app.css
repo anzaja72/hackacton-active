@@ -1,0 +1,559 @@
+/* Estilos compartidos de aplicación — Territorio Previene
+ * Construido sobre web/css/tokens.css y ref/PLAN_UX_STITCH.md §6.
+ * Solo tema claro, contraste AA, cero dependencias externas.
+ */
+
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+html, body {
+  background-color: var(--fondo);
+  color: var(--texto);
+  font-family: var(--fuente);
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.ia-no-disponible {
+  display: none !important;
+}
+
+/* Barra superior común */
+.tp-header {
+  background: var(--superficie);
+  border-bottom: 1px solid var(--borde);
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  width: 100%;
+}
+
+.tp-header-inner {
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 0 20px;
+  min-height: 54px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.tp-brand-nav {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+
+.tp-brand {
+  color: var(--marca);
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.tp-nav {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+.tp-nav a {
+  color: var(--texto-2);
+  text-decoration: none;
+  font-size: 13.5px;
+  font-weight: 600;
+  padding: 15px 10px 13px;
+  border-bottom: 2px solid transparent;
+  transition: color 0.15s ease, background-color 0.15s ease;
+  white-space: nowrap;
+}
+
+.tp-nav a:hover {
+  color: var(--texto);
+  background: var(--fondo);
+}
+
+.tp-nav a.activo,
+.tp-nav a[aria-current="page"] {
+  color: var(--marca);
+  border-bottom-color: var(--marca);
+}
+
+.tp-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.tp-rol-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--texto-2);
+  background: var(--superficie);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-s);
+  padding: 4px 8px;
+}
+
+.tp-rol-select {
+  border: 0;
+  background: transparent;
+  color: var(--texto);
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  padding-right: 4px;
+}
+
+.tp-rol-select:focus {
+  outline: none;
+}
+
+.tp-lote-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: var(--radio-s);
+  border: 1px solid var(--borde);
+  background: var(--fondo);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--texto);
+  white-space: nowrap;
+}
+
+.tp-dot-ok {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #047857;
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+.tp-dot-warn {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #B45309;
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+.tp-ia-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: var(--radio-pill);
+  border: 1px solid var(--borde);
+  background: var(--superficie);
+  color: var(--texto-2);
+  font-size: 12px;
+  font-weight: 500;
+  max-width: 300px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tp-btn-preguntar {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--marca);
+  color: var(--marca-texto);
+  border: 0;
+  border-radius: var(--radio-s);
+  padding: 6px 12px;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.tp-btn-preguntar:hover {
+  background: #0b3a63;
+}
+
+/* Botones secundarios y controles segmentados */
+.tp-btn-secundario {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  background: var(--superficie);
+  color: var(--texto);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-s);
+  padding: 7px 13px;
+  font-family: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: none;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.tp-btn-secundario:hover {
+  background: var(--fondo);
+  border-color: #cbd5e1;
+}
+
+.tp-segmentado {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px;
+  border-radius: 8px;
+  border: 1px solid var(--borde);
+  background: var(--superficie);
+  gap: 2px;
+}
+
+.tp-segmentado button {
+  border: 0;
+  background: transparent;
+  color: var(--texto-2);
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  padding: 5px 12px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.tp-segmentado button:hover {
+  color: var(--texto);
+}
+
+.tp-segmentado button.activo,
+.tp-segmentado button[aria-pressed="true"] {
+  background: var(--marca);
+  color: var(--marca-texto);
+}
+
+/* Chips accesibles AA adicionales */
+.nivel {
+  line-height: 1.35;
+  white-space: nowrap;
+}
+
+.medida {
+  line-height: 1.35;
+  white-space: nowrap;
+}
+
+/* Estados de carga y vacío */
+.tp-estado-carga,
+.tp-estado-vacio {
+  background: var(--superficie);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-m);
+  padding: 24px 18px;
+  text-align: center;
+  color: var(--texto-2);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.tp-spinner {
+  width: 22px;
+  height: 22px;
+  border: 2.5px solid var(--borde);
+  border-top-color: var(--marca);
+  border-radius: 50%;
+  animation: tp-spin 0.75s linear infinite;
+}
+
+@keyframes tp-spin {
+  to { transform: rotate(360deg); }
+}
+
+/* Mapa Leaflet y Plan B sin internet (#EEF1F4) */
+.leaflet-container {
+  background: #EEF1F4 !important;
+  font-family: var(--fuente) !important;
+}
+
+.tp-mapa-wrap {
+  position: relative;
+  background: #EEF1F4;
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-m);
+  overflow: hidden;
+}
+
+.tp-mapa-controles-sup {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 500;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+}
+
+.tp-aviso-offline {
+  background: rgba(255, 255, 255, 0.94);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-s);
+  padding: 3px 8px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--texto-2);
+  box-shadow: var(--sombra);
+}
+
+.tp-capas-ext-box {
+  background: rgba(255, 255, 255, 0.96);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-s);
+  padding: 6px 10px;
+  font-size: 12px;
+  color: var(--texto);
+  box-shadow: var(--sombra);
+  max-width: 230px;
+}
+
+.tp-leyenda-mapa {
+  background: rgba(255, 255, 255, 0.96);
+  border: 1px solid var(--borde);
+  border-radius: 8px;
+  padding: 9px 11px;
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: var(--texto);
+  box-shadow: var(--sombra);
+  max-width: 265px;
+}
+
+.tp-leyenda-titulo {
+  font-weight: 700;
+  font-size: 11.5px;
+  color: var(--texto);
+  margin: 0 0 4px;
+}
+
+.tp-leyenda-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 3px 10px;
+}
+
+.tp-leyenda-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--texto-2);
+  white-space: nowrap;
+}
+
+.tp-sw-poligono {
+  width: 14px;
+  height: 10px;
+  border-radius: 2px;
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+.tp-sw-cauce {
+  width: 14px;
+  height: 3px;
+  border-radius: 2px;
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+/* Marcadores SVG de riesgo en Leaflet */
+.tp-marker-icon {
+  background: transparent !important;
+  border: 0 !important;
+}
+
+.tp-marker-icon svg {
+  display: block;
+  transition: transform 0.12s ease;
+  filter: drop-shadow(0 1px 1.5px rgba(17, 24, 39, 0.25));
+}
+
+.tp-marker-icon.resaltado svg {
+  transform: scale(1.45);
+  filter: drop-shadow(0 0 4px rgba(15, 76, 129, 0.85));
+}
+
+.tp-cluster-icon {
+  background: transparent !important;
+  border: 0 !important;
+}
+
+.tp-cluster-badge {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  font-weight: 700;
+  font-size: 11.5px;
+  border: 2px solid #FFFFFF;
+  box-shadow: 0 1px 4px rgba(17, 24, 39, 0.28);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Lista priorizada P1 y panel lateral P2 */
+.tp-fila-inmueble {
+  transition: background-color 0.12s ease;
+}
+
+.tp-fila-inmueble:hover,
+.tp-fila-inmueble.resaltada {
+  background-color: #EEF3F8 !important;
+}
+
+.tp-fila-inmueble.seleccionada {
+  background-color: #E4EDF7 !important;
+  box-shadow: inset 3px 0 0 var(--marca);
+}
+
+.tp-panel-p2 {
+  position: fixed;
+  top: 55px;
+  right: 0;
+  bottom: 0;
+  width: min(440px, 100vw);
+  background: var(--superficie);
+  border-left: 1px solid var(--borde);
+  box-shadow: -6px 0 20px rgba(17, 24, 39, 0.1);
+  z-index: 900;
+  display: flex;
+  flex-direction: column;
+  transform: translateX(100%);
+  transition: transform 0.18s ease;
+}
+
+.tp-panel-p2.abierto {
+  transform: translateX(0);
+}
+
+/* Estilos enriquecidos para P6 Alertas (estiliza el DOM generado por js/alertas.js) */
+.alertas-tl {
+  background: var(--superficie);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-m);
+  padding: 18px 20px;
+  margin-bottom: 18px;
+  box-shadow: var(--sombra);
+}
+
+.alertas-tl svg {
+  display: block;
+  width: 100%;
+  height: 160px;
+  background: linear-gradient(to bottom, #f9fafb 0%, #ffffff 100%);
+  border-bottom: 1px solid var(--borde);
+  margin-bottom: 10px;
+  padding: 6px 0;
+}
+
+.alertas-tl svg polyline {
+  stroke-width: 2px;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.alertas-tl > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  font-size: 13px;
+  color: var(--texto-2);
+  font-weight: 500;
+}
+
+.alertas-zonas {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 14px;
+}
+
+.tarjeta-zona {
+  background: var(--superficie);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-m);
+  padding: 14px 16px;
+  box-shadow: var(--sombra);
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--texto);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.tarjeta-zona button[data-zona] {
+  margin-top: 8px;
+  width: 100%;
+  background: var(--marca);
+  color: var(--marca-texto);
+  border: 0;
+  border-radius: var(--radio-s);
+  padding: 8px 12px;
+  font-family: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.tarjeta-zona button[data-zona]:hover {
+  background: #0b3a63;
+}
+
+/* Responsive móvil 390px y escritorio P0 1440x900 */
+@media (max-width: 768px) {
+  .tp-header-inner {
+    padding: 8px 12px;
+    gap: 8px;
+  }
+  .tp-nav a {
+    padding: 6px 8px;
+    font-size: 13px;
+  }
+  .tp-ia-chip {
+    display: none !important;
+  }
+}
+
+@media print {
+  .no-print,
+  .tp-header,
+  .p7-aside {
+    display: none !important;
+  }
+  body {
+    background: #FFFFFF !important;
+    color: #000000 !important;
+  }
+}

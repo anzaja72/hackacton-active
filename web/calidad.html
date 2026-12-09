@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="es-CO">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Datos · Territorio Previene</title>
+  <link rel="stylesheet" href="css/tokens.css"/>
+  <link rel="stylesheet" href="css/app.css" onerror="this.remove()"/>
+  <script src="vendor/tailwind.js"></script>
+  <script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          colors: {
+            "secondary": "#42617f",
+            "secondary-fixed-dim": "#aacaec",
+            "on-tertiary-fixed-variant": "#930303",
+            "surface": "#f7f8fa",
+            "background": "#f7f8fa",
+            "on-primary-fixed-variant": "#07497d",
+            "on-surface-variant": "#4b5563",
+            "error-container": "#ffdad6",
+            "on-primary-container": "#8ebdf9",
+            "on-background": "#111827",
+            "on-secondary": "#ffffff",
+            "error": "#b42318",
+            "surface-tint": "#2d6197",
+            "on-error-container": "#93000a",
+            "surface-container": "#edeef0",
+            "tertiary": "#6f0001",
+            "primary": "#00355f",
+            "inverse-surface": "#2e3132",
+            "outline": "#727780",
+            "tertiary-container": "#980906",
+            "surface-variant": "#e1e2e4",
+            "surface-dim": "#d9dadc",
+            "surface-container-high": "#e7e8ea",
+            "tertiary-fixed": "#ffdad5",
+            "on-error": "#ffffff",
+            "primary-container": "#0f4c81",
+            "surface-container-highest": "#e1e2e4",
+            "on-secondary-container": "#41607e",
+            "outline-variant": "#e5e7eb",
+            "tertiary-fixed-dim": "#ffb4a8",
+            "on-tertiary-container": "#ffa294",
+            "inverse-on-surface": "#f0f1f3",
+            "on-tertiary": "#ffffff",
+            "primary-fixed-dim": "#a0c9ff",
+            "on-tertiary-fixed": "#410000",
+            "on-surface": "#111827",
+            "on-primary": "#ffffff",
+            "on-primary-fixed": "#001c37",
+            "primary-fixed": "#d2e4ff",
+            "surface-container-low": "#f2f4f6",
+            "secondary-container": "#badafd",
+            "on-secondary-fixed": "#001d33",
+            "surface-bright": "#f8f9fb",
+            "secondary-fixed": "#cee5ff",
+            "surface-container-lowest": "#ffffff",
+            "inverse-primary": "#a0c9ff",
+            "on-secondary-fixed-variant": "#294966"
+          },
+          borderRadius: {
+            "DEFAULT": "0.375rem",
+            "lg": "0.625rem",
+            "xl": "1rem",
+            "full": "9999px"
+          },
+          spacing: {
+            "space-md": "1rem",
+            "space-xl": "2rem",
+            "space-lg": "1.5rem",
+            "margin": "1.5rem",
+            "space-xs": "0.25rem",
+            "gutter": "1rem",
+            "space-sm": "0.5rem"
+          },
+          fontFamily: {
+            "body-md": ["Public Sans", "system-ui", "sans-serif"],
+            "headline-sm": ["Public Sans", "system-ui", "sans-serif"],
+            "label-md": ["Public Sans", "system-ui", "sans-serif"],
+            "headline-lg": ["Public Sans", "system-ui", "sans-serif"],
+            "headline-md": ["Public Sans", "system-ui", "sans-serif"],
+            "kpi-lg-mobile": ["Public Sans", "system-ui", "sans-serif"],
+            "label-sm": ["Public Sans", "system-ui", "sans-serif"],
+            "body-sm": ["Public Sans", "system-ui", "sans-serif"],
+            "label-lg": ["Public Sans", "system-ui", "sans-serif"],
+            "body-lg": ["Public Sans", "system-ui", "sans-serif"],
+            "kpi-lg": ["Public Sans", "system-ui", "sans-serif"]
+          },
+          fontSize: {
+            "body-md": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "headline-sm": ["18px", { "lineHeight": "24px", "fontWeight": "600" }],
+            "label-md": ["12px", { "lineHeight": "16px", "letterSpacing": "0.02em", "fontWeight": "600" }],
+            "headline-lg": ["28px", { "lineHeight": "36px", "letterSpacing": "-0.015em", "fontWeight": "700" }],
+            "headline-md": ["22px", { "lineHeight": "28px", "letterSpacing": "-0.01em", "fontWeight": "600" }],
+            "kpi-lg-mobile": ["32px", { "lineHeight": "40px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+            "label-sm": ["11px", { "lineHeight": "14px", "letterSpacing": "0.03em", "fontWeight": "600" }],
+            "body-sm": ["12px", { "lineHeight": "16px", "fontWeight": "400" }],
+            "label-lg": ["14px", { "lineHeight": "20px", "fontWeight": "600" }],
+            "body-lg": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+            "kpi-lg": ["40px", { "lineHeight": "48px", "letterSpacing": "-0.02em", "fontWeight": "700" }]
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      font-family: var(--fuente);
+      background-color: var(--fondo);
+      color: var(--texto);
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+      vertical-align: middle;
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface antialiased min-h-screen flex flex-col">
+  <!-- Barra superior común (Stitch TopNavBar) -->
+  <header class="bg-surface-container-lowest border-b border-outline-variant sticky top-0 w-full z-30">
+    <div class="flex justify-between items-center w-full max-w-7xl mx-auto px-margin h-16 gap-4">
+      <div class="flex items-center gap-8">
+        <a class="text-headline-sm font-semibold text-primary-container tracking-tight" href="/">
+          Territorio Previene
+        </a>
+        <nav aria-label="Navegación principal" class="hidden md:flex items-center gap-5 h-16">
+          <a class="text-on-surface-variant font-label-lg text-label-lg hover:bg-surface-container-low hover:text-on-surface transition-colors duration-150 px-2 py-1 rounded" href="/">Tablero</a>
+          <a class="text-on-surface-variant font-label-lg text-label-lg hover:bg-surface-container-low hover:text-on-surface transition-colors duration-150 px-2 py-1 rounded" href="/mapa.html">Mapa</a>
+          <a class="text-on-surface-variant font-label-lg text-label-lg hover:bg-surface-container-low hover:text-on-surface transition-colors duration-150 px-2 py-1 rounded" href="/plan.html">Plan</a>
+          <a class="text-on-surface-variant font-label-lg text-label-lg hover:bg-surface-container-low hover:text-on-surface transition-colors duration-150 px-2 py-1 rounded" href="/alertas.html">Alertas</a>
+          <a aria-current="page" class="border-b-2 border-primary-container text-primary-container font-label-lg text-label-lg pb-1 pt-1" href="/calidad.html">Datos</a>
+          <a class="text-on-surface-variant font-label-lg text-label-lg hover:bg-surface-container-low hover:text-on-surface transition-colors duration-150 px-2 py-1 rounded" href="/campo.html">Visitas</a>
+        </nav>
+      </div>
+      <div class="flex items-center gap-3">
+        <span id="indicador-ia-header" class="hidden lg:inline-flex items-center gap-1.5 bg-surface-container-low border border-outline-variant text-on-surface-variant font-label-sm text-label-sm px-2.5 py-1 rounded-full"></span>
+        <label class="text-body-sm text-on-surface-variant flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-surface-container-low border border-outline-variant">
+          <span class="material-symbols-outlined text-[18px]">person</span>
+          <span>Ver como:</span>
+          <select id="selector-rol" aria-label="Cambiar rol de visualización" class="bg-transparent font-semibold text-on-surface focus:outline-none cursor-pointer">
+            <option value="funcionario">Funcionario</option>
+            <option value="publico">Ciudadanía</option>
+          </select>
+        </label>
+        <span id="sello-lote-header" class="hidden sm:inline-flex items-center gap-1.5 bg-surface-container-low border border-outline-variant text-on-surface-variant font-label-md text-label-md px-3 py-1.5 rounded-lg">
+          <span class="material-symbols-outlined text-[16px] text-primary-container">verified</span>
+          <span id="sello-lote-texto">Cargando estado del lote…</span>
+        </span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Contenido principal dinámico (0 cifras fijas en el HTML) -->
+  <main id="raiz-calidad" class="flex-1 w-full max-w-7xl mx-auto px-margin py-space-lg space-y-space-lg">
+    <section class="bg-surface-container-lowest border border-outline-variant rounded-lg p-space-lg">
+      <p class="text-body-md text-on-surface-variant">Cargando estado de calidad de datos…</p>
+    </section>
+  </main>
+
+  <script src="js/calidad.js"></script>
+</body>
+</html>

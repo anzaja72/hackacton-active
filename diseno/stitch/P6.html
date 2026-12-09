@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+
+<html lang="es-CO"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Alertas — Territorio Previene</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "surface-container-low": "#f2f4f6",
+            "secondary-container": "#badafd",
+            "surface": "#f8f9fb",
+            "inverse-on-surface": "#f0f1f3",
+            "on-secondary-fixed": "#001d33",
+            "on-primary-fixed": "#001c37",
+            "on-primary-container": "#8ebdf9",
+            "on-primary": "#ffffff",
+            "primary-fixed-dim": "#a0c9ff",
+            "secondary-fixed": "#cee5ff",
+            "secondary-fixed-dim": "#aacaec",
+            "surface-container-highest": "#e1e2e4",
+            "error": "#ba1a1a",
+            "on-tertiary-fixed": "#410000",
+            "inverse-surface": "#2e3132",
+            "primary-container": "#0f4c81",
+            "on-tertiary-fixed-variant": "#930303",
+            "on-surface": "#191c1e",
+            "surface-variant": "#e1e2e4",
+            "surface-container": "#edeef0",
+            "outline": "#727780",
+            "inverse-primary": "#a0c9ff",
+            "secondary": "#42617f",
+            "on-error-container": "#93000a",
+            "background": "#f8f9fb",
+            "on-error": "#ffffff",
+            "tertiary-fixed-dim": "#ffb4a8",
+            "tertiary": "#6f0001",
+            "tertiary-fixed": "#ffdad5",
+            "surface-container-high": "#e7e8ea",
+            "on-secondary-container": "#41607e",
+            "on-secondary-fixed-variant": "#294966",
+            "on-background": "#191c1e",
+            "primary": "#00355f",
+            "on-surface-variant": "#42474f",
+            "primary-fixed": "#d2e4ff",
+            "surface-tint": "#2d6197",
+            "surface-bright": "#f8f9fb",
+            "error-container": "#ffdad6",
+            "surface-container-lowest": "#ffffff",
+            "tertiary-container": "#980906",
+            "on-primary-fixed-variant": "#07497d",
+            "outline-variant": "#c2c7d1",
+            "on-secondary": "#ffffff",
+            "on-tertiary": "#ffffff",
+            "on-tertiary-container": "#ffa294",
+            "surface-dim": "#d9dadc"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "gutter": "1rem",
+            "space-md": "1rem",
+            "space-xl": "2rem",
+            "space-lg": "1.5rem",
+            "space-xs": "0.25rem",
+            "margin": "1.5rem",
+            "space-sm": "0.5rem"
+          },
+          "fontFamily": {
+            "headline-lg": ["Public Sans"],
+            "body-sm": ["Public Sans"],
+            "headline-sm": ["Public Sans"],
+            "body-lg": ["Public Sans"],
+            "label-md": ["Public Sans"],
+            "kpi-lg": ["Public Sans"],
+            "label-sm": ["Public Sans"],
+            "body-md": ["Public Sans"],
+            "headline-md": ["Public Sans"],
+            "label-lg": ["Public Sans"],
+            "kpi-lg-mobile": ["Public Sans"]
+          },
+          "fontSize": {
+            "headline-lg": ["28px", { "lineHeight": "36px", "letterSpacing": "-0.015em", "fontWeight": "700" }],
+            "body-sm": ["12px", { "lineHeight": "16px", "fontWeight": "400" }],
+            "headline-sm": ["18px", { "lineHeight": "24px", "fontWeight": "600" }],
+            "body-lg": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+            "label-md": ["12px", { "lineHeight": "16px", "letterSpacing": "0.02em", "fontWeight": "600" }],
+            "kpi-lg": ["40px", { "lineHeight": "48px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+            "label-sm": ["11px", { "lineHeight": "14px", "letterSpacing": "0.03em", "fontWeight": "600" }],
+            "body-md": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "headline-md": ["22px", { "lineHeight": "28px", "letterSpacing": "-0.01em", "fontWeight": "600" }],
+            "label-lg": ["14px", { "lineHeight": "20px", "fontWeight": "600" }],
+            "kpi-lg-mobile": ["32px", { "lineHeight": "40px", "letterSpacing": "-0.02em", "fontWeight": "700" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    body {
+      font-family: 'Public Sans', sans-serif;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+    }
+  </style>
+</head>
+<body class="bg-background text-on-surface antialiased min-h-screen flex flex-col">
+<!-- TopNavBar -->
+<header class="bg-surface-container-lowest dark:bg-inverse-surface border-b border-outline-variant dark:border-outline sticky top-0 z-30 w-full">
+<div class="flex justify-between items-center w-full max-w-7xl mx-auto px-margin h-16">
+<div class="flex items-center gap-8">
+<a class="text-headline-sm font-headline-sm text-primary dark:text-inverse-primary tracking-tight" href="#">
+          Territorio Previene
+        </a>
+<nav aria-label="Navegación principal" class="hidden md:flex items-center gap-6 h-16">
+<a class="text-on-surface-variant dark:text-surface-variant font-label-lg text-label-lg hover:bg-surface-container-low dark:hover:bg-inverse-surface hover:text-on-surface dark:hover:text-inverse-on-surface transition-colors duration-150 px-2 py-1 rounded" href="#">
+            Tablero
+          </a>
+<a class="text-on-surface-variant dark:text-surface-variant font-label-lg text-label-lg hover:bg-surface-container-low dark:hover:bg-inverse-surface hover:text-on-surface dark:hover:text-inverse-on-surface transition-colors duration-150 px-2 py-1 rounded" href="#">
+            Mapa
+          </a>
+<a class="text-on-surface-variant dark:text-surface-variant font-label-lg text-label-lg hover:bg-surface-container-low dark:hover:bg-inverse-surface hover:text-on-surface dark:hover:text-inverse-on-surface transition-colors duration-150 px-2 py-1 rounded" href="#">
+            Plan
+          </a>
+<a aria-current="page" class="border-b-2 border-primary dark:border-inverse-primary text-primary dark:text-inverse-primary font-label-lg text-label-lg pb-1 transition-colors duration-150 px-2 pt-1" href="#">
+            Alertas
+          </a>
+<a class="text-on-surface-variant dark:text-surface-variant font-label-lg text-label-lg hover:bg-surface-container-low dark:hover:bg-inverse-surface hover:text-on-surface dark:hover:text-inverse-on-surface transition-colors duration-150 px-2 py-1 rounded" href="#">
+            Datos
+          </a>
+</nav>
+</div>
+<div class="flex items-center gap-3">
+<span class="hidden sm:inline-flex items-center text-body-sm font-body-sm text-on-surface-variant">
+          Ver como: Funcionario
+        </span>
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-surface-container-low border border-outline-variant text-label-md font-label-md text-on-surface">
+<span aria-hidden="true" class="w-2 h-2 rounded-full bg-primary-container"></span>
+          Datos aprobados · lote sample v1
+        </span>
+</div>
+</div>
+</header>
+<!-- Main Content -->
+<main class="flex-1 w-full max-w-7xl mx-auto px-margin py-space-lg space-y-space-lg">
+<!-- Page Header -->
+<section class="flex flex-col md:flex-row md:items-end justify-between gap-space-md">
+<div>
+<h1 class="font-headline-lg text-headline-lg text-on-surface">Alertas</h1>
+<p class="font-body-md text-body-md text-on-surface-variant mt-1">
+          Monitoreo de umbrales de precipitación por estación y simulación de envío de alertas a zonas priorizadas.
+        </p>
+</div>
+<div class="flex flex-wrap items-center gap-space-md">
+<div class="flex flex-col gap-1">
+<label class="font-label-md text-label-md text-on-surface-variant" for="station-select">
+            Estación meteorológica
+          </label>
+<select class="bg-surface-container-lowest border border-outline-variant rounded-lg min-h-[40px] px-3 py-2 font-body-md text-body-md text-on-surface focus:outline-none focus:ring-2 focus:ring-primary-container" id="station-select">
+<option selected="" value="EST-01">EST-01 · Cabecera Norte</option>
+<option value="EST-02">EST-02 · Quebrada La Honda</option>
+<option value="EST-03">EST-03 · Sector Occidente</option>
+<option value="EST-04">EST-04 · Corregimiento Sur</option>
+</select>
+</div>
+<div class="flex flex-col gap-1">
+<span class="font-label-md text-label-md text-on-surface-variant">
+            Rango de fechas
+          </span>
+<div class="inline-flex items-center gap-2 bg-surface-container-lowest border border-outline-variant rounded-lg min-h-[40px] px-3 py-2 font-body-md text-body-md text-on-surface">
+<span class="material-symbols-outlined text-on-surface-variant text-[20px]" data-icon="calendar_today">calendar_today</span>
+<span>1 al 30 de septiembre de 2026</span>
+</div>
+</div>
+</div>
+</section>
+<!-- Top Section: Hourly Rainfall Chart -->
+<section class="bg-surface-container-lowest border border-outline-variant rounded-lg p-space-lg">
+<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-space-sm mb-space-md">
+<div>
+<h2 class="font-headline-sm text-headline-sm text-on-surface">Lluvia por hora (mm/h)</h2>
+<p class="font-body-md text-body-md text-on-surface-variant mt-0.5" id="chart-subtitle">
+            Estación EST-01 · 1 al 30 de septiembre de 2026
+          </p>
+</div>
+<!-- Legend -->
+<div class="flex flex-wrap items-center gap-4 text-body-sm font-body-sm text-on-surface-variant">
+<div class="flex items-center gap-2">
+<span class="w-4 h-0.5 bg-primary-container inline-block"></span>
+<span>Lluvia (mm/h)</span>
+</div>
+<div class="flex items-center gap-2">
+<span class="w-4 border-t-2 border-dashed border-outline inline-block"></span>
+<span>Umbral de lluvia (25 mm/h)</span>
+</div>
+<div class="flex items-center gap-2">
+<span class="w-2.5 h-2.5 rounded-full inline-block" style="background-color: #B42318;"></span>
+<span>Horas sobre el umbral (&gt; 25 mm/h)</span>
+</div>
+</div>
+</div>
+<!-- Clean SVG Line Chart -->
+<div class="w-full overflow-x-auto">
+<div class="min-w-[680px]">
+<svg aria-label="Gráfico de lluvia por hora en milímetros por hora del 1 al 30 de septiembre de 2026" class="w-full h-auto block" id="rainfall-chart" role="img" viewbox="0 0 920 260">
+<!-- Horizontal Grid Lines -->
+<line stroke="#E5E7EB" stroke-width="1" x1="48" x2="900" y1="20" y2="20"></line>
+<line stroke="#E5E7EB" stroke-width="1" x1="48" x2="900" y1="70" y2="70"></line>
+<line stroke="#E5E7EB" stroke-width="1" x1="48" x2="900" y1="120" y2="120"></line>
+<line stroke="#E5E7EB" stroke-width="1" x1="48" x2="900" y1="170" y2="170"></line>
+<line stroke="#C2C7D1" stroke-width="1" x1="48" x2="900" y1="220" y2="220"></line>
+<!-- Y-Axis Labels -->
+<text class="tabular-nums" fill="#42474F" font-family="Public Sans, sans-serif" font-size="11" text-anchor="end" x="40" y="24">40</text>
+<text class="tabular-nums" fill="#42474F" font-family="Public Sans, sans-serif" font-size="11" text-anchor="end" x="40" y="74">30</text>
+<text class="tabular-nums" fill="#42474F" font-family="Public Sans, sans-serif" font-size="11" text-anchor="end" x="40" y="124">20</text>
+<text class="tabular-nums" fill="#42474F" font-family="Public Sans, sans-serif" font-size="11" text-anchor="end" x="40" y="174">10</text>
+<text class="tabular-nums" fill="#42474F" font-family="Public Sans, sans-serif" font-size="11" text-anchor="end" x="40" y="224">0</text>
+<!-- Threshold Line (25 mm/h -> y = 95) -->
+<line stroke="#727780" stroke-dasharray="6 4" stroke-width="1.5" x1="48" x2="900" y1="95" y2="95"></line>
+<text fill="#42474F" font-family="Public Sans, sans-serif" font-size="11" font-weight="600" text-anchor="end" x="896" y="89">Umbral 25 mm/h</text>
+<!-- Precipitation Line -->
+<polyline fill="none" id="rainfall-line" points="48,215 76,210 105,198 133,205 162,182 190,148 218,80 247,165 275,204 304,212 332,190 361,132 389,62 418,142 446,195 474,214 503,208 531,175 560,72 588,150 617,196 645,212 674,185 702,84 731,158 759,202 787,215 816,168 844,74 873,162 900,206" stroke="#0F4C81" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></polyline>
+<!-- Highlighted Peaks Above Threshold (> 25 mm/h, i.e., y < 95) -->
+<g id="threshold-peaks">
+<circle cx="218" cy="80" fill="#B42318" r="4.5" stroke="#FFFFFF" stroke-width="1.5"></circle>
+<circle cx="389" cy="62" fill="#B42318" r="4.5" stroke="#FFFFFF" stroke-width="1.5"></circle>
+<circle cx="560" cy="72" fill="#B42318" r="4.5" stroke="#FFFFFF" stroke-width="1.5"></circle>
+<circle cx="702" cy="84" fill="#B42318" r="4.5" stroke="#FFFFFF" stroke-width="1.5"></circle>
+<circle cx="844" cy="74" fill="#B42318" r="4.5" stroke="#FFFFFF" stroke-width="1.5"></circle>
+</g>
+<!-- X-Axis Labels -->
+<text class="tabular-nums" fill="#42474F" font-family="Public Sans, sans-serif" font-size="11" text-anchor="middle" x="48" y="242">1 sep</text>
+<text class="tabular-nums" fill="#42474F" font-family="Public Sans, sans-serif" font-size="11" text-anchor="middle" x="190" y="242">6 sep</text>
+<text class="tabular-nums" fill="#42474F" font-family="Public Sans, sans-serif" font-size="11" text-anchor="middle" x="332" y="242">11 sep</text>
+<text class="tabular-nums" fill="#42474F" font-family="Public Sans, sans-serif" font-size="11" text-anchor="middle" x="474" y="242">16 sep</text>
+<text class="tabular-nums" fill="#42474F" font-family="Public Sans, sans-serif" font-size="11" text-anchor="middle" x="617" y="242">21 sep</text>
+<text class="tabular-nums" fill="#42474F" font-family="Public Sans, sans-serif" font-size="11" text-anchor="middle" x="759" y="242">26 sep</text>
+<text class="tabular-nums" fill="#42474F" font-family="Public Sans, sans-serif" font-size="11" text-anchor="middle" x="900" y="242">30 sep</text>
+</svg>
+</div>
+</div>
+</section>
+<!-- Bottom Two-Column Section -->
+<section class="grid grid-cols-1 lg:grid-cols-12 gap-space-lg items-start">
+<!-- Left Column (~60-65%): Zonas monitoreadas -->
+<div class="lg:col-span-7 space-y-space-md">
+<div class="flex items-center justify-between">
+<h2 class="font-headline-sm text-headline-sm text-on-surface">Zonas monitoreadas</h2>
+<span class="font-body-sm text-body-sm text-on-surface-variant tabular-nums">6 zonas activas</span>
+</div>
+<div class="grid grid-cols-1 sm:grid-cols-2 gap-space-md">
+<!-- Zone ZI-06 -->
+<article class="bg-surface-container-lowest border border-outline-variant rounded-lg p-space-md flex flex-col justify-between gap-space-md">
+<div class="flex items-start gap-3">
+<span class="material-symbols-outlined text-[24px] shrink-0 mt-0.5" data-icon="water" style="color: #1E5AA8;">water</span>
+<div>
+<p class="font-label-lg text-label-lg text-on-surface tabular-nums">
+                  ZI-06 · superó su umbral de 25 mm/h 5 veces
+                </p>
+</div>
+</div>
+<button class="simulate-btn w-full inline-flex items-center justify-center gap-2 bg-primary-container hover:bg-primary text-on-primary font-label-lg text-label-lg rounded-lg px-4 py-2.5 transition-colors duration-150" data-messages="31" data-zone="ZI-06" type="button">
+              Simular alerta a la zona
+            </button>
+</article>
+<!-- Zone ZI-01 -->
+<article class="bg-surface-container-lowest border border-outline-variant rounded-lg p-space-md flex flex-col justify-between gap-space-md">
+<div class="flex items-start gap-3">
+<span class="material-symbols-outlined text-[24px] shrink-0 mt-0.5" data-icon="water" style="color: #1E5AA8;">water</span>
+<div>
+<p class="font-label-lg text-label-lg text-on-surface tabular-nums">
+                  ZI-01 · 3 veces
+                </p>
+</div>
+</div>
+<button class="simulate-btn w-full inline-flex items-center justify-center gap-2 bg-primary-container hover:bg-primary text-on-primary font-label-lg text-label-lg rounded-lg px-4 py-2.5 transition-colors duration-150" data-messages="24" data-zone="ZI-01" type="button">
+              Simular alerta a la zona
+            </button>
+</article>
+<!-- Zone ZI-04 -->
+<article class="bg-surface-container-lowest border border-outline-variant rounded-lg p-space-md flex flex-col justify-between gap-space-md">
+<div class="flex items-start gap-3">
+<span class="material-symbols-outlined text-[24px] shrink-0 mt-0.5" data-icon="water" style="color: #1E5AA8;">water</span>
+<div>
+<p class="font-label-lg text-label-lg text-on-surface tabular-nums">
+                  ZI-04 · 3 veces
+                </p>
+</div>
+</div>
+<button class="simulate-btn w-full inline-flex items-center justify-center gap-2 bg-primary-container hover:bg-primary text-on-primary font-label-lg text-label-lg rounded-lg px-4 py-2.5 transition-colors duration-150" data-messages="18" data-zone="ZI-04" type="button">
+              Simular alerta a la zona
+            </button>
+</article>
+<!-- Zone ZI-05 -->
+<article class="bg-surface-container-lowest border border-outline-variant rounded-lg p-space-md flex flex-col justify-between gap-space-md">
+<div class="flex items-start gap-3">
+<span class="material-symbols-outlined text-[24px] shrink-0 mt-0.5" data-icon="water" style="color: #1E5AA8;">water</span>
+<div>
+<p class="font-label-lg text-label-lg text-on-surface tabular-nums">
+                  ZI-05 · 3 veces
+                </p>
+</div>
+</div>
+<button class="simulate-btn w-full inline-flex items-center justify-center gap-2 bg-primary-container hover:bg-primary text-on-primary font-label-lg text-label-lg rounded-lg px-4 py-2.5 transition-colors duration-150" data-messages="15" data-zone="ZI-05" type="button">
+              Simular alerta a la zona
+            </button>
+</article>
+<!-- Zone ZD-02 -->
+<article class="bg-surface-container-lowest border border-outline-variant rounded-lg p-space-md flex flex-col justify-between gap-space-md">
+<div class="flex items-start gap-3">
+<span class="material-symbols-outlined text-[24px] shrink-0 mt-0.5" data-icon="landslide" style="color: #7B4B2A;">landslide</span>
+<div>
+<p class="font-label-lg text-label-lg text-on-surface tabular-nums">
+                  ZD-02 · 0 veces
+                </p>
+</div>
+</div>
+<button class="simulate-btn w-full inline-flex items-center justify-center gap-2 bg-primary-container hover:bg-primary text-on-primary font-label-lg text-label-lg rounded-lg px-4 py-2.5 transition-colors duration-150" data-messages="12" data-zone="ZD-02" type="button">
+              Simular alerta a la zona
+            </button>
+</article>
+<!-- Zone ZF-01 -->
+<article class="bg-surface-container-lowest border border-outline-variant rounded-lg p-space-md flex flex-col justify-between gap-space-md">
+<div class="flex items-start gap-3">
+<span class="material-symbols-outlined text-[24px] shrink-0 mt-0.5" data-icon="local_fire_department" style="color: #8E24AA;">local_fire_department</span>
+<div>
+<p class="font-label-lg text-label-lg text-on-surface">
+                  ZF-01 · Sin umbral de lluvia (amenaza de incendio)
+                </p>
+</div>
+</div>
+<button class="simulate-btn w-full inline-flex items-center justify-center gap-2 bg-primary-container hover:bg-primary text-on-primary font-label-lg text-label-lg rounded-lg px-4 py-2.5 transition-colors duration-150" data-messages="9" data-zone="ZF-01" type="button">
+              Simular alerta a la zona
+            </button>
+</article>
+</div>
+</div>
+<!-- Right Column (~35-40%): Registro de alertas simuladas -->
+<aside class="lg:col-span-5 bg-surface-container-lowest border border-outline-variant rounded-lg p-space-lg">
+<div class="flex items-center justify-between pb-space-md border-b border-outline-variant">
+<h2 class="font-headline-sm text-headline-sm text-on-surface">Registro de alertas simuladas</h2>
+<span class="font-label-sm text-label-sm text-on-surface-variant bg-surface-container-low px-2 py-1 rounded">
+            Modo prueba
+          </span>
+</div>
+<ul class="divide-y divide-outline-variant" id="simulated-alerts-log">
+<li class="py-3.5 flex flex-col gap-1">
+<p class="font-body-md text-body-md text-on-surface tabular-nums">
+              ZI-06 · alerta general + 31 mensajes a hogares que aceptaron notificaciones (simulado)
+            </p>
+<span class="font-body-sm text-body-sm text-on-surface-variant tabular-nums">
+              30 sep 2026 · 14:22 · Estado: simulado
+            </span>
+</li>
+<li class="py-3.5 flex flex-col gap-1">
+<p class="font-body-md text-body-md text-on-surface tabular-nums">
+              ZI-01 · alerta general + 24 mensajes a hogares que aceptaron notificaciones (simulado)
+            </p>
+<span class="font-body-sm text-body-sm text-on-surface-variant tabular-nums">
+              29 sep 2026 · 18:05 · Estado: simulado
+            </span>
+</li>
+<li class="py-3.5 flex flex-col gap-1">
+<p class="font-body-md text-body-md text-on-surface tabular-nums">
+              ZI-04 · alerta general + 18 mensajes a hogares que aceptaron notificaciones (simulado)
+            </p>
+<span class="font-body-sm text-body-sm text-on-surface-variant tabular-nums">
+              26 sep 2026 · 09:40 · Estado: simulado
+            </span>
+</li>
+</ul>
+</aside>
+</section>
+</main>
+<script>
+    const stationSelect = document.getElementById('station-select');
+    const chartSubtitle = document.getElementById('chart-subtitle');
+    const rainfallLine = document.getElementById('rainfall-line');
+
+    const stationProfiles = {
+      'EST-01': '48,215 76,210 105,198 133,205 162,182 190,148 218,80 247,165 275,204 304,212 332,190 361,132 389,62 418,142 446,195 474,214 503,208 531,175 560,72 588,150 617,196 645,212 674,185 702,84 731,158 759,202 787,215 816,168 844,74 873,162 900,206',
+      'EST-02': '48,205 76,198 105,184 133,192 162,168 190,136 218,76 247,152 275,196 304,204 332,178 361,122 389,68 418,136 446,188 474,206 503,198 531,164 560,78 588,142 617,188 645,202 674,174 702,88 731,148 759,192 787,208 816,158 844,80 873,154 900,198',
+      'EST-03': '48,218 76,214 105,208 133,212 162,196 190,164 218,108 247,178 275,210 304,216 332,198 361,150 389,86 418,158 446,204 474,216 503,212 531,186 560,92 588,162 617,202 645,214 674,192 702,110 731,170 759,208 787,216 816,178 844,94 873,172 900,210',
+      'EST-04': '48,210 76,204 105,190 133,198 162,175 190,140 218,84 247,158 275,198 304,208 332,184 361,128 389,70 418,138 446,190 474,208 503,202 531,168 560,76 588,144 617,190 645,206 674,178 702,86 731,152 759,196 787,210 816,162 844,78 873,156 900,200'
+    };
+
+    stationSelect.addEventListener('change', (e) => {
+      const station = e.target.value;
+      chartSubtitle.textContent = `Estación ${station} · 1 al 30 de septiembre de 2026`;
+      if (stationProfiles[station]) {
+        rainfallLine.setAttribute('points', stationProfiles[station]);
+      }
+    });
+
+    const logList = document.getElementById('simulated-alerts-log');
+    document.querySelectorAll('.simulate-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const zone = btn.getAttribute('data-zone');
+        const messages = btn.getAttribute('data-messages');
+        const now = new Date();
+        const hh = String(now.getHours()).padStart(2, '0');
+        const mm = String(now.getMinutes()).padStart(2, '0');
+
+        const li = document.createElement('li');
+        li.className = 'py-3.5 flex flex-col gap-1 bg-surface-container-low/50 -mx-2 px-2 rounded';
+        li.innerHTML = `
+          <p class="font-body-md text-body-md text-on-surface tabular-nums">
+            ${zone} · alerta general + ${messages} mensajes a hogares que aceptaron notificaciones (simulado)
+          </p>
+          <span class="font-body-sm text-body-sm text-on-surface-variant tabular-nums">
+            Ahora · ${hh}:${mm} · Estado: simulado
+          </span>
+        `;
+        logList.prepend(li);
+      });
+    });
+  </script>
+</body></html>
