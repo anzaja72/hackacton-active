@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="es-CO">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mapa · Territorio Previene</title>
+<link rel="stylesheet" href="/css/tokens.css">
+<link rel="stylesheet" href="/vendor/leaflet/leaflet.css">
+<link rel="stylesheet" href="/css/app.css">
+<script src="/vendor/tailwind.js"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          colors: {
+            "secondary": "#42617f",
+            "secondary-fixed-dim": "#aacaec",
+            "on-tertiary-fixed-variant": "#930303",
+            "surface": "#f7f8fa",
+            "background": "#f7f8fa",
+            "on-primary-fixed-variant": "#07497d",
+            "on-surface-variant": "#4b5563",
+            "error-container": "#ffdad6",
+            "on-primary-container": "#8ebdf9",
+            "on-background": "#111827",
+            "on-secondary": "#ffffff",
+            "error": "#b42318",
+            "surface-tint": "#2d6197",
+            "on-error-container": "#93000a",
+            "surface-container": "#edeef0",
+            "tertiary": "#6f0001",
+            "primary": "#00355f",
+            "inverse-surface": "#2e3132",
+            "outline": "#727780",
+            "tertiary-container": "#980906",
+            "surface-variant": "#e1e2e4",
+            "surface-dim": "#d9dadc",
+            "surface-container-high": "#e7e8ea",
+            "tertiary-fixed": "#ffdad5",
+            "on-error": "#ffffff",
+            "primary-container": "#0f4c81",
+            "surface-container-highest": "#e1e2e4",
+            "on-secondary-container": "#41607e",
+            "outline-variant": "#e5e7eb",
+            "tertiary-fixed-dim": "#ffb4a8",
+            "on-tertiary-container": "#ffa294",
+            "inverse-on-surface": "#f0f1f3",
+            "on-tertiary": "#ffffff",
+            "primary-fixed-dim": "#a0c9ff",
+            "on-tertiary-fixed": "#410000",
+            "on-surface": "#111827",
+            "on-primary": "#ffffff",
+            "on-primary-fixed": "#001c37",
+            "primary-fixed": "#d2e4ff",
+            "surface-container-low": "#f2f4f6",
+            "secondary-container": "#badafd",
+            "on-secondary-fixed": "#001d33",
+            "surface-bright": "#f8f9fb",
+            "secondary-fixed": "#cee5ff",
+            "surface-container-lowest": "#ffffff",
+            "inverse-primary": "#a0c9ff",
+            "on-secondary-fixed-variant": "#294966"
+          },
+          borderRadius: {
+            "DEFAULT": "0.375rem",
+            "lg": "0.625rem",
+            "xl": "1rem",
+            "full": "9999px"
+          },
+          spacing: {
+            "space-md": "1rem",
+            "space-xl": "2rem",
+            "space-lg": "1.5rem",
+            "margin": "1.5rem",
+            "space-xs": "0.25rem",
+            "gutter": "1rem",
+            "space-sm": "0.5rem"
+          },
+          fontFamily: {
+            "body-md": ["Public Sans", "system-ui", "sans-serif"],
+            "headline-sm": ["Public Sans", "system-ui", "sans-serif"],
+            "label-md": ["Public Sans", "system-ui", "sans-serif"],
+            "headline-lg": ["Public Sans", "system-ui", "sans-serif"],
+            "headline-md": ["Public Sans", "system-ui", "sans-serif"],
+            "kpi-lg-mobile": ["Public Sans", "system-ui", "sans-serif"],
+            "label-sm": ["Public Sans", "system-ui", "sans-serif"],
+            "body-sm": ["Public Sans", "system-ui", "sans-serif"],
+            "label-lg": ["Public Sans", "system-ui", "sans-serif"],
+            "body-lg": ["Public Sans", "system-ui", "sans-serif"],
+            "kpi-lg": ["Public Sans", "system-ui", "sans-serif"]
+          },
+          fontSize: {
+            "body-md": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "headline-sm": ["18px", { "lineHeight": "24px", "fontWeight": "600" }],
+            "label-md": ["12px", { "lineHeight": "16px", "letterSpacing": "0.02em", "fontWeight": "600" }],
+            "headline-lg": ["28px", { "lineHeight": "36px", "letterSpacing": "-0.015em", "fontWeight": "700" }],
+            "headline-md": ["22px", { "lineHeight": "28px", "letterSpacing": "-0.01em", "fontWeight": "600" }],
+            "kpi-lg-mobile": ["32px", { "lineHeight": "40px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+            "label-sm": ["11px", { "lineHeight": "14px", "letterSpacing": "0.03em", "fontWeight": "600" }],
+            "body-sm": ["12px", { "lineHeight": "16px", "fontWeight": "400" }],
+            "label-lg": ["14px", { "lineHeight": "20px", "fontWeight": "600" }],
+            "body-lg": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+            "kpi-lg": ["40px", { "lineHeight": "48px", "letterSpacing": "-0.02em", "fontWeight": "700" }]
+          }
+        }
+      }
+    };
+  </script>
+</head>
+<body class="bg-surface text-on-surface antialiased">
+<header id="tp-header-root" class="tp-header"></header>
+
+<main id="raiz-mapa" class="tp-mapa-layout" data-vista="mapa">
+
+  <!-- Columna de filtros (260 px) -->
+  <aside id="mapa-filtros" class="tp-mapa-col-filtros" aria-label="Filtros del mapa">
+    <div class="tp-mapa-filtros-cab">
+      <h1 class="tp-mapa-titulo">Filtros</h1>
+      <button type="button" id="btn-filtros-movil" class="tp-btn-secundario tp-solo-movil" aria-expanded="false" aria-controls="mapa-filtros-cuerpo">
+        <span class="material-symbols-outlined" aria-hidden="true">tune</span><span>Mostrar filtros</span>
+      </button>
+    </div>
+    <div id="mapa-filtros-cuerpo" class="tp-mapa-filtros-cuerpo">
+      <div class="tp-campo"><label for="f-localidad">Localidad</label><select id="f-localidad"><option value="">Todas las localidades</option></select></div>
+      <div class="tp-campo"><label for="f-barrio">Barrio</label><select id="f-barrio"><option value="">Todos los barrios</option></select></div>
+      <div class="tp-campo"><label for="f-zona">Zona</label><select id="f-zona"><option value="">Todas las zonas</option></select></div>
+      <div class="tp-campo"><label for="f-tipo">Tipo de amenaza</label><select id="f-tipo"><option value="">Todas las amenazas</option></select></div>
+      <div class="tp-campo"><label for="f-nivel">Nivel de riesgo</label><select id="f-nivel"><option value="">Todos los niveles</option></select></div>
+      <div class="tp-campo"><label for="f-medida">Medida del plan</label><select id="f-medida"><option value="">Todas las medidas</option></select></div>
+      <label class="tp-check"><input type="checkbox" id="f-vulnerables"><span>Solo con menores de 5, adultos mayores o discapacidad</span></label>
+      <label class="tp-check"><input type="checkbox" id="f-nuevas"><span>Solo construcciones nuevas</span></label>
+      <div id="filtros-activos" class="tp-chips-filtro" aria-live="polite"></div>
+      <button type="button" id="btn-quitar-filtros" class="tp-btn-secundario" hidden>Quitar filtros</button>
+    </div>
+  </aside>
+
+  <!-- Columna del mapa -->
+  <section class="tp-mapa-col-mapa" aria-label="Mapa de amenaza y riesgo">
+    <div class="tp-mapa-barra">
+      <div id="mapa-modos" class="tp-segmentado" role="group" aria-label="Modo del mapa"></div>
+      <div id="mapa-vistas" class="tp-segmentado tp-solo-movil" role="group" aria-label="Vista en pantallas pequeñas">
+        <button type="button" data-vista="mapa" class="activo" aria-pressed="true">Mapa</button>
+        <button type="button" data-vista="lista" aria-pressed="false">Lista</button>
+      </div>
+    </div>
+    <div class="tp-mapa-lienzo">
+      <div id="mapa" role="region" aria-label="Mapa interactivo"></div>
+      <div id="mapa-estado" class="tp-mapa-estado">
+        <div class="tp-estado-carga" role="status" aria-live="polite"><div class="tp-spinner" aria-hidden="true"></div><p>Cargando el mapa…</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Columna de la lista priorizada (380 px) -->
+  <section id="mapa-lista-col" class="tp-mapa-col-lista" aria-label="Lista priorizada">
+    <div class="tp-mapa-lista-cab">
+      <h2 id="lista-titulo" class="tp-mapa-titulo">Lista priorizada</h2>
+      <label class="tp-orden" for="lista-orden"><span>Ordenar por</span>
+        <select id="lista-orden">
+          <option value="posicion">Posición en el plan</option>
+          <option value="personas">Más personas</option>
+          <option value="vulnerables">Más personas vulnerables</option>
+        </select>
+      </label>
+    </div>
+    <div id="lista-cuerpo" class="tp-mapa-lista-cuerpo">
+      <div class="tp-estado-carga" role="status" aria-live="polite"><div class="tp-spinner" aria-hidden="true"></div><p>Cargando…</p></div>
+    </div>
+  </section>
+</main>
+
+<!-- Panel P2: detalle del inmueble -->
+<aside id="panel-p2" class="tp-panel-p2" role="dialog" aria-modal="false" aria-labelledby="p2-titulo" aria-hidden="true"></aside>
+
+<script src="/vendor/leaflet/leaflet.js"></script>
+<script src="/js/comun.js"></script>
+<script src="/js/mapa-base.js"></script>
+<script src="/js/mapa.js"></script>
+<script src="/js/asistente.js"></script>
+</body>
+</html>
