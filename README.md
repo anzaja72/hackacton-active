@@ -50,7 +50,11 @@ QVAC no trae autenticación de usuarios (solo una API key compartida para su ser
 | `make plan` | Agrupa los `53` grupos del plan, calcula metas completo/mitad y validación histórica (`indicadores.json`) |
 | `make api` | Inicia FastAPI + interfaz estática en `http://localhost:8000` |
 | `make test` | Ejecuta la suite de pruebas con `pytest` |
-| `make evaluar-ia` | Evalúa las 10 preguntas de referencia (`tests/fixtures/preguntas_ia.yaml`) con el modelo real en caché QVAC |
+| `make evaluar-ia` | Evalúa las 13 preguntas de referencia (`tests/fixtures/preguntas_ia.yaml`) con el modelo real en caché QVAC |
+| `make ensayo-sin-conexion` | Dicta, corrige, guarda y explica una visita con QVAC, sin salida a internet (macOS) |
+| `make ajuste-datos` | Experimento LoRA: `data/ajuste/train.jsonl` y `eval.jsonl` desde el lote sintético |
+| `make ajuste-entrenar` | Experimento LoRA: ajusta Qwen3 1.7B en este equipo (cerca de una hora) |
+| `make ajuste-comparar` | Experimento LoRA: 4B actual, 1.7B base y 1.7B con LoRA sobre las mismas preguntas |
 | `./scripts/tunel.sh` | Comparte el puerto local `8000` mediante túnel P2P cifrado con Holesail (para equipos de campo) |
 
 ---
@@ -60,7 +64,7 @@ QVAC no trae autenticación de usuarios (solo una API key compartida para su ser
 - **Limpieza (`lotes/sample/informe_calidad.json`):** `915` inmuebles de entrada → `910` limpios, `1.220` hogares, `51` correcciones automáticas, `138` marcas (`39` construcciones de 2026 sin visita vigente), `1` evento en cuarentena (`EVT-0133`) y `0` bloqueantes pendientes.
 - **Riesgo (`data/out/indicadores.json`):** `179` inmuebles críticos (`1.104` personas: `229` menores de 5 años, `114` adultos mayores, `24` con discapacidad), `330` altos, `254` medios y `147` bajos. Incluye el factor de severidad de incendio (1,00).
 - **Plan (`data/out/plan_por_grupo.json`):** `53` grupos (`443` mitigar, `36` reubicar con `219` personas, `54` vigilar, `377` comunicar). Meta de reducción: **122–160 inmuebles críticos** bajan de nivel y **735–1.003 personas** salen de riesgo crítico.
-- **IA local (Apple M5, `QWEN3_4B_INST_Q4_K_M` + `EMBEDDINGGEMMA_300M_Q4_0`):** `10/10` respuestas verificadas en `make evaluar-ia` (`1,89 s/pregunta` en promedio), `0` llamadas externas de IA y `992` hogares que aceptan notificaciones.
+- **IA local (Apple M5, `QWEN3_4B_INST_Q4_K_M` + Whisper español + `EMBEDDINGGEMMA_300M_Q4_0`):** `13/13` respuestas verificadas en `make evaluar-ia` (≈ `3 s/pregunta`), dictado de visitas en este equipo, `0` llamadas externas de IA y `992` hogares que aceptan notificaciones. El ajuste fino LoRA se midió y quedó apagado: ver [`docs/ajuste_fino.md`](docs/ajuste_fino.md).
 
 ---
 
@@ -68,7 +72,9 @@ QVAC no trae autenticación de usuarios (solo una API key compartida para su ser
 
 - [Documento de integración institucional (≤ 3 páginas)](docs/integracion.md)
 - [Arquitectura local y topología P2P (Reto QVAC)](docs/arquitectura.md)
+- [Qué hace cada pantalla y qué puntúa](docs/funcionalidades.md)
 - [Guía de IA local con QVAC](docs/ia_local.md)
+- [Ajuste fino LoRA del asistente (experimento)](docs/ajuste_fino.md)
 - [Componente de limpieza y 21 reglas YAML](docs/limpieza.md)
 - [Modelo de riesgo, validación y nota de incendio](docs/modelo.md)
 - [Plan de prevención por zona e indicadores](docs/plan.md)

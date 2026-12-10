@@ -127,6 +127,29 @@
     .campo-nav a { min-height: 48px; display: inline-flex; flex-direction: column; align-items: center; justify-content: center; font-weight: 700; font-size: 12px; color: var(--texto-2); text-decoration: none; border-radius: 8px; }
     .campo-nav a .material-symbols-outlined { font-size: 22px; }
     .campo-nav a[aria-current="page"] { background: #DBE1FF; color: var(--marca); }
+    /* Nota de visita: Grabar → Revisar transcripción → Editar → Guardar visita */
+    .nota-panel { margin-top: 12px; border: 1px solid var(--borde); border-radius: 10px; padding: 12px; background: var(--fondo); display: grid; gap: 10px; }
+    .nota-pasos { list-style: none; margin: 0; padding: 0; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; }
+    .nota-pasos li { font-size: 12px; font-weight: 700; color: var(--texto-2); border-top: 4px solid var(--borde); padding-top: 4px; line-height: 16px; }
+    .nota-pasos li.hecho { border-top-color: #047857; color: #065F46; }
+    .nota-pasos li[aria-current="step"] { border-top-color: var(--marca); color: var(--marca); }
+    .nota-texto { width: 100%; min-height: 148px; font-size: 16px; line-height: 24px; padding: 10px 12px; border: 1px solid var(--texto-2); border-radius: 8px; background: #fff; color: var(--texto); resize: vertical; }
+    .nota-texto:focus-visible { outline: 3px solid #F59E0B; outline-offset: 2px; }
+    .nota-sello { display: flex; gap: 6px; align-items: flex-start; font-size: 13px; line-height: 18px; color: #065F46; background: #ECFDF5; border: 1px solid #A7F3D0; border-radius: 8px; padding: 8px 10px; }
+    .nota-sello .material-symbols-outlined { font-size: 18px; }
+    .nota-ayuda { font-size: 13px; line-height: 18px; color: var(--texto-2); }
+    .nota-error { border: 1px solid #FCA5A5; background: #FEF2F2; color: #7F1D1D; border-radius: 8px; padding: 8px 10px; font-size: 14px; }
+    .nota-grabando { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 18px; font-variant-numeric: tabular-nums; }
+    .nota-punto { width: 14px; height: 14px; border-radius: 50%; background: #B42318; animation: nota-pulso 1.2s ease-in-out infinite; }
+    @keyframes nota-pulso { 50% { opacity: .25; } }
+    @media (prefers-reduced-motion: reduce) { .nota-punto { animation: none; } }
+    .nota-acciones { display: grid; gap: 8px; }
+    .nota-guardadas { margin-top: 10px; border-top: 1px solid var(--borde); padding-top: 4px; }
+    .nota-guardadas > summary { min-height: 44px; display: flex; align-items: center; gap: 6px; cursor: pointer; font-weight: 600; color: var(--marca); }
+    .nota-guardadas ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+    .nota-guardadas li { border-left: 3px solid var(--borde); padding-left: 10px; }
+    .nota-guardadas .txt { overflow-wrap: anywhere; white-space: pre-wrap; }
+    .nota-guardadas .meta { font-size: 13px; line-height: 18px; color: var(--texto-2); margin-top: 2px; }
   </style>
 </head>
 <body class="bg-surface text-on-surface antialiased">
@@ -151,6 +174,8 @@
     </div>
   </nav>
   <script src="/js/comun.js"></script>
+  <script src="/js/dictado.js"></script>
   <script src="/js/campo.js"></script>
+  <script src="/js/asistente.js"></script>
 </body>
 </html>

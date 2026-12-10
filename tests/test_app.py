@@ -27,7 +27,8 @@ def _H():
 
 PAGINAS = [
     "/", "/index.html", "/mapa.html", "/plan.html", "/alertas.html", "/campo.html",
-    "/publico.html", "/calidad.html", "/inicio.html", "/resumen.html", "/css/tokens.css", "/css/app.css", "/js/comun.js",
+    "/publico.html", "/calidad.html", "/inicio.html", "/resumen.html", "/simulador.html", "/css/tokens.css", "/css/app.css", "/js/comun.js",
+    "/js/simulador.js", "/js/dictado.js",
     "/js/mapa-base.js", "/vendor/leaflet/leaflet.js",
 ]
 

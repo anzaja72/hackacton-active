@@ -269,3 +269,74 @@ def test_ejecucion_por_defecto_con_data_clean(tmp_path):
     assert len(res["grupos"]) == 53
     assert res["indicadores"]["limpieza"].get("Q10") == 5
     assert res["indicadores"]["limpieza"].get("Q51") == 1
+
+
+# --- Detalle por escenario (Mitad / Completo): desglose vulnerable y niveles después del plan ---
+
+
+def test_escenarios_del_plan_con_desglose_vulnerable_y_niveles(salida_plan):
+    d_out, _, indicadores = salida_plan
+    esc = json.loads((d_out / "escenarios_plan.json").read_text(encoding="utf-8"))
+    assert set(esc) == {"efecto_completo", "efecto_mitad"}
+    total = sum(v["inmuebles"] for v in indicadores["por_nivel"].values())
+    for clave in esc:
+        e = esc[clave]
+        # mismas cifras que la meta del contrato: un solo cálculo
+        for campo, valor in indicadores["meta"][clave].items():
+            assert e[campo] == valor
+        assert sum(e["por_nivel_despues"].values()) == total  # cada inmueble una sola vez
+        assert e["por_nivel_despues"]["reubicado"] == e["reubicados"]
+        assert e["por_nivel_despues"]["critico"] == indicadores["por_nivel"]["critico"]["inmuebles"] - e["criticos_que_bajan"]
+        for grupo in ("menores_5", "adultos_mayores", "discapacidad"):
+            assert 0 <= e[grupo] <= indicadores["vulnerables_en_critico"][grupo]
+
+    # Cifras de referencia del lote de ejemplo (rangos que muestra el tablero)
+    assert {k: esc["efecto_mitad"][k] for k in ("menores_5", "adultos_mayores", "discapacidad")} == dict(
+        menores_5=145, adultos_mayores=73, discapacidad=10
+    )
+    assert {k: esc["efecto_completo"][k] for k in ("menores_5", "adultos_mayores", "discapacidad")} == dict(
+        menores_5=213, adultos_mayores=103, discapacidad=23
+    )
+    assert esc["efecto_mitad"]["por_nivel_despues"] == dict(critico=57, alto=220, medio=450, bajo=147, reubicado=36)
+    assert esc["efecto_completo"]["por_nivel_despues"] == dict(critico=19, alto=117, medio=528, bajo=210, reubicado=36)
+
+
+def test_detalle_de_escenario_no_cuenta_dos_veces_y_respeta_la_seleccion(filas, pesos):
+    from src.plan.reglas import detalle_escenario
+
+    res = {x["id_inmueble"]: x for x in rm.calcular_todos(filas, pesos)}
+    todo = detalle_escenario(filas, res, pesos, efecto=1.0)
+    assert detalle_escenario(filas + filas[:50], res, pesos, efecto=1.0) == todo  # inmuebles repetidos
+
+    assert {k: todo[k] for k in ("criticos_que_bajan", "reubicados", "personas_que_salen")} == dict(
+        criticos_que_bajan=160, reubicados=36, personas_que_salen=1003
+    )
+
+    nada = detalle_escenario(filas, res, pesos, efecto=1.0, ids_intervenidos=set())
+    assert nada["criticos_que_bajan"] == 0 and nada["personas_que_salen"] == 0 and nada["por_nivel_despues"]["reubicado"] == 0
+    assert nada["por_nivel_despues"]["critico"] == sum(1 for x in res.values() if x["nivel"] == "critico")
+
+    mitad_ids = {r["id_inmueble"] for r in filas[: len(filas) // 2]}
+    resto_ids = {r["id_inmueble"] for r in filas} - mitad_ids
+    a = detalle_escenario(filas, res, pesos, efecto=1.0, ids_intervenidos=mitad_ids)
+    b = detalle_escenario(filas, res, pesos, efecto=1.0, ids_intervenidos=resto_ids)
+    for campo in ("criticos_que_bajan", "reubicados", "personas_que_salen", "menores_5", "adultos_mayores", "discapacidad"):
+        assert a[campo] + b[campo] == todo[campo]
+
+
+def test_ruta_de_escenarios_exige_sesion_y_coincide_con_indicadores():
+    from fastapi.testclient import TestClient
+
+    from src.api import auth
+    from src.api.app import app
+
+    cliente = TestClient(app)
+    assert cliente.get("/api/plan/escenarios").status_code == 401
+    cab = {"Authorization": "Bearer " + auth._token_esperado()}
+    esc = cliente.get("/api/plan/escenarios", headers=cab)
+    assert esc.status_code == 200
+    meta = cliente.get("/api/indicadores", headers=cab).json()["meta"]
+    for clave, datos in meta.items():
+        for campo, valor in datos.items():
+            assert esc.json()[clave][campo] == valor
+        assert set(esc.json()[clave]) >= {"menores_5", "adultos_mayores", "discapacidad", "por_nivel_despues"}

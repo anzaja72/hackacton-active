@@ -78,6 +78,15 @@
     return Object.assign({}, datos, { serie, alertas });
   }
 
+  /* El paquete publicado solo trae agregados, polígonos y alertas (lista de permitidos del exportador).
+     Los puntos de inmuebles, sus fichas y los datos de hogares se sirven solo desde la API local con sesión. */
+  const SOLO_LOCAL = "Este dato es por inmueble y no se publica. Se consulta en el equipo local de la alcaldía, con sesión de funcionario.";
+
+  async function noPublicado() {
+    if (await servidorActivo()) return null; // con servidor propio manda su respuesta (404, etc.)
+    return respuestaJson({ detail: SOLO_LOCAL, solo_local: true }, 403);
+  }
+
   async function responderEstatico(url, opciones) {
     let abs;
     try {
@@ -85,7 +94,7 @@
     } catch (_) {
       return null;
     }
-    if (!abs.pathname.startsWith("/api/")) return null;
+    if (!abs.pathname.startsWith("/api/") || abs.pathname === "/api/salud") return null;
     const method = String((opciones && opciones.method) || "GET").toUpperCase();
     const params = abs.searchParams;
 
@@ -108,7 +117,7 @@
 
     if (/\/informe$/.test(abs.pathname) && params.get("formato") === "csv") {
       const csv = await leerEstatico("/estatico" + abs.pathname + ".csv");
-      if (csv == null) return null;
+      if (csv == null) return noPublicado();
       return new Response(csv, { status: 200, headers: { "content-type": "text/csv; charset=utf-8" } });
     }
 
@@ -118,7 +127,7 @@
     else ruta = "/estatico" + abs.pathname + ".json";
 
     const dato = await leerEstatico(ruta);
-    if (dato == null) return null;
+    if (dato == null) return noPublicado();
 
     if (typeof dato === "string") {
       const tipo = ruta.endsWith(".html") ? "text/html; charset=utf-8" : "text/plain; charset=utf-8";
@@ -177,8 +186,45 @@
   }
 
   function numEntero(n) {
+    if (typeof n === "string" && /^<\s*\d+$/.test(n.trim())) return n.trim(); // conteo suprimido («<5»)
     if (n == null || n === "" || Number.isNaN(Number(n))) return "pendiente";
     return fmtEntero.format(Number(n));
+  }
+
+  // Suma conteos que pueden venir suprimidos («<5»): cada suprimido vale al menos 1 y la suma deja de ser exacta
+  function sumaConteos(valores) {
+    let minimo = 0;
+    let exacto = true;
+    (valores || []).forEach((v) => {
+      if (v == null || v === "") return;
+      if (Number.isFinite(Number(v))) minimo += Number(v);
+      else {
+        minimo += 1;
+        exacto = false;
+      }
+    });
+    return { minimo, exacto, texto: (exacto ? "" : "al menos ") + numEntero(minimo) };
+  }
+
+  // Totales del plan por medida. Si el plan trae conteos suprimidos, usa los totales del resumen público.
+  async function totalesPorMedida(plan) {
+    const tot = {};
+    let exacto = true;
+    (plan || []).forEach((g) => {
+      const t = (tot[g.medida] = tot[g.medida] || { grupos: 0, inmuebles: [], personas: [] });
+      t.grupos += 1;
+      t.inmuebles.push(g.inmuebles);
+      t.personas.push(g.personas);
+    });
+    Object.keys(tot).forEach((m) => {
+      const i = sumaConteos(tot[m].inmuebles);
+      const p = sumaConteos(tot[m].personas);
+      exacto = exacto && i.exacto && p.exacto;
+      tot[m] = { grupos: tot[m].grupos, inmuebles: i.minimo, personas: p.minimo };
+    });
+    if (exacto) return tot;
+    const res = await apiFetch("/api/plan/resumen");
+    return (res && res.por_medida) || tot;
   }
 
   function numDec1(n) {
@@ -381,12 +427,13 @@
       }
       let detail = "";
       try {
-        const j = await resp.clone().json();
+        const j = await resp.clone().json(); // incluye el aviso de «solo en el equipo local»
         if (j && typeof j.detail === "string") detail = j.detail;
       } catch (_) {}
       const err = new Error(detail || "Error HTTP " + resp.status + " en " + url);
       err.status = resp.status;
       err.detail = detail;
+      err.soloLocal = detail === SOLO_LOCAL; // versión publicada: dato por inmueble, no viaja en el paquete
       throw err;
     }
     const ct = resp.headers.get("content-type") || "";
@@ -921,8 +968,8 @@
     try {
       const est = await apiFetch("/api/ia/estado");
       const modeloCorto = String(est.modelo_texto || "Qwen3 4B")
-        .replace("_INST_Q4_K_M", "")
-        .replace(/_/g, " ");
+        .replace(/_INST|_Q4_K_M|_Q4_0|_Q4$/g, "")
+        .replace(/_/g, " ") + (est.adaptador_lora ? " con adaptador LoRA" : "");
       const chip = est.chip || "equipo local";
       const texto = est.activo
         ? "IA local en este equipo · 0 envíos a internet"
@@ -1098,6 +1145,9 @@
     establecerPerfil,
     renderPie,
     mensajeError,
+    sumaConteos,
+    totalesPorMedida,
+    SOLO_LOCAL,
     BANDAS,
     puntajeConBanda,
     ayudaBandasHtml,

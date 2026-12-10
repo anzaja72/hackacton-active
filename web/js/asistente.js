@@ -13,6 +13,7 @@
     modelosCargados: false,
     estadoDisponible: true,
     infoMotor: null,
+    sinServidor: false, // versión publicada (Netlify): solo respuestas precalculadas
   };
 
   function escapar(s) {
@@ -95,6 +96,7 @@
       .p7-badge{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:6px;font-size:12px;line-height:16px;font-weight:600}
       .p7-badge-verde{color:#047857;background:#ECFDF5;border:1px solid #A7F3D0}
       .p7-badge-gris{color:#4B5563;background:#F3F4F6;border:1px solid #D1D5DB}
+      .p7-badge-ambar{color:#92400E;background:#FEF3C7;border:1px solid #FDE68A}
       .p7-adv{width:100%;box-sizing:border-box;border-radius:6px;padding:6px 10px;font-size:12px;line-height:16px;color:#92400E;background:#FEF3C7;border:1px solid #FDE68A}
       .p7-meta{margin:0;font-size:12px;line-height:16px;color:var(--texto-2,#4B5563)}
       .p7-links{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding-top:2px}
@@ -133,22 +135,36 @@
   function modeloLegible(simbolo) {
     const s = String(simbolo || "Qwen3 4B");
     if (s.includes("QWEN3_4B")) return "Qwen3 4B";
+    if (s.includes("QWEN3_1_7B")) return "Qwen3 1.7B";
     return s.replace(/_INST|_Q4_K_M|_Q4_0/g, "").replace(/_/g, " ");
   }
 
   function textoIndicador(est) {
+    if (estadoUI.sinServidor) return "Respuestas precalculadas · sin servidor de IA";
     if (!est) return "IA local · Qwen3 4B · este equipo · 0 llamadas externas";
     if (!est.activo) return "IA local desactivada · respuestas automáticas";
     if (est.donde_corre === "servidor delegado") {
       return `Inferencia: servidor del evento · ${modeloLegible(est.modelo_texto)}`;
     }
     const vel = typeof est.velocidad_ultima_s === "number" ? ` · ${fmtTiempo(est.velocidad_ultima_s)}` : "";
-    return `IA local · ${modeloLegible(est.modelo_texto)} · ${est.chip || "este equipo"}${vel} · 0 llamadas externas`;
+    const lora = est.adaptador_lora ? " con adaptador LoRA" : "";
+    return `IA local · ${modeloLegible(est.modelo_texto)}${lora} · ${est.chip || "este equipo"}${vel} · 0 llamadas externas`;
   }
 
   function actualizarIndicadoresDOM() {
     const txt = textoIndicador(estadoUI.infoMotor);
-    const activo = estadoUI.infoMotor ? Boolean(estadoUI.infoMotor.activo) : true;
+    const activo = !estadoUI.sinServidor && (estadoUI.infoMotor ? Boolean(estadoUI.infoMotor.activo) : true);
+    document.querySelectorAll(".p7-priv").forEach((el) => {
+      el.textContent = estadoUI.sinServidor
+        ? "Versión publicada: respuestas precalculadas con los mismos datos. La IA local (QVAC) corre en el equipo de la alcaldía."
+        : "La IA corre en este equipo; nada sale a internet.";
+    });
+    // Las preguntas sobre un inmueble concreto solo se responden en el equipo local
+    document.querySelectorAll(".p7-chips .p7-chip").forEach((b) => {
+      const soloLocal = estadoUI.sinServidor && /\bINM-\d+/i.test(b.getAttribute("data-pregunta") || b.textContent || "");
+      b.hidden = soloLocal;
+      b.style.display = soloLocal ? "none" : "";
+    });
     document.querySelectorAll("[data-indicador-ia]").forEach((el) => {
       el.innerHTML = `<span class="p7-punto ${activo ? "" : "off"}" aria-hidden="true"></span><span>${escapar(txt)}</span>`;
     });
@@ -164,6 +180,13 @@
     if (esVistaPublica()) return null;
     const token = obtenerToken();
     if (!token) return null;
+    if (window.TP && typeof TP.servidorActivo === "function") {
+      estadoUI.sinServidor = !(await TP.servidorActivo());
+      if (estadoUI.sinServidor) {
+        actualizarIndicadoresDOM();
+        return null;
+      }
+    }
     try {
       const r = await fetch("/api/ia/estado", {
         headers: { Authorization: "Bearer " + token },
@@ -334,14 +357,18 @@
     else abrirAsistente();
   }
 
-  function renderSello(d) {
-    if (d.modo === "ia_local") {
-      return `<div class="p7-badge p7-badge-verde"><span class="material-symbols-outlined" style="font-size:16px" aria-hidden="true">check_circle</span><span>Redactado con IA local · cifras verificadas</span></div>`;
-    }
-    if (d.modo === "servidor_delegado") {
-      return `<div class="p7-badge p7-badge-gris"><span class="material-symbols-outlined" style="font-size:16px" aria-hidden="true">dns</span><span>Inferencia: servidor del evento · cifras verificadas</span></div>`;
-    }
-    return `<div class="p7-badge p7-badge-gris"><span class="material-symbols-outlined" style="font-size:16px" aria-hidden="true">verified</span><span>Respuesta automática · cifras verificadas</span></div>`;
+  // Origen de CADA respuesta: QVAC en este equipo, plantilla prevista, plantilla de respaldo o precalculada.
+  function origenRespuesta(d, precalculada) {
+    if (precalculada) return { clase: "p7-badge-gris", icono: "inventory_2", texto: "Respuesta precalculada · cifras verificadas" };
+    if (d.modo === "ia_local") return { clase: "p7-badge-verde", icono: "memory", texto: "Respondió QVAC en este equipo · cifras verificadas" };
+    if (d.modo === "servidor_delegado") return { clase: "p7-badge-gris", icono: "dns", texto: "Inferencia: servidor del evento · cifras verificadas" };
+    if (d.advertencia) return { clase: "p7-badge-ambar", icono: "sync_problem", texto: "Plantilla de respaldo: QVAC no entregó una respuesta válida · cifras verificadas" };
+    return { clase: "p7-badge-gris", icono: "verified", texto: "Plantilla verificada (sin modelo, prevista para esta pregunta)" };
+  }
+
+  function renderSello(d, precalculada) {
+    const o = origenRespuesta(d, precalculada);
+    return `<div class="p7-badge ${o.clase}" data-origen-respuesta><span class="material-symbols-outlined" style="font-size:16px" aria-hidden="true">${o.icono}</span><span>${escapar(o.texto)}</span></div>`;
   }
 
   /* ---------- Banco de respuestas precalculadas (versión sin servidor / respaldo) ---------- */
@@ -499,9 +526,7 @@
     const cercana = op.preguntaCercana
       ? `<p class="p7-meta">Pregunta más cercana disponible: «${escapar(op.preguntaCercana)}»</p>`
       : "";
-    const sello = op.precalculada
-      ? `<div class="p7-badge p7-badge-gris"><span class="material-symbols-outlined" style="font-size:16px" aria-hidden="true">verified</span><span>Respuesta precalculada · cifras verificadas</span></div>`
-      : renderSello(d);
+    const sello = renderSello(d, Boolean(op.precalculada));
 
     filaIA.innerHTML = `
       ${advHTML}
@@ -526,7 +551,7 @@
     const resto = lista.filter((e) => !e.principal);
     const boton = (e) => `<button type="button" class="p7-chip" data-pregunta="${escapar(e.pregunta)}">${escapar(e.pregunta)}</button>`;
     const intro = lista.length
-      ? "En la versión de demostración sin servidor solo están disponibles estas preguntas:"
+      ? "En la versión publicada (sin servidor) solo están disponibles estas preguntas precalculadas. Las preguntas sobre un inmueble se responden en el equipo local:"
       : "No hay servidor de IA disponible en este momento y no hay respuestas precalculadas.";
     filaIA.innerHTML = `
       ${aviso ? `<div class="p7-adv">${escapar(aviso)}</div>` : ""}
@@ -620,7 +645,7 @@
         if (entrada) {
           pintarRespuesta(filaIA, entrada.respuesta, {
             precalculada: true,
-            aviso: motivo + " Se muestra la respuesta automática precalculada.",
+            aviso: estadoUI.sinServidor ? "" : motivo + " Se muestra la respuesta precalculada.",
             preguntaCercana: score < 0.95 ? entrada.pregunta : "",
           });
         } else {

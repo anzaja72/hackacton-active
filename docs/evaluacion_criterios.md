@@ -12,10 +12,12 @@
 
 | Reto | Nota estimada hoy | Nota posible con el plan | Lo que más pesa |
 |---|---|---|---|
-| Prevención del Riesgo (sobre 100 + 5 de bonus) | **≈ 84 + 4** | **≈ 95 + 5** | Cifras del pitch desactualizadas, datos de hogares expuestos en el sitio público, sin costeo del plan |
-| QVAC (sobre 100) | **≈ 82** | **≈ 92** | QVAC se usa solo en el asistente y en la limpieza; falta mostrar en vivo que corre local y sin red |
+| Prevención del Riesgo (sobre 100 + 5 de bonus) | **≈ 84 + 4** | **≈ 95 + 5** | Las notas de esta tabla no se recalcularon. Lo que sigue abierto: volver a publicar el paquete estático (el sitio en línea todavía sirve el anterior) |
+| QVAC (sobre 100) | **≈ 82** | **≈ 92** | Las notas no se recalcularon. El dictado y el indicador de «0 llamadas externas» ya están. Sigue abierto el ensayo en vivo sin red y los tokens por segundo |
 
-**Tres problemas que conviene resolver antes que cualquier mejora:**
+Los tres problemas de esta sección quedaron cerrados en el código el 9 de diciembre. Se dejan aquí como registro. El sitio publicado sigue con el paquete anterior hasta que se vuelva a publicar.
+
+**Tres problemas (cerrados en el código el 9 de diciembre):**
 
 1. **Las cifras del pitch y de la documentación ya no coinciden con la aplicación.** El factor de severidad de incendio cambió los resultados. `docs/pitch.md`, `docs/modelo.md`, `docs/plan.md` y `docs/entregables.md` siguen diciendo 153 críticos, 940 personas y una meta de 109–136. Las cifras actuales son:
 
@@ -48,12 +50,12 @@
 
 | Criterio (peso) | Nota hoy | Evidencia | Qué falta para 5 |
 |---|---|---|---|
-| **Impacto en la prevención y en poblaciones vulnerables (25 %)** | 4,5 | La priorización combina puntaje e impacto e incluye menores de 5, adultos mayores y personas con discapacidad. El tablero muestra los vulnerables en crítico, la meta se presenta en rango (completo y mitad) y la reubicación se cuenta aparte. | Mostrar con la misma fuerza **cuántos niños, adultos mayores y personas con discapacidad salen de riesgo crítico** con el plan; el criterio dice «efecto claro sobre la población más vulnerable». Ponerlo en el tablero, en el resumen y en el pitch. Actualizar las cifras. |
+| **Impacto en la prevención y en poblaciones vulnerables (25 %)** | 4,5 | La priorización combina puntaje e impacto e incluye menores de 5, adultos mayores y personas con discapacidad. El tablero, el plan y el resumen muestran cuántos de esos grupos salen de crítico (mitad y completo). El pitch lo dice en el cierre. | Hecho el 9 de diciembre. La nota de la fila no se recalculó. |
 | **Uso de datos y calidad técnica (25 %)** | 4,5 | 21 reglas de calidad y detección de todos los errores del sample. Cuarentena, bitácora y versiones. Modelo explicable con las 3 variables que más suben el puntaje. Validación honesta (AUC y Spearman por zona). 143 pruebas automáticas. | Documentar el factor de incendio en `docs/modelo.md` (de dónde sale, sensibilidad, efecto en el AUC). Agregar CI en GitHub para que las pruebas corran solas y se vea el sello. |
-| **Calidad del plan de prevención (15 %)** | 4 | Reglas R1–R5 escritas, 53 grupos, orden por impacto, regla y justificación por grupo, meta en rango y supuestos visibles. | **Costeo del plan y comparación mitigar vs. reubicar** con `data/raw/costos_referencia.csv`, que el sample trae y hoy no se usa (la regla R2b de DISENO lo prevé). Da puntos aquí y en el bonus. |
+| **Calidad del plan de prevención (15 %)** | 4 | Reglas R1–R5 escritas, 53 grupos, orden por impacto, regla y justificación por grupo, meta en rango y supuestos visibles. El simulador usa `data/raw/costos_referencia.csv`. | Hecho el 9 de diciembre (`web/simulador.html`). La nota de la fila no se recalculó. |
 | **Viabilidad para una entidad pública (15 %)** | 4 | Sin licencias ni nube. Corre en un portátil, funciona sin conexión, con acceso por usuario y clave, limpieza que no exige saber programar e interfaz por perfil. | Una tabla de **costo de operación** (equipo, horas de un técnico al mes, actualización de lotes) y una **guía de una página** para el funcionario. |
 | **Interoperabilidad y escalabilidad (10 %)** | 4 | GeoJSON, API REST con Swagger en `/docs`, contratos en `contracts/`, documento de integración (catastro, SISBÉN, POT, 123) y amenazas configurables en YAML. | Exportar `docs/openapi.json` al repositorio. Mostrar en el documento de integración un ejemplo real de carga (p. ej., capa de catastro en GeoJSON, estándar LADM-COL) y cómo se agrega una amenaza nueva sin código. |
-| **Privacidad y protección de datos (10 %)** | 3,5 | Dos roles, vista pública solo con agregados y «<5», teléfono enmascarado, notificaciones solo a hogares que aceptan e inicio de sesión real en local. | **Corregir la exposición del sitio estático** (problema 2). Con eso sube a 5. |
+| **Privacidad y protección de datos (10 %)** | 3,5 | Dos roles, vista pública solo con agregados y «menos de 5», teléfono enmascarado, notificaciones solo a hogares que aceptan e inicio de sesión real en local. El paquete `web/estatico/` ya no incluye fichas de hogar. | Volver a publicar ese paquete. El sitio en línea sigue sirviendo el anterior. La nota de la fila no se recalculó. |
 
 **Puntaje estimado:** (4,5·25 + 4,5·25 + 4·15 + 4·15 + 4·10 + 3,5·10) / 5 = **84**.
 
@@ -65,11 +67,11 @@
 | Ficha para la familia | ✔ (imprimible A4, sin datos personales) |
 | Alerta por lluvia | ✔ (umbral por zona; incendio por temporada seca) |
 | Detección de construcciones nuevas | ✔ (39 de 2026 sin visita vigente) |
-| Registro de visitas desde el celular | ◐ (marcar visitada; se guarda solo en el navegador) |
+| Registro de visitas desde el celular | ✔ (dictado QVAC + nota en el servidor; ensayo sin conexión) |
 | Interfaz estética y fácil | ✔ (perfiles, Laws of UX, 390 px, accesibilidad) |
-| Costeo del plan / mitigar vs. reubicar | ✘ |
+| Costeo del plan / mitigar vs. reubicar | ✔ (simulador de inversión por zona, costos de referencia) |
 
-Basta con un bonus funcionando en la demo. Con varios, el bonus de 5 es probable. El costeo es el único que falta.
+Basta con un bonus funcionando en la demo. Con varios, el bonus de 5 es probable.
 
 ### 2.3 Entregables
 
@@ -92,7 +94,7 @@ Basta con un bonus funcionando en la demo. Con varios, el bonus de 5 es probable
 | Criterio (peso) | Nota hoy | Evidencia | Qué falta para 5 |
 |---|---|---|---|
 | **Problema e impacto (25 %)** | 4,5 | Riesgo de inundación, deslizamiento e incendio en Barranquilla; herramienta que la Alcaldía podría adoptar; vista ciudadana. | Decir en el pitch cómo se integra con los **servicios digitales de la Alcaldía** (portal ciudadano, Línea 123, Oficina de Gestión del Riesgo), que es parte explícita de la misión. Uno de los premios lo elige la institución. |
-| **Implementación de QVAC (25 %)** | 3,5 | SDK 0.26 en el mismo proceso, Qwen3 4B redacta y EmbeddingGemma sugiere correcciones en la limpieza. Herramientas locales, verificador contra alucinaciones, modo sin red y «0 llamadas externas». | QVAC se usa en funciones laterales. Para subir:<br>(a) **dictado de notas de visita** en la agenda de campo con el addon de transcripción;<br>(b) **lectura de fichas de visita en papel** con el addon de OCR, que alimenta el lote de datos;<br>(c) **lectura en voz alta** de la alerta y de «qué hacer» en Mi barrio (TTS), por accesibilidad;<br>(d) mostrar en pantalla tokens por segundo, modelo, equipo y llamadas externas = 0. |
+| **Implementación de QVAC (25 %)** | 3,5 | SDK 0.26 en el mismo proceso, Qwen3 4B redacta y EmbeddingGemma sugiere correcciones en la limpieza. Herramientas locales, verificador contra alucinaciones, modo sin red y «0 llamadas externas». | El dictado de notas ya corre en el equipo (Whisper) y el indicador muestra modelo, equipo y «0 llamadas externas». Sigue abierto: tokens por segundo, OCR de fichas en papel y lectura en voz alta de la alerta. La nota de la fila no se recalculó. |
 | **Diseño y experiencia (15 %)** | 4,5 | Interfaz por perfil, móvil, accesibilidad y recorrido de demo. | Ajustes menores: «Preguntar» visible en la versión sin servidor, términos uniformes. |
 | **Creatividad y originalidad (15 %)** | 4 | Verificador que descarta cifras inventadas, la IA nunca calcula, campo sin conexión y túnel P2P documentado. | Demostrar **Holesail en vivo**: un celular de campo entra al equipo de la oficina por el túnel P2P y usa la IA del portátil (inferencia delegada en hardware propio). Es el ejemplo que el propio reto menciona. |
 | **Presentación (15 %)** | 3,5 | Guion en `docs/pitch.md` y recorrido `?demo=1`. | Cifras al día, **demo con el wifi apagado** (prueba de ejecución local), monitor de actividad o de red visible durante la respuesta y un video de respaldo. |
@@ -119,10 +121,10 @@ Basta con un bonus funcionando en la demo. Con varios, el bonus de 5 es probable
 
 | # | Acción | Sube |
 |---|---|---|
-| 5 | **Costeo del plan y mitigar vs. reubicar** con `costos_referencia.csv`: costo por grupo y total, costo por persona que sale de crítico, regla R2b (si mitigar cuesta más que reubicar) y columna en Plan y Resumen | Plan 15 %, Bonus, Viabilidad |
-| 6 | **Efecto del plan sobre los vulnerables**: «salen de riesgo crítico N niños, N adultos mayores y N personas con discapacidad» (rango) en el tablero, el resumen y el pitch | Impacto 25 % (y desempate) |
-| 7 | **QVAC en campo**: dictado de notas de visita (transcripción) guardado con la visita, y la visita registrada en el servidor (no solo en el navegador) | QVAC 25 %, Bonus «registro de visitas» |
-| 8 | Indicador de ejecución local en «Preguntar»: modelo, equipo, tokens/s y llamadas externas = 0 | QVAC 25 %, Presentación |
+| 5 | ✔ Hecho. **Simulador de inversión** con `costos_referencia.csv`: qué grupos caben, costo por persona que sale de critico, pendientes de levantamiento y ficha imprimible (`web/simulador.html`) | Plan 15 %, Bonus, Viabilidad |
+| 6 | ✔ Hecho. **Efecto del plan sobre los vulnerables** (rango mitad–completo) en el tablero, el plan, el resumen y el cierre del pitch | Impacto 25 % (y desempate) |
+| 7 | ✔ Hecho. **Dictado de notas** con Whisper local, nota en el servidor y `make ensayo-sin-conexion` | QVAC 25 %, Bonus «registro de visitas» |
+| 8 | A medias. El indicador ya dice modelo, equipo y «0 llamadas externas». Falta tokens por segundo | QVAC 25 %, Presentación |
 | 9 | `docs/openapi.json` y un ejemplo de integración con catastro en el documento de integración | Interoperabilidad 10 % |
 | 10 | CI en GitHub Actions con `pytest` | Calidad técnica, Arquitectura |
 

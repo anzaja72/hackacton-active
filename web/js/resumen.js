@@ -33,7 +33,7 @@
   const pct = (parte, todo) => (todo > 0 ? Math.max(0, Math.min(100, (Number(parte) / Number(todo)) * 100)) : 0);
 
   // Misma lógica del titular del tablero, pero con los críticos por grupo del plan (sin listar inmuebles)
-  function htmlPrioridad(plan, crit) {
+  function htmlPrioridad(plan, crit, criticosPorZona) {
     const ids = [];
     const tipos = [];
     plan.forEach((g) => {
@@ -43,10 +43,13 @@
       }
     });
     if (!ids.length) return `<p class="tarjeta res-prioridad">Aún no hay grupos en el plan.</p>`;
-    const enZonas = plan.filter((g) => ids.includes(g.id_zona)).reduce((a, g) => a + (g.criticos || 0), 0);
+    // Con el plan publicado (conteos suprimidos por grupo) se usan los críticos por zona del resumen público
+    const enZonas = criticosPorZona
+      ? TP.sumaConteos(ids.map((z) => criticosPorZona[z] || 0)).texto
+      : TP.sumaConteos(plan.filter((g) => ids.includes(g.id_zona)).map((g) => g.criticos)).texto;
     const tiposHtml = unir(tipos.map((t) => TP.iconoAmenaza(t, "", { texto: true })));
     const zonasHtml = unir(ids.map((z) => `<span class="z">${E(z)}</span>`));
-    return `<p class="tarjeta res-prioridad">Zonas prioritarias ${zonasHtml} (${tiposHtml}): concentran <b>${TP.numEntero(enZonas)}</b> de los <b>${TP.numEntero(crit.inmuebles)}</b> inmuebles críticos.</p>`;
+    return `<p class="tarjeta res-prioridad">Zonas prioritarias ${zonasHtml} (${tiposHtml}): concentran <b>${enZonas}</b> de los <b>${TP.numEntero(crit.inmuebles)}</b> inmuebles críticos.</p>`;
   }
 
   function bloquePersonas(crit, vul) {
@@ -87,15 +90,12 @@
     </section>`;
   }
 
-  function htmlMedidas(plan, meta) {
+  function htmlMedidas(totales, meta) {
     const orden = ["mitigar", "reubicar", "vigilar", "comunicar"];
     const acum = {};
-    orden.forEach((m) => (acum[m] = { inmuebles: 0, personas: 0 }));
-    plan.forEach((g) => {
-      const k = g.medida === "vigilar_controlar_ocupacion" ? "vigilar" : g.medida;
-      if (!acum[k]) return;
-      acum[k].inmuebles += g.inmuebles || 0;
-      acum[k].personas += g.personas || 0;
+    orden.forEach((m) => {
+      const t = totales[m === "vigilar" ? "vigilar_controlar_ocupacion" : m] || {};
+      acum[m] = { inmuebles: Number(t.inmuebles) || 0, texto: TP.numEntero(t.inmuebles == null ? 0 : t.inmuebles) };
     });
     const max = Math.max(1, ...orden.map((m) => acum[m].inmuebles));
     const filas = orden
@@ -103,8 +103,8 @@
         const info = TP.INFO_MEDIDA[m];
         return `<div class="res-med-fila">
           <div>${TP.chipMedida(m)}</div>
-          <div class="num">${TP.numEntero(acum[m].inmuebles)}</div>
-          <div class="res-barra" role="img" aria-label="${E(info.etiqueta)}: ${TP.numEntero(acum[m].inmuebles)} inmuebles"><span style="width:${pct(acum[m].inmuebles, max).toFixed(1)}%;background:${info.color}"></span></div>
+          <div class="num">${acum[m].texto}</div>
+          <div class="res-barra" role="img" aria-label="${E(info.etiqueta)}: ${acum[m].texto} inmuebles"><span style="width:${pct(acum[m].inmuebles, max).toFixed(1)}%;background:${info.color}"></span></div>
         </div>`;
       })
       .join("");
@@ -134,6 +134,16 @@
     const vul = ind.vulnerables_en_critico || {};
     const meta = ind.meta || {};
 
+    const totalesMedida = await TP.totalesPorMedida(plan).catch(() => ({}));
+    let criticosPorZona = null;
+    if (!TP.sumaConteos(plan.map((g) => g.criticos)).exacto) {
+      const pub = await TP.apiFetch("/api/publico/resumen").catch(() => null);
+      if (pub && pub.por_zona) {
+        criticosPorZona = {};
+        pub.por_zona.forEach((z) => { criticosPorZona[z.id_zona] = (z.por_nivel || {}).critico; });
+      }
+    }
+
     // Lote: etiqueta corta junto al título
     let lote = "";
     try {
@@ -151,9 +161,9 @@
           <button type="button" class="tp-btn-secundario" id="res-imprimir"><span class="material-symbols-outlined" aria-hidden="true">print</span> Imprimir</button>
         </div>
       </div>
-      ${htmlPrioridad(plan, crit)}
+      ${htmlPrioridad(plan, crit, criticosPorZona)}
       <div class="res-bloques">${bloquePersonas(crit, vul)}${bloquePlan(meta, crit)}</div>
-      ${htmlMedidas(plan, meta)}`;
+      ${htmlMedidas(totalesMedida, meta)}`;
 
     const bP = document.getElementById("res-proyectar");
     const alternar = (forzar) => {

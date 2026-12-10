@@ -49,11 +49,11 @@ El enunciado da hasta 5 puntos si al menos uno se ve en la demo.
 | Aviso cuando la lluvia supera el umbral de la zona | `web/alertas.html`. El aviso va arriba. Se puede simular. Las zonas de incendio no tienen umbral de lluvia: el texto dice que se llame al 119 o al 123 si hay humo o llamas. |
 | Ficha para la familia, imprimible, con el nivel y qué hacer | `GET /api/ficha/{id}`, desde la agenda. Hoja A4. Sin SISBÉN, tenencia ni teléfono del hogar. Incluye las líneas públicas de Barranquilla según la amenaza. |
 | Notificación solo a quien acepta avisos | Los mensajes a un hogar usan `acepta_notificaciones`. Una alerta general por zona no tiene esa restricción, como pide el enunciado. |
-| Registro de visitas desde el celular | `web/campo.html`. Orden del plan, filtro de construcciones 2026 sin visita (39 en el informe de calidad) y copia local si no hay red. |
-| Costeo y comparación mitigar frente a reubicar | El sample trae 8 costos de referencia. El plan no inventa precios: usa ese archivo. |
+| Registro de visitas desde el celular | `web/campo.html`. Orden del plan, filtro de construcciones 2026 sin visita (39 en el informe de calidad), dictado con Whisper en el equipo y nota guardada en el servidor. El audio no se guarda. |
+| Costeo y comparación mitigar frente a reubicar | `web/simulador.html`. Usa los costos de referencia del sample. Un grupo entra completo o no entra; si falta la cantidad, queda «pendiente de levantamiento». |
 | Interfaz clara para funcionario y ciudadanía | Rediseño con el logo y el cobalto de la Alcaldía de Barranquilla. Inicio con cuatro tareas. |
 
-Queda fuera, y no se construyó: imágenes de satélite o dron, e integración real con sistemas institucionales. El enunciado permite mencionarlo; está en `docs/integracion.md`.
+Queda fuera, y no se construyó: integración real con sistemas institucionales. El enunciado permite mencionarlo; está en `docs/integracion.md`. La vista 3D muestra relieve Copernicus e imagen Sentinel-2 como contexto y no recalcula el riesgo.
 
 ## Criterios del jurado
 
@@ -77,7 +77,8 @@ Queda fuera, y no se construyó: imágenes de satélite o dron, e integración r
 | Plan | Tabla por grupo, supuesto de efecto y meta. | Entregable del plan. |
 | Alertas | Zonas sobre el umbral de lluvia y simulación. | Bonus de alerta temprana. |
 | Calidad de datos | Carga, revisión, aprobación, versiones del lote. | Limpieza obligatoria. |
-| Agenda de campo | Visitas de hoy, ficha y marca de visita. | Bonus de campo y construcciones nuevas. |
+| Agenda de campo | Visitas de hoy, ficha, dictado de la nota y marca de visita. | Bonus de campo, QVAC y construcciones nuevas. |
+| Simulador | Presupuesto, grupos que entran y personas que saldrían de crítico. | Bonus de costeo y calidad del plan. |
 | Resumen para decidir | Personas en riesgo y efecto del plan en una sola lectura. | Apoyo a quien decide. |
 | Mi barrio | Totales por zona y líneas 123, 119 y 195 según la amenaza. | Consulta pública y Ley 1581. |
 | Ficha familiar | Nivel, qué hacer y a quién llamar. Imprimible. | Bonus de ficha. |

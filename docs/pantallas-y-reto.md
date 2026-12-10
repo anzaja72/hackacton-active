@@ -45,7 +45,7 @@ Cubre el requisito de dos roles (funcionario y consulta pública) y de una inter
 
 Archivo: `web/index.html`.
 
-Primera pantalla de quien planea. Abre con la frase de decisión: qué zonas atender primero y cuántos de los inmuebles críticos concentran. Debajo están las personas en riesgo crítico, con menores de 5 años, adultos mayores y personas con discapacidad, y el acceso al plan por zona.
+Primera pantalla de quien planea. Abre con la frase de decisión: qué zonas atender primero y cuántos de los inmuebles críticos concentran. Debajo están las personas en riesgo crítico, con menores de 5 años, adultos mayores y personas con discapacidad. La meta es el rango 122–160 inmuebles y 735–1.003 personas, y parte ese efecto entre los tres grupos vulnerables (de la mitad al completo). Los subgrupos pueden solaparse.
 
 Cubre indicadores y metas, y el criterio de impacto en poblaciones vulnerables (25 %).
 
@@ -63,9 +63,15 @@ Cubre el mapa interactivo, la lista priorizada con filtros y la explicación por
 
 Archivo: `web/plan.html`.
 
-Tabla del plan: orden, zona y amenaza, medida (mitigar, reubicar, vigilar y controlar la ocupación, o comunicar), inmuebles y personas. La meta de reducción se recalcula con el supuesto de efecto (mitad o completo): un mejoramiento baja la vulnerabilidad física, una obra baja la amenaza y la reubicación lleva la exposición a cero. Esos supuestos están declarados; no son una caja negra. Se puede exportar CSV e imprimir.
+Tabla del plan: orden, zona y amenaza, medida (mitigar, reubicar, vigilar y controlar la ocupación, o comunicar), inmuebles y personas. La meta se cambia entre efecto completo y mitad, con barras antes y después, la frase de cuántos son reubicación y el desglose de menores, adultos mayores y personas con discapacidad. Esos supuestos están declarados; no son una caja negra. Se puede exportar CSV e imprimir.
 
 Cubre el entregable 3 y el criterio de calidad del plan (15 %).
+
+### 4.1 Simulador de inversión
+
+Archivo: `web/simulador.html`. Solo funcionario.
+
+Con un presupuesto recorre el orden del plan y dice qué grupos entran, cuáles no caben y cuáles siguen pendientes de levantamiento. El precio unitario sale de `data/raw/costos_referencia.csv`. El efecto lo calcula el mismo motor del plan. No cambia el factor de incendio. La ficha del escenario se imprime.
 
 ### 5. Alertas de lluvia
 
@@ -87,7 +93,7 @@ Cubre el criterio de uso de datos y calidad técnica (25 %).
 
 Archivo: `web/campo.html`.
 
-Pensada para el celular. Las visitas salen en el orden del plan. Hay filtros «Todas» y «Construcciones 2026 sin visita». Cada tarjeta dice el nivel, qué decir a la familia, abre la ficha y permite marcar la visita. La agenda se guarda en el equipo: sin conexión se sigue viendo. La barra inferior tiene Visitas, Mapa, Alertas y Tarea.
+Pensada para el celular. Las visitas salen en el orden del plan. Hay filtros «Todas» y «Construcciones 2026 sin visita». Cada tarjeta dice el nivel, qué decir a la familia, abre la ficha, permite dictar la nota y marcar la visita. El dictado se transcribe en el equipo (Whisper); el audio no se guarda. La nota confirmada queda en el servidor y no cambia el puntaje. Si no hay micrófono, la nota se escribe a mano. La barra inferior tiene Visitas, Mapa, Alertas y Tarea.
 
 Cubre el bonus de registro de visitas y la detección de construcciones nuevas del sample (el enunciado señala 41 construcciones de 2026 en zona de amenaza; el informe de calidad marca 39 sin visita vigente).
 
@@ -95,7 +101,7 @@ Cubre el bonus de registro de visitas y la detección de construcciones nuevas d
 
 Archivo: `web/resumen.html`.
 
-Una sola lectura para quien va a decidir: personas en riesgo, efecto del plan y los supuestos de la meta. No sustituye al plan; lo resume.
+Una sola lectura para quien va a decidir: personas en riesgo, efecto del plan (mitad y completo) con el desglose de población vulnerable, y los supuestos de la meta. No sustituye al plan; lo resume.
 
 ### 9. Mi barrio (consulta pública)
 
@@ -133,12 +139,12 @@ El enunciado da hasta 5 puntos si al menos un bonus se ve en la demo. En el prot
 
 - Alertas por lluvia sobre el umbral y simulación de aviso.
 - Ficha imprimible para la familia.
-- Agenda de visitas en el celular, con copia local por si no hay red.
+- Agenda de visitas en el celular. La nota se dicta, Whisper la transcribe en el equipo y queda en el servidor (`data/visitas/`), sin guardar el audio y sin cambiar el puntaje. Si no hay micrófono, se escribe a mano.
 - Marca de construcciones de 2026 sin visita.
-- Costos de referencia del sample para comparar medidas (archivo de costos del enunciado; el plan no inventa precios).
+- Simulador de inversión (`/simulador.html`): con un presupuesto dice qué grupos entran. El precio sale de `data/raw/costos_referencia.csv`. Lo que no está medido queda «pendiente de levantamiento».
 - Interfaz con el rediseño de la Alcaldía.
 
-Queda fuera de alcance, y no se construyó: imágenes de satélite o dron, e integración real con catastro, SISBÉN o sistemas de emergencias. Cómo se conectaría está en `docs/integracion.md` (entregable de máximo 3 páginas). El modelo y el plan detallados están en `docs/modelo.md` y `docs/plan.md`.
+Queda fuera de alcance, y no se construyó: integración real con catastro, SISBÉN o sistemas de emergencias. La vista 3D usa el Copernicus DEM y una imagen Sentinel-2 solo como contexto; no alimenta el modelo de riesgo. Cómo se conectaría está en `docs/integracion.md` (entregable de máximo 3 páginas). El modelo y el plan detallados están en `docs/modelo.md` y `docs/plan.md`.
 
 ## Criterios del jurado
 

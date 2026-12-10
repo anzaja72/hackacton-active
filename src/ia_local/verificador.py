@@ -188,11 +188,28 @@ def completa(respuesta: str, obligatorios: list[str] | None) -> bool:
                 return False
             continue
         esperados = numeros(item)
-        if esperados and not esperados <= nums:
-            return False
-        if not esperados and item.casefold() not in respuesta.casefold():
+        if esperados and not _RE_LETRAS.search(item):
+            # Solo una cifra: basta con que aparezca
+            if not esperados <= nums:
+                return False
+        elif _aplanar(item) not in _aplanar(respuesta):
+            # Frase («38 menores de 5 años», «Prioridad 1: ZI-01»): debe aparecer tal cual
             return False
     return True
+
+
+_RE_LETRAS = re.compile(r"[A-Za-zÁÉÍÓÚÜÑáéíóúüñ]")
+_RE_PALABRA = re.compile(r"[A-Za-zÁÉÍÓÚÜÑáéíóúüñ]{2,}")
+
+
+def _aplanar(texto: str) -> str:
+    return re.sub(r"\s+", " ", texto or "").casefold()
+
+
+def frase_completa(respuesta: str) -> bool:
+    """La redacción es una frase (no una cifra suelta) y no repite la pregunta."""
+    limpio = (respuesta or "").strip()
+    return not limpio.startswith("¿") and len(_RE_PALABRA.findall(limpio)) >= 5
 
 
 def verificar(
@@ -232,7 +249,7 @@ def verificar(
 
     alc = alcance_ok(respuesta, hechos)
     comp = completa(respuesta, obligatorios)
-    estilo = not _PRIMERA_PERSONA.search(respuesta)
+    estilo = not _PRIMERA_PERSONA.search(respuesta) and frase_completa(respuesta)
 
     verificada = (not sobrantes) and (not codigos_fuera) and orden_ok and alc and comp and estilo
     return {
@@ -246,7 +263,33 @@ def verificar(
     }
 
 
-def _registrar_evento(intencion: str, modo: str, verificada: bool, tiempo_s: float) -> None:
+# Origen de cada respuesta (se registra y lo usa la evaluación; no forma parte del contrato de la API).
+ORIGEN_QVAC = "qvac"
+ORIGEN_DELEGADO = "servidor_delegado"
+ORIGEN_PLANTILLA_PREVISTA = "plantilla_prevista"
+ORIGEN_PLANTILLA_RESPALDO = "plantilla_respaldo"
+
+# Motivos por los que se usa la plantilla como respaldo y lo que se le dice a la persona.
+MOTIVOS_RESPALDO = {
+    "verificacion": (
+        "Se muestra respuesta automática porque la redacción de IA no superó la verificación "
+        "(cifras, orden, alcance o datos completos)."
+    ),
+    "tiempo": "Se muestra respuesta automática porque la IA local no respondió dentro del tiempo límite.",
+    "motor_no_disponible": "La IA local no está disponible: se muestra respuesta automática.",
+    "ia_desactivada": "La IA local está desactivada: se muestra respuesta automática.",
+    "error_motor": "Fallo en la IA local: se muestra respuesta automática.",
+}
+
+
+def _registrar_evento(
+    intencion: str,
+    modo: str,
+    verificada: bool,
+    tiempo_s: float,
+    origen: str = ORIGEN_PLANTILLA_PREVISTA,
+    motivo_respaldo: str | None = None,
+) -> None:
     """Registra solo metadatos operativos; NUNCA recibe ni guarda el texto de la pregunta."""
     try:
         RUTA_LOG.parent.mkdir(parents=True, exist_ok=True)
@@ -254,6 +297,8 @@ def _registrar_evento(intencion: str, modo: str, verificada: bool, tiempo_s: flo
             "fecha_hora": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
             "intencion": intencion,
             "modo": modo,
+            "origen": origen,
+            "motivo_respaldo": motivo_respaldo,
             "verificada": verificada,
             "tiempo_s": round(tiempo_s, 3),
         }
@@ -364,11 +409,70 @@ def _construir_herramientas(captura: dict[str, Any]) -> list[dict[str, Any]]:
     ]
 
 
+def _indicacion(
+    obligatorios: list[str], primera: str | None, reintento: bool, propia: str | None = None
+) -> str:
+    """Instrucción corta que acompaña la pregunta: qué debe traer la redacción."""
+    if propia:
+        partes = [propia]
+    elif obligatorios:
+        partes = ["Responda con una frase completa que incluya: " + ", ".join(f"«{o}»" for o in obligatorios) + "."]
+    else:
+        partes = ["Responda con una frase completa."]
+    if reintento:
+        partes.append(
+            "Recordatorio estricto: no repita la pregunta, no omita ningún dato pedido y use SOLO cifras "
+            "presentes en los datos" + (f"; mencione primero {primera}." if primera else ".")
+        )
+    return "\n" + " ".join(partes)
+
+
 def responder_pregunta(pregunta: str) -> dict[str, Any]:
     """Ejecuta el flujo de 4 pasos (enrutar -> hechos -> redactar -> verificar) y cumple respuesta_ia.schema.json."""
+    return responder_con_origen(pregunta)[0]
+
+
+def responder_con_origen(pregunta: str) -> tuple[dict[str, Any], dict[str, Any]]:
+    """Igual que `responder_pregunta`, más el origen de la respuesta.
+
+    Devuelve `(respuesta, origen)`. `origen` trae `origen` (qvac, servidor_delegado, plantilla_prevista o
+    plantilla_respaldo), `motivo_respaldo` (None si no hubo respaldo) e `intentos` de redacción.
+    El límite `tiempo_maximo_s` cubre la solicitud completa: orquestación, redacción y reintento.
+    """
     t0 = time.perf_counter()
     cfg = cargar_config()
     ia_activa = bool(cfg.get("activo", True))
+    limite = float(cfg.get("tiempo_maximo_s", 20))
+
+    def restante() -> float:
+        return limite - (time.perf_counter() - t0)
+
+    def cerrar(
+        texto: str,
+        modo: str,
+        intencion_: str,
+        hechos_: list[dict[str, Any]],
+        fuentes: list[str],
+        enlaces: list[dict[str, str]],
+        advertencia: str | None,
+        origen: str,
+        motivo: str | None = None,
+        intentos: int = 0,
+    ) -> tuple[dict[str, Any], dict[str, Any]]:
+        tiempo_s = round(max(0.0, time.perf_counter() - t0), 3)
+        _registrar_evento(intencion_, modo, True, tiempo_s, origen, motivo)
+        respuesta = {
+            "respuesta": texto,
+            "modo": modo,
+            "intencion": intencion_,
+            "verificada": True,
+            "hechos": hechos_,
+            "fuentes": fuentes,
+            "enlaces": enlaces,
+            "tiempo_s": tiempo_s,
+            "advertencia": advertencia,
+        }
+        return respuesta, {"origen": origen, "motivo_respaldo": motivo, "intentos": intentos}
 
     intencion, params = enrutar(pregunta)
     texto_pregenerado: str | None = None
@@ -378,7 +482,7 @@ def responder_pregunta(pregunta: str) -> dict[str, Any]:
     if intencion is None and ia_activa:
         captura: dict[str, Any] = {}
         try:
-            bruto_orq = orquestar(pregunta, _construir_herramientas(captura))
+            bruto_orq = orquestar(pregunta, _construir_herramientas(captura), limite_s=restante())
             if "datos" in captura and "intencion" in captura:
                 intencion = captura["intencion"]
                 datos = captura["datos"]
@@ -388,27 +492,26 @@ def responder_pregunta(pregunta: str) -> dict[str, Any]:
             pass
 
     if intencion is None:
-        tiempo_s = round(max(0.0, time.perf_counter() - t0), 3)
-        _registrar_evento("fuera_de_alcance", "plantilla", True, tiempo_s)
-        return {
-            "respuesta": MENSAJE_GUIA,
-            "modo": "plantilla",
-            "intencion": "fuera_de_alcance",
-            "verificada": True,
-            "hechos": [],
-            "fuentes": [],
-            "enlaces": [
+        return cerrar(
+            MENSAJE_GUIA,
+            "plantilla",
+            "fuera_de_alcance",
+            [],
+            [],
+            [
                 {"texto": "Ver en el plan →", "ruta": "/plan.html"},
                 {"texto": "Ver en el mapa →", "ruta": "/mapa.html"},
             ],
-            "tiempo_s": tiempo_s,
-            "advertencia": None,
-        }
+            None,
+            ORIGEN_PLANTILLA_PREVISTA,
+        )
 
     if datos is None:
         datos = obtener_hechos(intencion, params)
 
     hechos = list(datos["hechos"])
+    # Al modelo se le pasan solo los hechos de lo que se preguntó; la verificación usa todos.
+    hechos_modelo = list(datos.get("hechos_modelo") or hechos)
     primera = datos["primera_prioridad"]
     plantilla = formatear_es_co(datos["plantilla"])
     obligatorios = datos.get("obligatorios") or []
@@ -429,94 +532,72 @@ def responder_pregunta(pregunta: str) -> dict[str, Any]:
             plantilla = formatear_es_co(f"No tengo ese dato separado por {desc}. En total: {plantilla}")
             datos = {**datos, "forzar_plantilla": True}
 
-    # Regla dura: meta_plan siempre usa plantilla; activo:false también usa plantilla
-    if datos.get("forzar_plantilla") or not ia_activa:
-        adv = None if ia_activa or datos.get("forzar_plantilla") else "La IA local está desactivada: se muestra respuesta automática."
-        tiempo_s = round(max(0.0, time.perf_counter() - t0), 3)
-        _registrar_evento(intencion, "plantilla", True, tiempo_s)
-        return {
-            "respuesta": plantilla,
-            "modo": "plantilla",
-            "intencion": intencion,
-            "verificada": True,
-            "hechos": hechos,
-            "fuentes": datos["fuentes"],
-            "enlaces": datos["enlaces"],
-            "tiempo_s": tiempo_s,
-            "advertencia": adv,
-        }
+    def con_plantilla(origen: str, motivo: str | None = None, intentos: int = 0) -> tuple[dict[str, Any], dict[str, Any]]:
+        return cerrar(
+            plantilla,
+            "plantilla",
+            intencion,
+            hechos,
+            datos["fuentes"],
+            datos["enlaces"],
+            MOTIVOS_RESPALDO.get(motivo) if motivo else None,
+            origen,
+            motivo,
+            intentos,
+        )
+
+    # Regla dura: meta_plan y los casos sin dato siempre usan plantilla (prevista, no es un fallo)
+    if datos.get("forzar_plantilla"):
+        return con_plantilla(ORIGEN_PLANTILLA_PREVISTA)
+    if not ia_activa:
+        return con_plantilla(ORIGEN_PLANTILLA_RESPALDO, "ia_desactivada")
 
     modo_motor = modo_redaccion_actual()
     if modo_motor not in ("ia_local", "servidor_delegado"):
-        tiempo_s = round(max(0.0, time.perf_counter() - t0), 3)
-        _registrar_evento(intencion, "plantilla", True, tiempo_s)
-        return {
-            "respuesta": plantilla,
-            "modo": "plantilla",
-            "intencion": intencion,
-            "verificada": True,
-            "hechos": hechos,
-            "fuentes": datos["fuentes"],
-            "enlaces": datos["enlaces"],
-            "tiempo_s": tiempo_s,
-            "advertencia": "La IA local no está disponible: se muestra respuesta automática.",
-        }
+        return con_plantilla(ORIGEN_PLANTILLA_RESPALDO, "motor_no_disponible")
 
-    # Intento 1 + 1 reintento si falla el verificador
-    advertencia_fallo: str | None = None
+    # Intento 1 + 1 reintento si falla el verificador, todo dentro del límite de la solicitud
+    motivo = "verificacion"
+    intentos = 0
     for intento in range(2):
+        if restante() < 1.0:
+            motivo = "tiempo"
+            break
         try:
             if intento == 0 and texto_pregenerado is not None:
                 candidato = texto_pregenerado
             else:
-                pregunta_intento = pregunta
-                if intento == 1:
-                    recordatorio = (
-                        f" Use SOLO cifras presentes en los datos"
-                        + (f" y mencione primero {primera}." if primera else ".")
-                    )
-                    pregunta_intento = f"{pregunta}\nRecordatorio estricto:{recordatorio}"
-                candidato = redactar(hechos, pregunta_intento)
-
+                intentos += 1
+                candidato = redactar(
+                    hechos_modelo,
+                    pregunta + _indicacion(obligatorios, primera, intento == 1, datos.get("indicacion")),
+                    limite_s=restante(),
+                )
             candidato_fmt = formatear_es_co(candidato)
             ver = verificar(candidato_fmt, hechos, primera, obligatorios)
             if ver["verificada"]:
-                tiempo_s = round(max(0.0, time.perf_counter() - t0), 3)
-                adv_delegado = (
-                    "Inferencia ejecutada en el servidor delegado del evento."
-                    if modo_motor == "servidor_delegado"
-                    else None
+                delegado = modo_motor == "servidor_delegado"
+                return cerrar(
+                    candidato_fmt,
+                    modo_motor,
+                    intencion,
+                    hechos,
+                    datos["fuentes"],
+                    datos["enlaces"],
+                    "Inferencia ejecutada en el servidor delegado del evento." if delegado else None,
+                    ORIGEN_DELEGADO if delegado else ORIGEN_QVAC,
+                    None,
+                    intentos,
                 )
-                _registrar_evento(intencion, modo_motor, True, tiempo_s)
-                return {
-                    "respuesta": candidato_fmt,
-                    "modo": modo_motor,
-                    "intencion": intencion,
-                    "verificada": True,
-                    "hechos": hechos,
-                    "fuentes": datos["fuentes"],
-                    "enlaces": datos["enlaces"],
-                    "tiempo_s": tiempo_s,
-                    "advertencia": adv_delegado,
-                }
-            advertencia_fallo = "Se muestra respuesta automática porque la redacción de IA no superó la verificación (cifras, orden, alcance o datos completos)."
+            motivo = "verificacion"
         except ErrorMotorIA:
-            advertencia_fallo = "La IA local no está disponible: se muestra respuesta automática."
+            motivo = "motor_no_disponible"
+            break
+        except TimeoutError:
+            motivo = "tiempo"
             break
         except Exception:
-            advertencia_fallo = "Tiempo agotado o fallo en IA local: se muestra respuesta automática."
+            motivo = "error_motor"
             break
 
-    tiempo_s = round(max(0.0, time.perf_counter() - t0), 3)
-    _registrar_evento(intencion, "plantilla", True, tiempo_s)
-    return {
-        "respuesta": plantilla,
-        "modo": "plantilla",
-        "intencion": intencion,
-        "verificada": True,
-        "hechos": hechos,
-        "fuentes": datos["fuentes"],
-        "enlaces": datos["enlaces"],
-        "tiempo_s": tiempo_s,
-        "advertencia": advertencia_fallo,
-    }
+    return con_plantilla(ORIGEN_PLANTILLA_RESPALDO, motivo, intentos)

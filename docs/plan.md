@@ -88,3 +88,15 @@ Desglose por subgrupo de los registros vulnerables que dejan de estar en crític
 | 10 | **ZI-03** | Inundación | `mitigar` | 24 | 151 | 6 | 66,7 | 130,6 | 8 | 25 |
 
 **Grupos con reubicación (`R2`, 36 inmuebles / 219 personas):** orden **14** `ZI-01` (7 inm., 51 pers.), **16** `ZI-07` (7 inm., 31 pers.), **19** `ZI-04` (3 inm., 24 pers.), **20** `ZD-01` (3 inm., 24 pers.), **23** `ZI-05` (3 inm., 19 pers.), **24** `ZI-03` (4 inm., 18 pers.), **26** `ZI-06` (2 inm., 19 pers.), **29** `ZD-04` (3 inm., 12 pers.), **32** `ZD-05` (1 inm., 10 pers.), **33** `ZI-02` (2 inm., 8 pers.) y **37** `ZD-03` (1 inm., 3 pers.).
+
+---
+
+## 5. Simulador de inversión por zona
+
+Pantalla `web/simulador.html` (funcionario) y `POST /api/plan/simular`. Con un presupuesto pregunta qué grupos del plan caben y cuántas personas saldrían de riesgo crítico.
+
+- El costo unitario sale de `data/raw/costos_referencia.csv`; la cantidad, de los datos del lote o de lo que se mide en terreno. Si falta, el costo queda «pendiente de levantamiento» y el grupo no entra.
+- Se recorre el **orden técnico del plan**; un grupo entra completo o no entra.
+- El efecto (críticos que bajan, personas y población vulnerable) lo calcula el mismo motor del plan (`detalle_escenario`); cada inmueble cuenta una sola vez.
+- **No toca** pesos, umbrales ni el factor de severidad de incendio (valor 1,0 en `config/pesos.yaml`, decisión documentada del 9 dic 2026). La ficha lo presenta como decisión del modelo.
+- Ejemplo con presupuesto de `$ 2.000.000.000`: entran 16 grupos (`$ 1.908.900.000`), 9 no caben, 14 quedan pendientes de levantamiento y 14 no tienen costo de referencia (comunicación). Cobertura: 68 inmuebles / 331 personas; con efecto completo salen 14 críticos y 82 personas de riesgo crítico.

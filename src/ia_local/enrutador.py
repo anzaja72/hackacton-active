@@ -97,17 +97,37 @@ def _detectar_barrio(t: str) -> tuple[str | None, str]:
     return mejor, re.sub(rf"\b{re.escape(normalizar_texto(mejor))}\b", " ", t)
 
 
-def _detectar_grupo(t: str) -> str | None:
-    """Grupo poblacional por el que se pregunta (None si pide todos)."""
+def _detectar_grupos(t: str) -> list[str]:
+    """Grupos vulnerables que nombra la pregunta, en orden fijo (puede ser más de uno)."""
+    grupos: list[str] = []
     if _tiene_alguno(t, ("nino", "nina", "ninez", "menores", "infante", "bebe", "primera infancia")):
-        return "menores_5"
+        grupos.append("menores_5")
     if _tiene_alguno(t, ("adultos mayores", "adulto mayor", "tercera edad", "abuelo", "ancian")):
-        return "adultos_mayores"
+        grupos.append("adultos_mayores")
     if _tiene_alguno(t, ("discapacidad", "discapacitad")):
-        return "discapacidad"
+        grupos.append("discapacidad")
+    return grupos
+
+
+def _detectar_grupo(t: str) -> str | None:
+    """Grupo poblacional único por el que se pregunta (None si pide todos o nombra varios)."""
+    grupos = _detectar_grupos(t)
+    if len(grupos) == 1:
+        return grupos[0]
+    if grupos:
+        return None
     if re.search(r"\bpersonas\b|\bhabitantes\b|\bgente\b|\bfamilias\b", t):
         return "personas"
     return None
+
+
+def _parametros_vulnerables(pregunta: str, t: str) -> dict[str, Any]:
+    """Alcance y grupo(s) de una pregunta sobre población vulnerable."""
+    params: dict[str, Any] = {**detectar_alcance(pregunta), "grupo": _detectar_grupo(t)}
+    grupos = _detectar_grupos(t)
+    if len(grupos) > 1:
+        params["grupos"] = grupos
+    return params
 
 
 def detectar_alcance(pregunta: str) -> dict[str, Any]:
@@ -210,7 +230,7 @@ def enrutar(pregunta: str) -> tuple[str | None, dict[str, Any]]:
 
     # 2b. Población vulnerable de una zona específica (antes que el resumen general de zona)
     if id_zona and _tiene_alguno(t, CLAVES_VULNERABLES):
-        return "vulnerables_critico", {**detectar_alcance(pregunta), "grupo": _detectar_grupo(t)}
+        return "vulnerables_critico", _parametros_vulnerables(pregunta, t)
 
     # 3. Resumen de una zona específica (Z[IDF]-##)
     if id_zona:
@@ -278,7 +298,7 @@ def enrutar(pregunta: str) -> tuple[str | None, dict[str, Any]]:
     if _tiene_alguno(t, CLAVES_VULNERABLES) or (
         "critico" in t and re.search(r"\b(personas|habitantes|gente|familias)\b", t)
     ):
-        return "vulnerables_critico", {**detectar_alcance(pregunta), "grupo": _detectar_grupo(t)}
+        return "vulnerables_critico", _parametros_vulnerables(pregunta, t)
 
     # 8. Zonas prioritarias (con filtros opcionales)
     barrio, t_sin_barrio = _detectar_barrio(t)

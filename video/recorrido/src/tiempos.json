@@ -1,0 +1,142 @@
+{
+  "fps": 30,
+  "duracion": 136.715,
+  "cuadros": 4102,
+  "cues": [
+    {
+      "id": "abre-1",
+      "toma": null,
+      "criterio": "Territorio Previene",
+      "voz": "Territorio Previene ayuda a decidir dónde actuar primero: inundación, deslizamiento e incendio.",
+      "subtitulo": "Territorio Previene ayuda a decidir dónde actuar primero: inundación, deslizamiento e incendio.",
+      "inicio": 0.4,
+      "duracion": 6.594
+    },
+    {
+      "id": "abre-2",
+      "toma": null,
+      "criterio": "Territorio Previene",
+      "voz": "Los datos de esta demostración son sintéticos. Todo corre en el equipo de la oficina, sin una nube de inteligencia artificial.",
+      "subtitulo": "Datos sintéticos. Todo corre en el equipo de la oficina, sin una nube de inteligencia artificial.",
+      "inicio": 7.274,
+      "duracion": 8.426
+    },
+    {
+      "id": "tablero-1",
+      "toma": "tablero",
+      "criterio": "Impacto · 25 %",
+      "voz": "Impacto. Es el criterio que más pesa en el reto de prevención: veinticinco por ciento.",
+      "subtitulo": "Impacto. Es el criterio que más pesa: 25 %.",
+      "inicio": 15.98,
+      "duracion": 5.941
+    },
+    {
+      "id": "tablero-2",
+      "toma": "tablero",
+      "criterio": "Impacto · 25 %",
+      "voz": "Hay ciento setenta y nueve inmuebles en riesgo crítico. Allí viven mil ciento cuatro personas: doscientos veintinueve menores de cinco años, ciento catorce adultos mayores y veinticuatro personas con discapacidad.",
+      "subtitulo": "179 inmuebles en riesgo crítico. Viven 1.104 personas: 229 menores de 5 años, 114 adultos mayores y 24 con discapacidad.",
+      "inicio": 22.201,
+      "duracion": 14.092
+    },
+    {
+      "id": "tablero-3",
+      "toma": "tablero",
+      "criterio": "Impacto · 25 %",
+      "voz": "La meta del plan es un rango. Bajan de nivel entre ciento veintidós y ciento sesenta inmuebles críticos, y salen de riesgo crítico entre setecientas treinta y cinco y mil tres personas.",
+      "subtitulo": "La meta es un rango: bajan entre 122 y 160 inmuebles críticos, y salen entre 735 y 1.003 personas.",
+      "inicio": 36.573,
+      "duracion": 11.955
+    },
+    {
+      "id": "plan-1",
+      "toma": "plan",
+      "criterio": "Plan · 15 %",
+      "voz": "El plan ordena cincuenta y tres grupos por impacto. Cada uno trae la medida y la regla que la justifica: mitigar, reubicar, vigilar o comunicar.",
+      "subtitulo": "53 grupos en orden de impacto. Cada uno trae la medida y la regla: mitigar, reubicar, vigilar o comunicar.",
+      "inicio": 48.808,
+      "duracion": 10.04
+    },
+    {
+      "id": "sim-1",
+      "toma": "simulador",
+      "criterio": "Plan · 15 % y bonus de costeo",
+      "voz": "El simulador cubre el costeo. Con un presupuesto, recorre ese mismo orden.",
+      "subtitulo": "El simulador cubre el costeo. Con un presupuesto, recorre el mismo orden.",
+      "inicio": 59.128,
+      "duracion": 5.408
+    },
+    {
+      "id": "sim-2",
+      "toma": "simulador",
+      "criterio": "Plan · 15 % y bonus de costeo",
+      "voz": "Muestra qué grupos entran, cuáles no caben y qué obra sigue pendiente de levantamiento, porque la cantidad no está en los datos. No inventa cifras.",
+      "subtitulo": "Qué entra, qué no cabe y qué sigue pendiente de levantamiento. Si el dato no está, no inventa la cifra.",
+      "inicio": 64.816,
+      "duracion": 9.852
+    },
+    {
+      "id": "calidad-1",
+      "toma": "calidad",
+      "criterio": "Calidad técnica · 25 %",
+      "voz": "Antes del puntaje está la limpieza: veintiuna reglas, cuarentena y bitácora. Cada inmueble explica las tres variables que más suben su puntaje.",
+      "subtitulo": "Primero la limpieza: 21 reglas, cuarentena y bitácora. Cada inmueble explica las 3 variables que más suben su puntaje.",
+      "inicio": 74.948,
+      "duracion": 9.738
+    },
+    {
+      "id": "publico-1",
+      "toma": "publico",
+      "criterio": "Privacidad · 10 %",
+      "voz": "Privacidad. La ciudadanía ve cifras por barrio y por zona. Si el conteo es menor de cinco, se escribe: menos de cinco.",
+      "subtitulo": "La ciudadanía ve cifras por barrio y por zona. Un conteo menor de 5 se escribe «menos de 5».",
+      "inicio": 84.966,
+      "duracion": 8.336
+    },
+    {
+      "id": "publico-2",
+      "toma": "publico",
+      "criterio": "Privacidad · 10 %",
+      "voz": "El inmueble, el hogar y el teléfono no salen en la vista pública. Eso queda en la sesión del funcionario.",
+      "subtitulo": "El inmueble, el hogar y el teléfono no salen en la vista pública.",
+      "inicio": 93.582,
+      "duracion": 6.708
+    },
+    {
+      "id": "campo-1",
+      "toma": "campo",
+      "criterio": "QVAC · 25 %",
+      "voz": "QVAC es el otro veinticinco por ciento. El asistente redacta con Qwen tres en este equipo. Cero envíos a internet.",
+      "subtitulo": "QVAC, 25 %. El asistente redacta con Qwen3 en este equipo. Cero envíos a internet.",
+      "inicio": 100.57,
+      "duracion": 8.39
+    },
+    {
+      "id": "campo-2",
+      "toma": "campo",
+      "criterio": "QVAC · 25 % y bonus de visitas",
+      "voz": "Si una cifra no está en los datos, no se publica: responde la plantilla ya verificada. En campo, la nota se dicta y se transcribe aquí mismo.",
+      "subtitulo": "Si la cifra no está en los datos, responde la plantilla verificada. En campo, la nota se dicta y se transcribe aquí.",
+      "inicio": 109.24,
+      "duracion": 9.947
+    },
+    {
+      "id": "alertas-1",
+      "toma": "alertas",
+      "criterio": "Bonus",
+      "voz": "También suman puntos: la alerta de lluvia por umbral de zona, la ficha familiar de la visita y las treinta y nueve construcciones de dos mil veintiséis sin visita vigente.",
+      "subtitulo": "También suman: alerta de lluvia, ficha familiar y 39 construcciones de 2026 sin visita vigente.",
+      "inicio": 119.467,
+      "duracion": 10.646
+    },
+    {
+      "id": "cierre-1",
+      "toma": null,
+      "criterio": "Listo para la demo",
+      "voz": "Sin licencias de nube. Sirve para el jurado y para una oficina de gestión del riesgo.",
+      "subtitulo": "Sin licencias de nube. Para el jurado y para una oficina de gestión del riesgo.",
+      "inicio": 130.393,
+      "duracion": 5.442
+    }
+  ]
+}

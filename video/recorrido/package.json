@@ -1,0 +1,15 @@
+{
+  "name": "recorrido-territorio-previene",
+  "private": true,
+  "scripts": {
+    "voces": "../../.venv-qvac/bin/python scripts/generar_voces.py",
+    "studio": "remotion studio src/index.ts",
+    "render": "remotion render src/index.ts Recorrido out/recorrido.mp4"
+  },
+  "dependencies": {
+    "@remotion/cli": "4.0.372",
+    "react": "18.3.1",
+    "react-dom": "18.3.1",
+    "remotion": "4.0.372"
+  }
+}

@@ -71,14 +71,54 @@ def limpiar_salida_llm(texto: str) -> str:
     return sin_think.strip()
 
 
+def historia_redaccion(
+    hechos: list[dict[str, Any]], pregunta: str, instruccion: str = INSTRUCCION_REDACCION
+) -> list[dict[str, str]]:
+    """Lo único que recibe el modelo para redactar: la instrucción, la pregunta y los hechos ya autorizados."""
+    return [
+        {"role": "system", "content": instruccion},
+        {"role": "user", "content": f"Pregunta: {pregunta}\nDatos: {json.dumps(hechos, ensure_ascii=False)}"},
+    ]
+
+
+# Formato con el que se entrenó el adaptador LoRA (docs/ajuste_fino.md). Las reglas de redacción las aprendió de
+# los ejemplos, así que la instrucción es corta. Cambiar este texto obliga a entrenar de nuevo el adaptador.
+INSTRUCCION_REDACCION_BREVE = (
+    "Asistente técnico de prevención del riesgo, perfil funcionario. Redacte en español, en tercera persona, "
+    "solo con los datos entregados y sus cifras exactas. /no_think"
+)
+
+
+def historia_breve(
+    hechos: list[dict[str, Any]], pregunta: str, instruccion: str = INSTRUCCION_REDACCION_BREVE
+) -> list[dict[str, str]]:
+    """Historia para el modelo con adaptador: instrucción corta y hechos sin el campo `fuente`."""
+    return historia_redaccion([{"dato": h["dato"], "valor": h["valor"]} for h in hechos], pregunta, instruccion)
+
+
+def redaccion_ajustada(cfg: dict[str, Any]) -> dict[str, Any] | None:
+    """Modelo y adaptador LoRA que redactan, o None si está apagado o falta el archivo (redacta `modelo_texto`)."""
+    ajuste = cfg.get("redaccion_ajustada") or {}
+    if not (ajuste.get("activo") and ajuste.get("modelo") and ajuste.get("adaptador")):
+        return None
+    ruta = Path(str(ajuste["adaptador"]))
+    ruta = ruta if ruta.is_absolute() else RAIZ / ruta
+    if not ruta.is_file():
+        return None
+    return {"modelo": str(ajuste["modelo"]), "adaptador": ruta, "max_tokens": int(ajuste.get("max_tokens", 512))}
+
+
 def cargar_config(ruta: Path | None = None) -> dict[str, Any]:
     """Carga config/ia_local.yaml aplicando overrides de prueba si existen."""
     base = {
         "activo": True,
         "modelo_texto": "QWEN3_4B_INST_Q4_K_M",
         "modelo_embeddings": "EMBEDDINGGEMMA_300M_Q4_0",
+        "modelo_voz": "WHISPER_SPANISH_TINY_Q8_0",
         "tiempo_maximo_s": 20,
+        "tiempo_maximo_voz_s": 30,
         "umbral_sugerencia": 0.45,
+        "redaccion_ajustada": {"activo": False},
         "servidor_delegado": {
             "activo": False,
             "url": "",
@@ -144,6 +184,20 @@ def _leer_token_env(nombre_var: str) -> str:
     return ""
 
 
+def _limite_efectivo(cfg: dict[str, Any], limite_s: float | None) -> float:
+    """Segundos disponibles: el máximo configurado o lo que quede de la solicitud, lo que sea menor."""
+    maximo = float(cfg.get("tiempo_maximo_s", 20))
+    return maximo if limite_s is None else max(0.0, min(maximo, float(limite_s)))
+
+
+def _restante(t_ini: float, tiempo_max: float) -> float:
+    """Tiempo que queda tras esperar el turno y cargar el modelo; sin tiempo, no se empieza a generar."""
+    restante = tiempo_max - (time.perf_counter() - t_ini)
+    if restante <= 0.2:
+        raise asyncio.TimeoutError("Se agotó el tiempo de la solicitud antes de generar")
+    return restante
+
+
 class MotorFalso:
     """Implementación determinista del motor de IA para pruebas unitarias."""
 
@@ -154,17 +208,20 @@ class MotorFalso:
         herramienta_orquestar: tuple[str, dict[str, Any]] | None = None,
         embeddings_fn: Callable[[list[str]], np.ndarray | None] | None = None,
         fallar: bool = False,
+        transcripcion: str | None = None,
     ) -> None:
         self.respuesta_fija = respuesta_fija
         self.respuestas = list(respuestas) if respuestas is not None else None
         self.herramienta_orquestar = herramienta_orquestar
         self.embeddings_fn = embeddings_fn
         self.fallar = fallar
+        self.transcripcion = transcripcion
+        self.audios_transcritos: list[int] = []  # tamaño en bytes de cada audio recibido (nunca el audio)
         self.llamadas_redactar = 0
         self.llamadas_orquestar = 0
         self.velocidad_ultima_s: float | None = 0.01
 
-    def redactar(self, hechos: list[dict[str, Any]], pregunta: str) -> str:
+    def redactar(self, hechos: list[dict[str, Any]], pregunta: str, limite_s: float | None = None) -> str:
         cfg = cargar_config()
         if not cfg.get("activo", True):
             raise ErrorMotorIA("IA local desactivada en configuración")
@@ -189,7 +246,14 @@ class MotorFalso:
             return self.embeddings_fn(textos)
         return None
 
-    def orquestar(self, pregunta: str, herramientas: list[dict[str, Any]]) -> str:
+    def transcribir(self, pcm_s16le_16k: bytes, limite_s: float | None = None) -> str:
+        cfg = cargar_config()
+        if not cfg.get("activo", True) or self.fallar or self.transcripcion is None:
+            raise ErrorMotorIA("Motor de voz local no disponible")
+        self.audios_transcritos.append(len(pcm_s16le_16k))
+        return self.transcripcion
+
+    def orquestar(self, pregunta: str, herramientas: list[dict[str, Any]], limite_s: float | None = None) -> str:
         cfg = cargar_config()
         if not cfg.get("activo", True) or self.fallar:
             raise ErrorMotorIA("IA local no disponible para orquestar")
@@ -267,6 +331,21 @@ class _MotorQVAC:
         fut = asyncio.run_coroutine_threadsafe(coro, loop)
         return fut.result(timeout=timeout)
 
+    async def _texto_con_limite(self, run: Any, restante: float) -> str:
+        """Espera el texto como máximo `restante` segundos; si se agota, pide a QVAC detener la generación."""
+        try:
+            return await asyncio.wait_for(run.text(), timeout=restante)
+        except asyncio.TimeoutError:
+            try:
+                from tetherto.qvac_sdk import cancel
+
+                await asyncio.wait_for(
+                    cancel(self._client.transport, request_id=getattr(run, "request_id", None)), timeout=2
+                )
+            except Exception:
+                pass
+            raise
+
     async def _asegurar_cliente_async(self) -> Any:
         if self._client is not None:
             return self._client
@@ -277,10 +356,11 @@ class _MotorQVAC:
         return self._client
 
     async def _asegurar_modelo_async(
-        self, nombre_simbolo: str, on_progress: Callable[[Any], None] | None = None
+        self, nombre_simbolo: str, on_progress: Callable[[Any], None] | None = None, adaptador: Path | None = None
     ) -> str:
-        if nombre_simbolo in self._modelos_id:
-            return self._modelos_id[nombre_simbolo]
+        clave = nombre_simbolo if adaptador is None else f"{nombre_simbolo} + adaptador LoRA"
+        if clave in self._modelos_id:
+            return self._modelos_id[clave]
         from tetherto.qvac_sdk import load_model
         from tetherto.qvac_sdk import models as qvac_models
 
@@ -289,12 +369,16 @@ class _MotorQVAC:
         model_src = getattr(qvac_models, nombre_simbolo)
         client = await self._asegurar_cliente_async()
         kwargs: dict[str, Any] = {"model_src": model_src}
-        if nombre_simbolo == cargar_config().get("modelo_texto"):
+        if adaptador is not None:
+            kwargs["model_config"] = {"ctx_size": 4096, "lora": str(adaptador)}
+        elif nombre_simbolo == cargar_config().get("modelo_texto"):
             kwargs["model_config"] = {"tools": True, "ctx_size": 4096}
+        elif nombre_simbolo == cargar_config().get("modelo_voz"):
+            kwargs["model_config"] = {"language": "es"}  # sin esto Whisper mezcla palabras en inglés
         if on_progress is not None:
             kwargs["on_progress"] = on_progress
         model_id = await load_model(client.transport, **kwargs)
-        self._modelos_id[nombre_simbolo] = model_id
+        self._modelos_id[clave] = model_id
         return model_id
 
     def precargar(
@@ -304,6 +388,8 @@ class _MotorQVAC:
         on_progress_texto: Callable[[Any], None] | None = None,
         on_progress_emb: Callable[[Any], None] | None = None,
         timeout: float = 900.0,
+        incluir_voz: bool = False,
+        on_progress_voz: Callable[[Any], None] | None = None,
     ) -> list[str]:
         """Carga (y descarga al caché ~/.qvac/models si falta) los modelos configurados."""
         cfg = cargar_config()
@@ -313,14 +399,19 @@ class _MotorQVAC:
             async with self._async_lock:
                 if incluir_texto:
                     await self._asegurar_modelo_async(cfg["modelo_texto"], on_progress_texto)
+                    ajuste = redaccion_ajustada(cfg)
+                    if ajuste:
+                        await self._asegurar_modelo_async(ajuste["modelo"], adaptador=ajuste["adaptador"])
                 if incluir_embeddings:
                     await self._asegurar_modelo_async(cfg["modelo_embeddings"], on_progress_emb)
+                if incluir_voz:
+                    await self._asegurar_modelo_async(cfg["modelo_voz"], on_progress_voz)
                 return list(self._modelos_id.keys())
 
         return self._correr(_tarea(), timeout=timeout)
 
     def _redactar_servidor_delegado(
-        self, cfg: dict[str, Any], hechos: list[dict[str, Any]], pregunta: str
+        self, cfg: dict[str, Any], hechos: list[dict[str, Any]], pregunta: str, limite_s: float | None = None
     ) -> str:
         """Contingencia (§15.3): servidor delegado configurado explícitamente."""
         import httpx
@@ -333,18 +424,9 @@ class _MotorQVAC:
         headers = {"Content-Type": "application/json"}
         if token:
             headers["Authorization"] = f"Bearer {token}"
-        payload = {
-            "messages": [
-                {"role": "system", "content": INSTRUCCION_REDACCION},
-                {
-                    "role": "user",
-                    "content": f"Pregunta: {pregunta}\nDatos: {json.dumps(hechos, ensure_ascii=False)}",
-                },
-            ],
-            "temperature": 0.1,
-        }
+        payload = {"messages": historia_redaccion(hechos, pregunta), "temperature": 0.1}
         t0 = time.perf_counter()
-        r = httpx.post(url, json=payload, headers=headers, timeout=float(cfg.get("tiempo_maximo_s", 20)))
+        r = httpx.post(url, json=payload, headers=headers, timeout=max(0.5, _limite_efectivo(cfg, limite_s)))
         r.raise_for_status()
         self.velocidad_ultima_s = round(time.perf_counter() - t0, 2)
         data = r.json()
@@ -354,47 +436,83 @@ class _MotorQVAC:
         )
         return limpiar_salida_llm(str(texto))
 
-    def redactar(self, hechos: list[dict[str, Any]], pregunta: str) -> str:
+    def redactar(self, hechos: list[dict[str, Any]], pregunta: str, limite_s: float | None = None) -> str:
         cfg = cargar_config()
         if not cfg.get("activo", True):
             raise ErrorMotorIA("IA local desactivada (activo: false)")
         delegado = cfg.get("servidor_delegado") or {}
         if delegado.get("activo") and delegado.get("url"):
-            return self._redactar_servidor_delegado(cfg, hechos, pregunta)
+            return self._redactar_servidor_delegado(cfg, hechos, pregunta, limite_s)
         if not qvac_instalado():
             raise ErrorMotorIA("tetherto-qvac-sdk no está instalado")
 
-        tiempo_max = float(cfg.get("tiempo_maximo_s", 20))
+        tiempo_max = _limite_efectivo(cfg, limite_s)
         modelo_nombre = str(cfg["modelo_texto"])
+        ajuste = redaccion_ajustada(cfg)
+        t_ini = time.perf_counter()
 
         async def _tarea() -> str:
             from tetherto.qvac_sdk import completion
 
             assert self._async_lock is not None
             async with self._async_lock:
-                llm_id = await self._asegurar_modelo_async(modelo_nombre)
+                if ajuste:  # el tope de tokens corta una generación que no termina mucho antes del límite de tiempo
+                    llm_id = await self._asegurar_modelo_async(ajuste["modelo"], adaptador=ajuste["adaptador"])
+                    historia = historia_breve(hechos, pregunta)
+                    extra: dict[str, Any] = {"generation_params": {"predict": ajuste["max_tokens"]}}
+                else:
+                    llm_id = await self._asegurar_modelo_async(modelo_nombre)
+                    historia, extra = historia_redaccion(hechos, pregunta), {}
                 assert self._client is not None
-                historia = [
-                    {"role": "system", "content": INSTRUCCION_REDACCION},
-                    {
-                        "role": "user",
-                        "content": f"Pregunta: {pregunta}\nDatos: {json.dumps(hechos, ensure_ascii=False)}",
-                    },
-                ]
+                restante = _restante(t_ini, tiempo_max)
                 t0 = time.perf_counter()
-                run = completion(
-                    self._client.transport,
-                    model_id=llm_id,
-                    history=historia,
-                    stream=True,
-                )
-                bruto = await asyncio.wait_for(run.text(), timeout=tiempo_max)
+                run = completion(self._client.transport, model_id=llm_id, history=historia, stream=True, **extra)
+                bruto = await self._texto_con_limite(run, restante)
                 self.velocidad_ultima_s = round(time.perf_counter() - t0, 2)
                 return limpiar_salida_llm(bruto)
 
-        # Se da margen adicional solo si aún no estaba cargado el modelo en memoria
-        margen = tiempo_max + (25.0 if modelo_nombre not in self._modelos_id else 2.0)
-        return self._correr(_tarea(), timeout=margen)
+        # El límite es total: si el modelo aún se está cargando, la carga sigue en segundo plano
+        # y esta solicitud responde con la plantilla verificada.
+        return self._correr(_tarea(), timeout=tiempo_max + 0.5)
+
+    def transcribir(self, pcm_s16le_16k: bytes, limite_s: float | None = None) -> str:
+        """Transcribe con Whisper en este equipo. Recibe PCM de 16 bits, mono, 16 kHz (sin cabecera).
+
+        QVAC no rechaza otros formatos: los lee como si fueran ese PCM y devuelve texto sin sentido;
+        por eso el audio se normaliza antes (src/ia_local/voz.py). Nunca usa el servidor delegado.
+        """
+        cfg = cargar_config()
+        if not cfg.get("activo", True):
+            raise ErrorMotorIA("IA local desactivada (activo: false)")
+        if not qvac_instalado():
+            raise ErrorMotorIA("tetherto-qvac-sdk no está instalado")
+        maximo = float(cfg.get("tiempo_maximo_voz_s", 30))
+        tiempo_max = maximo if limite_s is None else max(0.0, min(maximo, float(limite_s)))
+        modelo_nombre = str(cfg["modelo_voz"])
+        t_ini = time.perf_counter()
+
+        async def _tarea() -> str:
+            from tetherto.qvac_sdk._streams import transcribe
+
+            assert self._async_lock is not None
+            async with self._async_lock:
+                voz_id = await self._asegurar_modelo_async(modelo_nombre)
+                assert self._client is not None
+                restante = _restante(t_ini, tiempo_max)
+                run = transcribe(self._client.transport, model_id=voz_id, audio=bytes(pcm_s16le_16k))
+                try:
+                    partes = await asyncio.wait_for(run.result, timeout=restante)
+                except asyncio.TimeoutError:
+                    try:
+                        from tetherto.qvac_sdk import cancel
+
+                        await asyncio.wait_for(cancel(self._client.transport, request_id=run.request_id), timeout=2)
+                    except Exception:
+                        pass
+                    raise
+                return " ".join(str(p).strip() for p in (partes or []) if str(p).strip())
+
+        return self._correr(_tarea(), timeout=tiempo_max + 0.5)
 
     def embeber(self, textos: list[str]) -> np.ndarray | None:
         if not textos:
@@ -427,13 +545,14 @@ class _MotorQVAC:
         except Exception:
             return None
 
-    def orquestar(self, pregunta: str, herramientas: list[dict[str, Any]]) -> str:
+    def orquestar(self, pregunta: str, herramientas: list[dict[str, Any]], limite_s: float | None = None) -> str:
         """Usa completion_orchestrate de QVAC SDK para elegir y ejecutar una herramienta local."""
         cfg = cargar_config()
         if not cfg.get("activo", True) or not qvac_instalado():
             raise ErrorMotorIA("IA local no disponible para orquestar herramientas")
-        tiempo_max = float(cfg.get("tiempo_maximo_s", 20))
+        tiempo_max = _limite_efectivo(cfg, limite_s)
         modelo_nombre = str(cfg["modelo_texto"])
+        t_ini = time.perf_counter()
 
         herramientas_async: list[dict[str, Any]] = []
         for h in herramientas:
@@ -458,6 +577,7 @@ class _MotorQVAC:
                     {"role": "system", "content": INSTRUCCION_ORQUESTAR},
                     {"role": "user", "content": pregunta},
                 ]
+                restante = _restante(t_ini, tiempo_max)
                 t0 = time.perf_counter()
                 run = completion_orchestrate(
                     self._client.transport,
@@ -467,12 +587,11 @@ class _MotorQVAC:
                     max_tool_turns=2,
                     stream=True,
                 )
-                bruto = await asyncio.wait_for(run.text(), timeout=tiempo_max)
+                bruto = await self._texto_con_limite(run, restante)
                 self.velocidad_ultima_s = round(time.perf_counter() - t0, 2)
                 return limpiar_salida_llm(bruto)
 
-        margen = tiempo_max + (25.0 if modelo_nombre not in self._modelos_id else 3.0)
-        return self._correr(_tarea(), timeout=margen)
+        return self._correr(_tarea(), timeout=tiempo_max + 0.5)
 
     def estado(self) -> dict[str, Any]:
         cfg = cargar_config()
@@ -492,9 +611,11 @@ class _MotorQVAC:
         else:
             modo = "plantilla"
             donde = "este equipo"
+        ajuste = None if usa_delegado else redaccion_ajustada(cfg)
         return {
             "activo": activo,
-            "modelo_texto": cfg["modelo_texto"],
+            "modelo_texto": ajuste["modelo"] if ajuste else cfg["modelo_texto"],  # el modelo que redacta
+            "adaptador_lora": bool(ajuste),
             "modelo_embeddings": cfg["modelo_embeddings"],
             "modelos_cargados": list(self._modelos_id.keys()),
             "modo": modo,
@@ -548,9 +669,9 @@ def modo_redaccion_actual() -> str:
     return str(obtener_motor().estado().get("modo", "plantilla"))
 
 
-def redactar(hechos: list[dict[str, Any]], pregunta: str) -> str:
-    """Redacta una respuesta breve en español usando solo los hechos dados."""
-    return obtener_motor().redactar(hechos, pregunta)
+def redactar(hechos: list[dict[str, Any]], pregunta: str, limite_s: float | None = None) -> str:
+    """Redacta una respuesta breve en español usando solo los hechos dados (en `limite_s` segundos como máximo)."""
+    return obtener_motor().redactar(hechos, pregunta, limite_s=limite_s)
 
 
 def embeber(textos: list[str]) -> np.ndarray | None:
@@ -558,9 +679,14 @@ def embeber(textos: list[str]) -> np.ndarray | None:
     return obtener_motor().embeber(textos)
 
 
-def orquestar(pregunta: str, herramientas: list[dict[str, Any]]) -> str:
+def transcribir(pcm_s16le_16k: bytes, limite_s: float | None = None) -> str:
+    """Transcribe en este equipo un audio PCM de 16 bits, mono, 16 kHz (Whisper en español con QVAC)."""
+    return obtener_motor().transcribir(pcm_s16le_16k, limite_s=limite_s)
+
+
+def orquestar(pregunta: str, herramientas: list[dict[str, Any]], limite_s: float | None = None) -> str:
     """Orquesta selección de herramienta local con completion_orchestrate."""
-    return obtener_motor().orquestar(pregunta, herramientas)
+    return obtener_motor().orquestar(pregunta, herramientas, limite_s=limite_s)
 
 
 def estado_motor() -> dict[str, Any]:

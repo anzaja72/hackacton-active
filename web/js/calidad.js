@@ -122,7 +122,8 @@
       const cuerpo = await r.clone().json().catch(() => ({}));
       const err = new Error("HTTP " + r.status);
       err.status = r.status;
-      if (r.status === 400 && typeof cuerpo.detail === "string") err.paraUsuario = cuerpo.detail;
+      // 400: detalle del servidor. solo_local: versión publicada, el dato por registro no viaja en el paquete.
+      if ((r.status === 400 || cuerpo.solo_local) && typeof cuerpo.detail === "string") err.paraUsuario = cuerpo.detail;
       throw err;
     }
     return r;

@@ -7,10 +7,12 @@
 __pycache__/
 .pytest_cache/
 .DS_Store
-# Salidas generadas
+# Salidas generadas. data/out/ SÍ se versiona: es el archivo de resultados y el plan que piden los
+# entregables 2 y 3 del reto (datos 100 % sintéticos; se regenera con make modelo && make plan).
 data/clean/
-data/out/
 data/lotes/
+# Notas de visita en campo: datos locales del servidor, nunca al repositorio
+data/visitas/
 # Documentos de los organizadores: no se redistribuyen
 ref/retos/
 # Terreno 3D: crudos pesados. El relieve de demostración vive en web/datos3d/
@@ -25,3 +27,9 @@ graphify-out/
 .netlify/
 lotes/
 logs/
+# Experimento de ajuste fino: datos generados (make ajuste-datos), adaptador y puntos de control de QVAC
+data/ajuste/
+modelos/
+checkpoints/
+# Video del recorrido: dependencias de Remotion. El mp4 sí se puede versionar.
+video/recorrido/node_modules/

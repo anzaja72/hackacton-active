@@ -809,7 +809,9 @@ function ligarControles(anchoM, altoM) {
 
 async function arrancar() {
   const gen = ++estado.generacion;
-  estado.publico = TP.obtenerRol() === "publico";
+  // Versión publicada (sin servidor): no viajan los puntos de inmuebles; se muestran las columnas por zona
+  estado.publico = TP.obtenerRol() === "publico" || !(await TP.servidorActivo());
+  if (gen !== estado.generacion) return;
   $("t3-niveles").hidden = estado.publico;
   $("t3-nombre-puntos").textContent = estado.publico ? "Columnas de zona" : "Inmuebles";
   $("t3-chip").innerHTML = TP.chipIncendioPendiente();

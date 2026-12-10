@@ -61,7 +61,7 @@
   }
 
   /* --- Secciones --- */
-  function htmlTitular(plan, inm) {
+  function htmlTitular(plan, criticosPorZona, totalCriticos) {
     const ids = [];
     const tipos = [];
     plan.forEach((g) => {
@@ -70,20 +70,32 @@
         if (!tipos.includes(g.tipo_amenaza)) tipos.push(g.tipo_amenaza);
       }
     });
-    const criticos = inm.filter((i) => i.nivel === "critico");
-    const enZonas = criticos.filter((i) => ids.includes(i.id_zona)).length;
+    const enZonas = TP.sumaConteos(ids.map((z) => criticosPorZona[z] || 0)).texto;
     const nombresTipo = tipos.map((t) => TP.nombreAmenaza(t).toLowerCase());
     const zonasHtml = unir(ids.map((z) => `<span class="z">${E(z)}</span>`));
-    return `<h1 class="tarjeta p0-h1">Zonas prioritarias ${zonasHtml} (${E(unir(nombresTipo))}): concentran <b>${TP.numEntero(enZonas)}</b> de los <b>${TP.numEntero(criticos.length)}</b> inmuebles críticos.</h1>`;
+    return `<h1 class="tarjeta p0-h1">Zonas prioritarias ${zonasHtml} (${E(unir(nombresTipo))}): concentran <b>${enZonas}</b> de los <b>${TP.numEntero(totalCriticos)}</b> inmuebles críticos.</h1>`;
   }
 
-  function htmlKpis(ind) {
+  function htmlKpis(ind, esc) {
     const crit = (ind.por_nivel || {}).critico || {};
     const vul = ind.vulnerables_en_critico || {};
     const mc = (ind.meta || {}).efecto_completo || {};
     const mm = (ind.meta || {}).efecto_mitad || {};
     const total = sumaNiveles(ind.por_nivel);
     const rango = (a, b) => `${TP.numEntero(a)}–${TP.numEntero(b)}`;
+    // Población vulnerable que saldría de riesgo crítico (efecto a la mitad – efecto completo), del motor del plan
+    const em = (esc && esc.efecto_mitad) || null;
+    const ec = (esc && esc.efecto_completo) || null;
+    const filaVul = (icono, campo, txt) =>
+      `<li><span class="material-symbols-outlined" aria-hidden="true">${icono}</span><b class="num">${rango(em[campo], ec[campo])}</b> ${txt}</li>`;
+    const vulMeta = em && ec
+      ? `<ul class="p0-meta-vul" aria-label="Población vulnerable que saldría de riesgo crítico">
+          ${filaVul("child_care", "menores_5", "menores de 5 años")}
+          ${filaVul("elderly", "adultos_mayores", "adultos mayores")}
+          ${filaVul("accessible", "discapacidad", "personas con discapacidad")}
+        </ul>
+        <p class="p0-meta-nota">Son proyecciones (efecto a la mitad – completo). Los subgrupos pueden solaparse.</p>`
+      : "";
     return `<section class="p0-kpis" aria-label="Indicadores principales">
       <div class="tarjeta p0-kpi">
         <div class="kpi num">${TP.numEntero(crit.inmuebles)}</div>
@@ -106,6 +118,7 @@
         <p><b>Meta del plan</b></p>
         <p><b class="num">${rango(mm.criticos_que_bajan, mc.criticos_que_bajan)}</b> de <b>${TP.numEntero(crit.inmuebles)}</b> críticos bajan de nivel</p>
         <p><b class="num">${rango(mm.personas_que_salen, mc.personas_que_salen)}</b> personas salen de crítico</p>
+        ${vulMeta}
       </div>
     </section>`;
   }
@@ -149,16 +162,19 @@
       })
       .join("");
 
-    const nuevas = inm.filter((i) => {
-      const b = TP.obtenerBanderas(i);
-      return b.construccion_nueva_2026 && !b.visita_vigente;
-    }).length;
-    const hogares = plan.reduce((a, g) => a + (g.hogares_notificables || 0), 0);
+    // inm === null: versión publicada, sin registros por inmueble (ese pendiente solo se ve en el equipo local)
+    const nuevas = inm
+      ? inm.filter((i) => {
+          const b = TP.obtenerBanderas(i);
+          return b.construccion_nueva_2026 && !b.visita_vigente;
+        }).length
+      : null;
+    const hogares = TP.sumaConteos(plan.map((g) => g.hogares_notificables)).texto;
     const cuar = calidad && calidad.totales ? calidad.totales.registros_en_cuarentena : null;
     let pendCuar = "";
-    let nPend = 2;
+    let nPend = nuevas == null ? 1 : 2;
     if (cuar != null) {
-      nPend = 3;
+      nPend += 1;
       pendCuar = cuar > 0
         ? `<span class="i"><span class="material-symbols-outlined" aria-hidden="true">fact_check</span><b class="num">${TP.numEntero(cuar)}</b> ${cuar === 1 ? "registro en cuarentena" : "registros en cuarentena"} · <a href="/calidad.html">Revisar datos</a></span>`
         : `<span class="i"><span class="material-symbols-outlined" aria-hidden="true">fact_check</span>Sin registros en cuarentena · <a href="/calidad.html">Ver datos</a></span>`;
@@ -173,8 +189,8 @@
         <details class="p0-pendientes">
           <summary aria-label="Pendientes: ${nPend}. Mostrar u ocultar la lista">Pendientes: ${nPend} <span aria-hidden="true">▾</span></summary>
           <div class="p0-pend">
-            <span class="i"><span class="material-symbols-outlined" aria-hidden="true">pending_actions</span><b class="num">${TP.numEntero(nuevas)}</b> construcciones 2026 sin visita vigente</span>
-            <span class="i"><span class="material-symbols-outlined" aria-hidden="true">notifications_active</span><b class="num">${TP.numEntero(hogares)}</b> hogares notificables (aceptan avisos)</span>
+            ${nuevas == null ? "" : `<span class="i"><span class="material-symbols-outlined" aria-hidden="true">pending_actions</span><b class="num">${TP.numEntero(nuevas)}</b> construcciones 2026 sin visita vigente</span>`}
+            <span class="i"><span class="material-symbols-outlined" aria-hidden="true">notifications_active</span><b class="num">${hogares}</b> hogares notificables (aceptan avisos)</span>
             ${pendCuar}
           </div>
         </details>
@@ -186,7 +202,8 @@
   const NIVEL_AM = { alta: "Alta", media: "Media", baja: "Baja" };
 
   function htmlListaZonas(infoZ, criticosPorZona) {
-    const ids = Object.keys(infoZ).sort((a, b) => (criticosPorZona[b] || 0) - (criticosPorZona[a] || 0) || a.localeCompare(b));
+    const peso = (v) => (typeof v === "number" ? v : v ? 1 : 0); // «<5» ordena como 1
+    const ids = Object.keys(infoZ).sort((a, b) => peso(criticosPorZona[b]) - peso(criticosPorZona[a]) || a.localeCompare(b));
     const filas = ids
       .map((id) => {
         const z = infoZ[id];
@@ -243,30 +260,41 @@
       [ind, plan, inm] = await Promise.all([
         TP.apiFetch("/api/indicadores"),
         TP.apiFetch("/api/plan"),
-        TP.apiFetch("/api/inmuebles"),
+        // En la versión publicada no viajan registros por inmueble: se usan los agregados por zona
+        TP.apiFetch("/api/inmuebles").catch((e) => {
+          if (e && e.soloLocal) return null;
+          throw e;
+        }),
       ]);
     } catch (err) {
       pintarError(raiz, err);
       return;
     }
-    if (!Array.isArray(plan) || !Array.isArray(inm) || !inm.length) {
+    if (!Array.isArray(plan) || (inm !== null && (!Array.isArray(inm) || !inm.length))) {
       pintarVacio(raiz, TP.mensajeError ? TP.mensajeError({ status: 404 }) : "Todavía no hay resultados calculados. Pida al equipo de datos que apruebe un lote.", "");
       return;
     }
     // Complementos: si fallan, el tablero igual se muestra
-    const [geo, estilos, calidad] = await Promise.all([
+    const [geo, estilos, calidad, esc] = await Promise.all([
       TP.apiFetch("/api/zonas").catch(() => null),
       (window.TPMapa ? TPMapa.cargarEstilos() : TP.apiFetch("/api/estilos-mapa")).catch(() => null),
       TP.apiFetch("/api/lotes/sample/calidad").catch(() => null),
+      TP.apiFetch("/api/plan/escenarios").catch(() => null),
     ]);
     const { nombres, info: infoZ, total: nZonas } = indexarZonas(geo);
     const criticosPorZona = {};
-    inm.forEach((i) => { if (i.nivel === "critico") criticosPorZona[i.id_zona] = (criticosPorZona[i.id_zona] || 0) + 1; });
+    if (inm) {
+      inm.forEach((i) => { if (i.nivel === "critico") criticosPorZona[i.id_zona] = (criticosPorZona[i.id_zona] || 0) + 1; });
+    } else {
+      const pub = await TP.apiFetch("/api/publico/resumen").catch(() => null);
+      ((pub && pub.por_zona) || []).forEach((z) => { criticosPorZona[z.id_zona] = (z.por_nivel || {}).critico; });
+    }
+    const totalCriticos = ((ind.por_nivel || {}).critico || {}).inmuebles;
 
     plan.sort((a, b) => a.orden - b.orden);
     raiz.innerHTML = `<div class="p0-grid">
-      ${htmlTitular(plan, inm)}
-      ${htmlKpis(ind)}
+      ${htmlTitular(plan, criticosPorZona, totalCriticos)}
+      ${htmlKpis(ind, esc)}
       <div class="p0-medio">
         <section class="p0-col" aria-label="Prioridades por zona">
           <h2>Prioridades por zona <small>Ordenadas por impacto del plan</small></h2>

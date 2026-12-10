@@ -457,7 +457,15 @@ def _hechos_zonas_prioritarias(params: dict[str, Any]) -> dict[str, Any]:
         "primera_prioridad": p1["id_zona"],
         "plantilla": plantilla,
         "forzar_plantilla": False,
-        "obligatorios": [g["id_zona"] for g in top],
+        # Cada prioridad va con su puesto, su zona y sus cifras de inmuebles y personas
+        "obligatorios": ["Prioridades del plan"]
+        + [f"Prioridad {i}: {g['id_zona']}" for i, g in enumerate(top, start=1)]
+        + [fmt_entero(g[c]) for g in top for c in ("inmuebles", "personas")],
+        "indicacion": (
+            "Empiece con «Prioridades del plan:» y escriba una línea por prioridad («Prioridad 1: …») con su "
+            "valor completo, tal como aparece en los datos: zona, amenaza, medida, inmuebles, personas, "
+            "menores de 5 años y críticos."
+        ),
     }
 
 
@@ -592,6 +600,12 @@ def _hechos_por_que_inmueble(params: dict[str, Any]) -> dict[str, Any]:
         "primera_prioridad": match["id_inmueble"],
         "plantilla": plantilla,
         "forzar_plantilla": False,
+        # Todo puntaje es explicable: el puntaje y las 3 variables que más lo suben van siempre
+        "obligatorios": [fmt_decimal(match["puntaje"])] + [fmt_decimal(pts) for _, pts in match["explicacion"]],
+        "indicacion": (
+            "Diga el puntaje y el nivel del inmueble, las tres variables que más suben su puntaje con sus puntos, "
+            "cuántas personas lo habitan y la medida del plan, con las cifras exactas de los datos."
+        ),
     }
 
 
@@ -683,13 +697,43 @@ def _hechos_vulnerables_critico(params: dict[str, Any]) -> dict[str, Any]:
     ind, fuente_ind = _cargar_indicadores()
     v = ind["vulnerables_en_critico"]
     grupo = params.get("grupo") or None
+    # Grupos por los que se preguntó: uno, varios o ninguno (entonces se responde con todo el cuadro).
+    pedidos = [g for g in (params.get("grupos") or ([grupo] if grupo else [])) if g in ETIQUETAS_GRUPO]
     filtros = {k: params.get(k) for k in ("tipo_amenaza", "id_zona", "barrio", "localidad") if params.get(k)}
     enlace_mapa = "/mapa.html?nivel=critico"
     if filtros.get("tipo_amenaza"):
         enlace_mapa += f"&tipo={filtros['tipo_amenaza']}"
 
-    def _valor_grupo(m5: int, am: int, disc: int, pers: int) -> int:
-        return {"menores_5": m5, "adultos_mayores": am, "discapacidad": disc, "personas": pers}[grupo]
+    def _valor_grupo(m5: int, am: int, disc: int, pers: int, cual: str | None = None) -> int:
+        return {"menores_5": m5, "adultos_mayores": am, "discapacidad": disc, "personas": pers}[cual or grupo]
+
+    def _para_modelo(m5: int, am: int, disc: int, pers: int, frase: str, fuente: str) -> tuple[list | None, list | None]:
+        """Solo los hechos de lo que se preguntó, y lo que la redacción debe traer sí o sí."""
+        if not pedidos:
+            return None, None
+        hechos_m = [
+            {
+                "dato": f"{ETIQUETAS_GRUPO[g]} en riesgo crítico {frase}".strip(),
+                "valor": _valor_grupo(m5, am, disc, pers, g),
+                "fuente": fuente,
+            }
+            for g in pedidos
+        ]
+        if len(pedidos) == 1:
+            n = _valor_grupo(m5, am, disc, pers, pedidos[0])
+            return _sanitizar_hechos(hechos_m), [f"{fmt_entero(n)} {ETIQUETAS_GRUPO[pedidos[0]]}"]
+        return _sanitizar_hechos(hechos_m), [fmt_entero(h["valor"]) for h in hechos_m]
+
+    def _indicacion_modelo(frase: str) -> str | None:
+        if len(pedidos) != 1:
+            return None
+        return (
+            "Responda con una sola frase que empiece con «Hay» y diga la cifra seguida de «"
+            + ETIQUETAS_GRUPO[pedidos[0]]
+            + "» y el alcance «en riesgo crítico "
+            + frase
+            + "», con las mismas palabras de los datos."
+        )
 
     if not filtros:
         m5, am, disc = int(v["menores_5"]), int(v["adultos_mayores"]), int(v["discapacidad"])
@@ -708,6 +752,7 @@ def _hechos_vulnerables_critico(params: dict[str, Any]) -> dict[str, Any]:
             f"{fmt_entero(am)} adultos mayores y {fmt_entero(disc)} personas con discapacidad."
         )
         obligatorios = [fmt_entero(crit), fmt_entero(pers), fmt_entero(m5), fmt_entero(am), fmt_entero(disc)]
+        hechos_modelo, oblig_modelo = _para_modelo(m5, am, disc, pers, "(todas las amenazas)", fuente)
         if grupo == "menores_5":
             plantilla = f"Hay {fmt_entero(m5)} menores de 5 años en riesgo crítico (el dato disponible para niños). {base}"
         elif grupo == "adultos_mayores":
@@ -727,7 +772,9 @@ def _hechos_vulnerables_critico(params: dict[str, Any]) -> dict[str, Any]:
             "primera_prioridad": None,
             "plantilla": plantilla,
             "forzar_plantilla": False,
-            "obligatorios": obligatorios,
+            "obligatorios": oblig_modelo or obligatorios,
+            "hechos_modelo": hechos_modelo,
+            "indicacion": _indicacion_modelo("(todas las amenazas)"),
         }
 
     # --- Con alcance: cálculo inmueble por inmueble ---
@@ -836,6 +883,7 @@ def _hechos_vulnerables_critico(params: dict[str, Any]) -> dict[str, Any]:
         inicio = ""
     plantilla = f"{inicio}{detalle}{pie}"
     obligatorios = [fmt_entero(x) for x in (crit, pers, m5, am, disc)]
+    hechos_modelo, oblig_modelo = _para_modelo(m5, am, disc, pers, frase, fuente)
 
     return {
         "intencion": "vulnerables_critico",
@@ -848,7 +896,9 @@ def _hechos_vulnerables_critico(params: dict[str, Any]) -> dict[str, Any]:
         "primera_prioridad": None,
         "plantilla": plantilla,
         "forzar_plantilla": False,
-        "obligatorios": obligatorios,
+        "obligatorios": oblig_modelo or obligatorios,
+        "hechos_modelo": hechos_modelo,
+        "indicacion": _indicacion_modelo(frase),
     }
 
 
@@ -878,6 +928,11 @@ def _hechos_construcciones_sin_visita(_params: dict[str, Any]) -> dict[str, Any]
         "primera_prioridad": None,
         "plantilla": plantilla,
         "forzar_plantilla": False,
+        "obligatorios": [fmt_entero(sin_vig)],
+        "indicacion": (
+            "Responda con una frase completa que diga cuántas construcciones nuevas de 2026 hay, cuántas no tienen "
+            "visita vigente y cuántas nunca han sido visitadas."
+        ),
     }
 
 
@@ -969,7 +1024,7 @@ def _hechos_alertas_lluvia(params: dict[str, Any]) -> dict[str, Any]:
     for idx, a in enumerate(sobre[:4], start=1):
         hechos_raw.append(
             {
-                "dato": f"prioridad {idx} por horas sobre umbral",
+                "dato": f"zona {idx} con más horas sobre el umbral",
                 "valor": (
                     f"{a['id_zona']} ({fmt_entero(a['horas_sobre_umbral'])} horas sobre umbral de "
                     f"{fmt_entero(a['umbral_lluvia_mm_h'])} mm/h)"
@@ -998,6 +1053,7 @@ def _hechos_alertas_lluvia(params: dict[str, Any]) -> dict[str, Any]:
         "primera_prioridad": primera,
         "plantilla": plantilla,
         "forzar_plantilla": False,
+        "obligatorios": [a["id_zona"] for a in sobre[:4]],
     }
 
 
@@ -1037,6 +1093,11 @@ def _hechos_calidad_lote(_params: dict[str, Any]) -> dict[str, Any]:
         "primera_prioridad": None,
         "plantilla": plantilla,
         "forzar_plantilla": False,
+        "obligatorios": [fmt_entero(x) for x in (entrada, limpios, corr, marcas, cuar)],
+        "indicacion": (
+            f"Empiece con «En el lote {lote_id}» y diga cuántos inmuebles entraron, cuántos quedaron limpios, "
+            "las correcciones automáticas, las marcas, los registros en cuarentena y los errores bloqueantes."
+        ),
     }
 
 

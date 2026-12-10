@@ -18,7 +18,8 @@
   const estado = {
     ind: null,
     plan: [],
-    inm: [],
+    esc: {}, // detalle por escenario (/api/plan/escenarios): desglose vulnerable y niveles después del plan
+    porMedida: {},
     nombres: {},
     efecto: "completo",
     filtro: { zona: "", tipo: "", medida: "" },
@@ -81,10 +82,13 @@
 
   /* --- Meta y barras antes/después --- */
   function htmlMeta() {
+    // Encabezado, barras y desglose salen del MISMO escenario elegido (Mitad o Completo)
+    const mitad = estado.efecto === "mitad";
     const meta = estado.ind.meta || {};
-    const sel = estado.efecto === "mitad" ? meta.efecto_mitad || {} : meta.efecto_completo || {};
-    const mc = meta.efecto_completo || {};
-    const mm = meta.efecto_mitad || {};
+    const mc = Object.assign({}, meta.efecto_completo, estado.esc.efecto_completo);
+    const mm = Object.assign({}, meta.efecto_mitad, estado.esc.efecto_mitad);
+    const sel = mitad ? mm : mc;
+    const post = sel.por_nivel_despues || null;
     const porNivel = estado.ind.por_nivel || {};
     const criticos = (porNivel.critico || {}).inmuebles;
 
@@ -93,10 +97,7 @@
       const i = TP.INFO_NIVEL[n];
       return { n: (porNivel[n] || {}).inmuebles || 0, color: i.color, texto: i.texto, titulo: i.etiqueta, simbolo: i.simbolo };
     });
-    const cuentaPost = {};
-    estado.inm.forEach((x) => {
-      cuentaPost[x.nivel_post_plan] = (cuentaPost[x.nivel_post_plan] || 0) + 1;
-    });
+    const cuentaPost = post || {};
     const despues = niveles.map((n) => {
       const i = TP.INFO_NIVEL[n];
       return { n: cuentaPost[n] || 0, color: i.color, texto: i.texto, titulo: i.etiqueta, simbolo: i.simbolo };
@@ -104,12 +105,25 @@
     despues.push({ n: cuentaPost.reubicado || 0, color: TP.INFO_MEDIDA.reubicar.color, texto: "#FFFFFF", titulo: "Reubicados (salen de la zona)", simbolo: "■" });
     const totA = antes.reduce((a, s) => a + s.n, 0);
     const totD = despues.reduce((a, s) => a + s.n, 0);
-    const mitad = estado.efecto === "mitad";
+    const nombreEfecto = mitad ? "a la mitad" : "completo";
+    const vul = (icono, n, txt) =>
+      `<li><span class="material-symbols-outlined" aria-hidden="true">${icono}</span><b class="num">${num(n)}</b> ${E(txt)}</li>`;
+    const desglose = `<div class="pl-desglose">
+          <h3>De las personas que salen de riesgo crítico</h3>
+          <ul>
+            ${vul("child_care", sel.menores_5, "menores de 5 años")}
+            ${vul("elderly", sel.adultos_mayores, "adultos mayores")}
+            ${vul("accessible", sel.discapacidad, "personas con discapacidad")}
+          </ul>
+          <p class="pl-nota-barra">Proyección del plan con efecto ${nombreEfecto}. Los subgrupos pueden solaparse: una misma persona puede contarse en más de uno.</p>
+        </div>`;
 
     return `<section class="tarjeta pl-meta" aria-label="Meta del plan">
       <div>
-        <h2>Con efecto ${mitad ? "a la mitad" : "completo"}, <b>${num(sel.criticos_que_bajan)}</b> de los <b>${num(criticos)}</b> inmuebles críticos bajan de nivel, y <b>${num(sel.personas_que_salen)}</b> personas salen de riesgo crítico.</h2>
-        <p class="pl-rango">Rango del plan: entre <b>${num(mm.criticos_que_bajan)}–${num(mc.criticos_que_bajan)}</b> críticos que bajan y <b>${num(mm.personas_que_salen)}–${num(mc.personas_que_salen)}</b> personas que salen. Además, <b>${num(sel.reubicados)}</b> viviendas se reubican.</p>
+        <h2>Con efecto ${nombreEfecto}, <b>${num(sel.criticos_que_bajan)}</b> de los <b>${num(criticos)}</b> inmuebles críticos bajan de nivel, y <b>${num(sel.personas_que_salen)}</b> personas salen de riesgo crítico.</h2>
+        <p class="pl-reub">De ese total, <b>${num(sel.reubicados)}</b> corresponden a reubicación.</p>
+        <p class="pl-rango">Rango del plan: entre <b>${num(mm.criticos_que_bajan)}–${num(mc.criticos_que_bajan)}</b> críticos que bajan y <b>${num(mm.personas_que_salen)}–${num(mc.personas_que_salen)}</b> personas que salen.</p>
+        ${desglose}
         ${TP.supuestosMetaHtml ? TP.supuestosMetaHtml() : ""}
         <div class="pl-efecto no-print"><span id="lbl-efecto">Efecto:</span>
           <div class="tp-segmentado" role="group" aria-labelledby="lbl-efecto">
@@ -122,23 +136,18 @@
         <h3>Antes <small>${num(totA)} inmuebles</small></h3>
         <div class="pl-barra" role="img" aria-label="Inmuebles por nivel antes del plan">${segmentosBarra(antes)}</div>
         <div class="pl-leyenda pl-leyenda-antes">${leyendaBarra(antes)}</div>
-        <h3>Después (efecto completo) <small>${num(totD)} inmuebles</small></h3>
-        <div class="pl-barra ${mitad ? "atenuada" : ""}" role="img" aria-label="Inmuebles por nivel después del plan con efecto completo">${segmentosBarra(despues)}</div>
-        ${mitad ? `<p class="pl-nota-barra">La barra «Después» está calculada solo para el efecto completo.</p>` : ""}
-        <div class="pl-leyenda">${leyendaBarra(despues)}</div>
+        ${post
+          ? `<h3>Después (efecto ${nombreEfecto}) <small>${num(totD)} inmuebles</small></h3>
+        <div class="pl-barra" role="img" aria-label="Inmuebles por nivel después del plan con efecto ${nombreEfecto}">${segmentosBarra(despues)}</div>
+        <div class="pl-leyenda">${leyendaBarra(despues)}</div>`
+          : `<h3>Después (efecto ${nombreEfecto})</h3><p class="pl-nota-barra">Distribución por nivel después del plan: pendiente. Vuelva a generar el plan (<code>make plan</code>).</p>`}
       </div>
     </section>`;
   }
 
   /* --- Cuatro columnas por medida --- */
   function htmlMedidas() {
-    const tot = {};
-    estado.plan.forEach((g) => {
-      const t = (tot[g.medida] = tot[g.medida] || { grupos: 0, inmuebles: 0, personas: 0 });
-      t.grupos += 1;
-      t.inmuebles += g.inmuebles || 0;
-      t.personas += g.personas || 0;
-    });
+    const tot = estado.porMedida;
     return `<section class="pl-medidas" aria-label="Totales por medida">${ORDEN_MEDIDAS.map((m) => {
       const t = tot[m] || { grupos: 0, inmuebles: 0, personas: 0 };
       const info = TP.INFO_MEDIDA[m];
@@ -181,6 +190,10 @@
     const ids = (g.ids_inmuebles || [])
       .map((id) => `<a href="/mapa.html?inmueble=${encodeURIComponent(id)}">${E(id)}</a>`)
       .join("");
+    // En la versión publicada el plan llega sin la lista de inmuebles (dato por inmueble: solo en el equipo local)
+    const bloqueIds = Array.isArray(g.ids_inmuebles)
+      ? `<div><b>Inmuebles del grupo (${num(g.ids_inmuebles.length)})</b></div><div class="pl-ids">${ids}</div>`
+      : `<p class="pl-nota-barra">La lista de inmuebles del grupo se consulta en el equipo local de la alcaldía, con sesión de funcionario.</p>`;
     const fila = `<tr class="fila">
       <td><button type="button" class="pl-exp-btn" data-orden="${E(g.orden)}" aria-expanded="${abierta}" aria-label="${abierta ? "Ocultar" : "Ver"} detalle del grupo ${E(g.orden)}"><span class="material-symbols-outlined" aria-hidden="true">${abierta ? "expand_more" : "chevron_right"}</span></button></td>
       <td class="n"><b>${num(g.orden)}</b></td>
@@ -192,14 +205,13 @@
       <td class="n">${num(g.menores_5)}</td>
       <td class="n">${num(g.adultos_mayores)}</td>
       <td class="n">${num(g.discapacidad)}</td>
-      <td class="n ${g.criticos > 0 ? "crit" : ""}">${num(g.criticos)}</td>
+      <td class="n ${g.criticos && g.criticos !== "0" ? "crit" : ""}">${num(g.criticos)}</td>
       <td class="just">${E(TP.limpiarTextoReglaSinCodigo(g.justificacion))}</td>
       <td><a class="pl-link no-print" href="/mapa.html?grupo=${encodeURIComponent(g.orden)}">Ver en el mapa</a> <a class="pl-link no-print" href="/terreno3d.html?grupo=${encodeURIComponent(g.orden)}">Ver en 3D</a></td>
     </tr>`;
     const exp = abierta
       ? `<tr class="exp"><td></td><td colspan="12">
-          <div><b>Inmuebles del grupo (${num((g.ids_inmuebles || []).length)})</b></div>
-          <div class="pl-ids">${ids}</div>
+          ${bloqueIds}
           <details><summary>Detalle técnico</summary><p>${E(g.regla)}</p></details>
         </td></tr>`
       : "";
@@ -286,6 +298,7 @@
     raiz.innerHTML = `<div class="pl-titulo">
         <h1>Plan de prevención por zona y grupo</h1>
         <div class="pl-acciones no-print">
+          <a class="tp-btn-secundario" href="/simulador.html"><span class="material-symbols-outlined" aria-hidden="true">savings</span>Simular inversión</a>
           <button type="button" class="tp-btn-secundario" id="btn-csv"><span class="material-symbols-outlined" aria-hidden="true">download</span>Exportar CSV</button>
           <button type="button" class="tp-btn-secundario" id="btn-imprimir"><span class="material-symbols-outlined" aria-hidden="true">print</span>Imprimir</button>
         </div>
@@ -316,9 +329,13 @@
 
   async function iniciar() {
     pintarCarga(raiz, "Cargando plan…");
-    let ind, plan, inm;
+    let ind, plan, esc;
     try {
-      [ind, plan, inm] = await Promise.all([TP.apiFetch("/api/indicadores"), TP.apiFetch("/api/plan"), TP.apiFetch("/api/inmuebles")]);
+      [ind, plan, esc] = await Promise.all([
+        TP.apiFetch("/api/indicadores"),
+        TP.apiFetch("/api/plan"),
+        TP.apiFetch("/api/plan/escenarios").catch(() => ({})), // sin detalle: la meta sigue saliendo de indicadores
+      ]);
     } catch (err) {
       pintarError(raiz, err);
       return;
@@ -330,7 +347,8 @@
     const geo = await TP.apiFetch("/api/zonas").catch(() => null);
     estado.ind = ind;
     estado.plan = plan.sort((a, b) => a.orden - b.orden);
-    estado.inm = Array.isArray(inm) ? inm : [];
+    estado.esc = esc && typeof esc === "object" ? esc : {};
+    estado.porMedida = await TP.totalesPorMedida(estado.plan).catch(() => ({}));
     estado.nombres = indexarZonas(geo);
     const zq = new URLSearchParams(location.search).get("zona");
     if (zq && estado.plan.some((g) => g.id_zona === zq)) estado.filtro.zona = zq;

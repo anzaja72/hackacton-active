@@ -141,6 +141,16 @@ def obtener_rol(authorization: str | None = Header(default=None)) -> str:
     return "publico"
 
 
+def identidad_funcionario(authorization: str | None = Header(default=None)) -> dict:
+    """Quién hace la solicitud (usuario y nombre de la sesión). 401 si no es funcionario."""
+    s = sesion_de(_token_de(authorization))
+    if s:
+        return {"usuario": s["usuario"], "nombre": s["nombre"]}
+    if obtener_rol(authorization) == "funcionario":
+        return {"usuario": "servicio", "nombre": "Token de servicio"}
+    raise HTTPException(status_code=401, detail="Se requiere iniciar sesión como funcionario")
+
+
 def requiere_funcionario(rol: str = Depends(obtener_rol)) -> str:
     if rol != "funcionario":
         raise HTTPException(status_code=401, detail="Se requiere iniciar sesión como funcionario")

@@ -1,5 +1,8 @@
 /* M1 · Agenda de visitas en campo (celular, funcionario).
  * Visitas = grupos «vigilar y controlar ocupación» del plan, en el orden del plan.
+ * Nota de visita: Grabar → Revisar transcripción → Editar → Guardar visita. QVAC transcribe en el
+ * equipo del servidor; la persona corrige y confirma. La nota se guarda en el servidor local y
+ * queda pendiente de revisión técnica: no cambia el puntaje.
  */
 (async function () {
   "use strict";
@@ -19,7 +22,14 @@
   const CLAVE_CACHE = "tp_campo_agenda"; // última agenda cargada (sin teléfonos ni datos de hogares)
   const raizMsg = (err) => (TP.mensajeError ? TP.mensajeError(err) : "Algo falló al cargar los datos. Intente de nuevo.");
 
-  const E = { visitas: [], extras: [], detalle: {}, dirs: {}, localidad: "", filtro: "todas", hechas: new Set(), guardadaA: null };
+  const E = {
+    visitas: [], extras: [], detalle: {}, dirs: {}, localidad: "", filtro: "todas", hechas: new Set(), guardadaA: null,
+    notas: {},      // notas guardadas en el servidor, por inmueble
+    dictado: null,  // { disponible, motivo } del motor de voz local
+    nota: null,     // nota en curso (una a la vez): { id, paso, texto, borrador, origen, info, error, aviso }
+  };
+  const NOTA_MAX = 2000;
+  const GRABACION_MAX_S = 120;
 
   /* --- Almacenamiento local --- */
   function leerLista(clave) {
@@ -116,7 +126,20 @@
     E.extras = leerLista(CLAVE_EXTRA).filter((id) => !vistos.has(id));
     if (E.localidad && !E.visitas.some((v) => v.localidad === E.localidad)) E.localidad = "";
     pintarPagina();
-    if (!E.guardadaA) cargarDetalles();
+    if (!E.guardadaA) { cargarDetalles(); cargarNotas(); }
+    else E.dictado = { disponible: false, motivo: "No hay conexión con el servidor local." };
+  }
+
+  // Notas ya guardadas y si este equipo puede transcribir. Si falla, la agenda sigue y la nota se escribe a mano.
+  async function cargarNotas() {
+    const [notas, dictado] = await Promise.all([
+      TP.apiFetch("/api/visitas").catch(() => null),
+      TP.apiFetch("/api/visitas/dictado").catch(() => null),
+    ]);
+    E.dictado = dictado || { disponible: false, motivo: "No se pudo consultar el motor de voz local." };
+    E.notas = {};
+    ((notas && notas.notas) || []).forEach((n) => { (E.notas[n.id_inmueble] = E.notas[n.id_inmueble] || []).push(n); });
+    document.querySelectorAll("article[data-id]").forEach((art) => pintarNotas(art, art.dataset.id));
   }
 
   // Detalle por inmueble (dirección aproximada) con concurrencia 6
@@ -239,8 +262,11 @@
         ${enlaceMapa}
         <button type="button" class="campo-btn" data-accion="ficha"><span class="material-symbols-outlined" aria-hidden="true">description</span>Ficha familiar</button>
       </div>
+      <div class="mt-2"><button type="button" class="campo-btn" data-accion="nota" aria-expanded="false"><span class="material-symbols-outlined" aria-hidden="true">mic</span>Dictar nota de visita</button></div>
+      <div data-campo="nota"></div>
       <div class="mt-2"><button type="button" class="campo-btn ${hecha ? "hecho" : ""}" data-accion="hecha" aria-pressed="${hecha}">${hecha ? "✓ Visitada · deshacer" : "Marcar visitada"}</button></div>
       <p data-campo="msg" class="mt-2 text-on-surface-variant" role="status" hidden></p>
+      <div data-campo="notas"></div>
     </article>`;
   }
 
@@ -249,7 +275,255 @@
       const id = art.dataset.id;
       art.querySelector('[data-accion="ficha"]').addEventListener("click", (ev) => abrirFicha(art, id, ev.currentTarget));
       art.querySelector('[data-accion="hecha"]').addEventListener("click", () => alternarHecha(id));
+      art.querySelector('[data-accion="nota"]').addEventListener("click", () => abrirNota(id));
+      pintarNotas(art, id);
+      if (E.nota && E.nota.id === id) pintarPanelNota(); // la lista se redibujó: la nota en curso sigue abierta
     });
+  }
+
+  /* --- Nota de visita: Grabar → Revisar transcripción → Editar → Guardar visita --- */
+  const artDe = (id) => document.querySelector(`article[data-id="${CSS.escape(id)}"]`);
+  const num1 = (x) => Number(x).toLocaleString("es-CO", { maximumFractionDigits: 1 });
+  function fechaLarga(iso) {
+    const d = new Date(iso);
+    return isNaN(d) ? "" : d.toLocaleString("es-CO", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
+  }
+  function reloj(s) { return Math.floor(s / 60) + ":" + String(Math.floor(s % 60)).padStart(2, "0"); }
+  function textoLote(n) { return "lote " + n.id_lote + (n.version_lote != null ? " v" + n.version_lote : ""); }
+  function motivoSinDictado() {
+    const mic = window.TPDictado ? TPDictado.motivoSinMicrofono() : "Este navegador no permite grabar audio.";
+    if (mic) return mic;
+    if (!E.dictado) return null; // aún no se sabe: se intenta y el servidor responde si no puede
+    return E.dictado.disponible ? null : (E.dictado.motivo || "El motor de voz local no está disponible.");
+  }
+
+  function pintarNotas(art, id) {
+    const cont = art.querySelector('[data-campo="notas"]');
+    const notas = E.notas[id] || [];
+    if (!cont) return;
+    if (!notas.length) { cont.innerHTML = ""; return; }
+    const abierta = cont.querySelector("details") ? cont.querySelector("details").open : false;
+    const comoSeHizo = (n) => n.origen === "dictado_qvac" ? (n.transcripcion_editada ? "Dictada con QVAC y corregida" : "Dictada con QVAC") : "Escrita a mano";
+    cont.innerHTML = `<details class="nota-guardadas" ${abierta || (E.nota && E.nota.id === id && E.nota.paso === "guardada") ? "open" : ""}>
+      <summary><span class="material-symbols-outlined" aria-hidden="true">sticky_note_2</span>Notas guardadas (${TP.numEntero(notas.length)})</summary>
+      <ul>${notas.map((n) => `<li><p class="txt">${esc(n.texto)}</p>
+        <p class="meta">${esc(fechaLarga(n.fecha))} · ${esc(n.nombre_funcionario || n.funcionario)} · ${esc(comoSeHizo(n))} · ${esc(textoLote(n))} · Pendiente de revisión técnica</p></li>`).join("")}</ul>
+    </details>`;
+  }
+
+  function abrirNota(id) {
+    if (E.nota && E.nota.id === id && E.nota.paso !== "guardada") { cerrarNota(); return; }
+    if (E.nota && E.nota.id !== id && !cerrarNota()) return;
+    const motivo = motivoSinDictado();
+    // Sin micrófono o sin motor: se pasa directo a escribir (la entrada manual siempre queda)
+    E.nota = motivo
+      ? { id, paso: "revisar", texto: "", borrador: "", origen: "manual", aviso: "Dictado no disponible: " + motivo + " Escriba la nota; se guarda igual." }
+      : { id, paso: "inicio", texto: "", borrador: "", origen: "manual" };
+    pintarPanelNota(true);
+  }
+
+  // Cierra la nota en curso. Devuelve false si la persona decide conservar lo que escribió.
+  function cerrarNota() {
+    const n = E.nota;
+    if (!n) return true;
+    const sinGuardar = n.paso === "revisar" && n.texto.trim();
+    if (sinGuardar && !window.confirm("La nota no se ha guardado. ¿Descartarla?")) return false;
+    if (n.grab) n.grab.cancelar();
+    clearInterval(n.reloj);
+    E.nota = null;
+    const art = artDe(n.id);
+    if (art) {
+      art.querySelector('[data-campo="nota"]').innerHTML = "";
+      const b = art.querySelector('[data-accion="nota"]');
+      b.setAttribute("aria-expanded", "false");
+      b.focus();
+    }
+    return true;
+  }
+
+  // Dictada: Grabar → Revisar transcripción → Editar → Guardar visita. Escrita a mano: Escribir → Guardar visita.
+  function htmlPasos(n) {
+    const dictando = ["inicio", "grabando", "transcribiendo"].includes(n.paso);
+    const manual = !dictando && !n.borrador;
+    const nombres = manual ? ["Escribir", "Guardar visita"] : ["Grabar", "Revisar transcripción", "Editar", "Guardar visita"];
+    const hecho = n.paso === "guardada";
+    let actual = 0;
+    if (hecho || n.paso === "guardando") actual = nombres.length - 1;
+    else if (!manual && n.paso === "revisar") actual = n.texto.trim() !== n.borrador.trim() ? 2 : 1;
+    return `<ol class="nota-pasos" aria-label="Pasos de la nota">${nombres.map((t, k) =>
+      `<li class="${k < actual || hecho ? "hecho" : ""}" ${k === actual && !hecho ? 'aria-current="step"' : ""}>${k + 1}. ${esc(t)}</li>`).join("")}</ol>`;
+  }
+
+  function htmlPanelNota(n) {
+    const error = n.error ? `<p class="nota-error" role="alert">${esc(n.error)}</p>` : "";
+    const aviso = n.aviso ? `<p class="campo-aviso" role="status">${esc(n.aviso)}</p>` : "";
+    if (n.paso === "inicio") {
+      return `${htmlPasos(n)}${error}
+        <p class="nota-ayuda">Dicte lo que observó. QVAC lo convierte en texto en este equipo; el audio no se guarda ni sale a internet. Después usted revisa y corrige.</p>
+        <div class="nota-acciones">
+          <button type="button" class="campo-btn primario" data-nota="grabar"><span class="material-symbols-outlined" aria-hidden="true">mic</span>Grabar</button>
+          <button type="button" class="campo-btn" data-nota="manual"><span class="material-symbols-outlined" aria-hidden="true">edit</span>Escribir la nota</button>
+          <button type="button" class="campo-btn" data-nota="cerrar">Cancelar</button>
+        </div>`;
+    }
+    if (n.paso === "grabando") {
+      return `${htmlPasos(n)}
+        <p class="nota-grabando" role="timer"><span class="nota-punto" aria-hidden="true"></span><span>Grabando <span data-nota-reloj>0:00</span> / ${reloj(GRABACION_MAX_S)}</span></p>
+        <div class="nota-acciones">
+          <button type="button" class="campo-btn primario" data-nota="detener"><span class="material-symbols-outlined" aria-hidden="true">stop_circle</span>Detener y transcribir</button>
+          <button type="button" class="campo-btn" data-nota="cancelar-grabacion">Cancelar grabación</button>
+        </div>`;
+    }
+    if (n.paso === "transcribiendo") {
+      return `${htmlPasos(n)}
+        <div class="tp-estado-carga" role="status" aria-live="polite" style="padding:12px 0"><div class="tp-spinner" aria-hidden="true"></div><p>Transcribiendo en este equipo con QVAC…</p></div>`;
+    }
+    if (n.paso === "guardada") {
+      const g = n.guardada;
+      return `${htmlPasos(n)}
+        <p class="nota-sello" role="status"><span class="material-symbols-outlined" aria-hidden="true">check_circle</span><span>Nota guardada en el servidor local · ${esc(fechaLarga(g.fecha))} · ${esc(textoLote(g))} · ${esc(g.nombre_funcionario || g.funcionario)}. Queda pendiente de revisión técnica: no cambia el puntaje ni la medida.</span></p>
+        <div class="nota-acciones">
+          <button type="button" class="campo-btn primario" data-nota="preguntar"><span class="material-symbols-outlined" aria-hidden="true">chat_bubble_outline</span>Preguntar por qué tiene esta prioridad</button>
+          <button type="button" class="campo-btn" data-nota="listo">Listo</button>
+        </div>`;
+    }
+    // revisar / guardando: el texto siempre es editable
+    const dictada = Boolean(n.borrador);
+    const guardando = n.paso === "guardando";
+    const idCampo = "nota-texto-" + n.id;
+    const puedeDictar = !motivoSinDictado();
+    return `${htmlPasos(n)}${aviso}${error}
+      ${dictada && n.info ? `<p class="nota-sello"><span class="material-symbols-outlined" aria-hidden="true">memory</span><span>Transcrito por QVAC en este equipo · ${esc(num1(n.info.duracion_audio_s))} s de audio en ${esc(num1(n.info.tiempo_s))} s. Es un borrador y puede tener errores: el texto final lo decide usted.</span></p>` : ""}
+      <label class="font-semibold" for="${esc(idCampo)}">${dictada ? "Revise y corrija la transcripción" : "Nota de la visita"}</label>
+      <textarea id="${esc(idCampo)}" class="nota-texto" data-nota-texto maxlength="${NOTA_MAX}" ${guardando ? "disabled" : ""} placeholder="Qué observó, qué le dijeron, qué recomienda.">${esc(n.texto)}</textarea>
+      <p class="nota-ayuda"><span data-nota-conteo>${TP.numEntero(n.texto.length)}</span> de ${TP.numEntero(NOTA_MAX)} caracteres. Se guarda con su usuario, la fecha y el lote activo. No cambia el puntaje: la revisión técnica del lote decide si lleva a corregir un dato.</p>
+      <div class="nota-acciones">
+        <button type="button" class="campo-btn primario" data-nota="guardar" ${guardando ? "disabled" : ""}><span class="material-symbols-outlined" aria-hidden="true">save</span>${guardando ? "Guardando…" : "Guardar visita"}</button>
+        ${puedeDictar ? `<button type="button" class="campo-btn" data-nota="grabar" ${guardando ? "disabled" : ""}><span class="material-symbols-outlined" aria-hidden="true">mic</span>${n.texto.trim() ? "Dictar más (se agrega al final)" : "Dictar"}</button>` : ""}
+        <button type="button" class="campo-btn" data-nota="cerrar" ${guardando ? "disabled" : ""}>Descartar</button>
+      </div>`;
+  }
+
+  function pintarPanelNota(enfocar) {
+    const n = E.nota;
+    const art = n && artDe(n.id);
+    if (!art) return;
+    const cont = art.querySelector('[data-campo="nota"]');
+    art.querySelector('[data-accion="nota"]').setAttribute("aria-expanded", "true");
+    cont.innerHTML = `<section class="nota-panel" aria-label="Nota de visita">${htmlPanelNota(n)}</section>`;
+    const acciones = {
+      grabar: empezarGrabacion,
+      manual: () => { n.paso = "revisar"; n.error = ""; pintarPanelNota(true); },
+      cerrar: cerrarNota,
+      detener: detenerYTranscribir,
+      "cancelar-grabacion": () => { if (n.grab) n.grab.cancelar(); clearInterval(n.reloj); n.grab = null; n.paso = n.texto.trim() ? "revisar" : "inicio"; pintarPanelNota(true); },
+      guardar: guardarNota,
+      preguntar: preguntarPrioridad,
+      listo: () => { E.nota = null; cont.innerHTML = ""; const b = art.querySelector('[data-accion="nota"]'); b.setAttribute("aria-expanded", "false"); b.focus(); },
+    };
+    cont.querySelectorAll("[data-nota]").forEach((b) => b.addEventListener("click", () => acciones[b.dataset.nota]()));
+    const campo = cont.querySelector("[data-nota-texto]");
+    if (campo) {
+      campo.addEventListener("input", () => {
+        n.texto = campo.value;
+        cont.querySelector("[data-nota-conteo]").textContent = TP.numEntero(n.texto.length);
+        const pasos = cont.querySelector(".nota-pasos"); // «Revisar» pasa a «Editar» al cambiar el texto
+        if (pasos) pasos.outerHTML = htmlPasos(n);
+      });
+    }
+    if (enfocar) {
+      const foco = campo || cont.querySelector(".campo-btn.primario");
+      if (foco) foco.focus({ preventScroll: true });
+      cont.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+  }
+
+  async function empezarGrabacion() {
+    const n = E.nota;
+    n.error = "";
+    try {
+      n.grab = await TPDictado.iniciar();
+    } catch (err) {
+      // Sin micrófono: la nota se escribe a mano
+      n.paso = "revisar";
+      n.aviso = (err && err.message ? err.message : "No se pudo abrir el micrófono.") + " Escriba la nota; se guarda igual.";
+      pintarPanelNota(true);
+      return;
+    }
+    if (E.nota !== n) { n.grab.cancelar(); return; } // la persona cerró la nota mientras el navegador pedía permiso
+    n.paso = "grabando";
+    n.t0 = Date.now();
+    pintarPanelNota(true);
+    n.reloj = setInterval(() => {
+      const s = (Date.now() - n.t0) / 1000;
+      const el = document.querySelector("[data-nota-reloj]");
+      if (el) el.textContent = reloj(s);
+      if (s >= GRABACION_MAX_S) detenerYTranscribir();
+    }, 250);
+  }
+
+  async function detenerYTranscribir() {
+    const n = E.nota;
+    if (!n || n.paso !== "grabando") return;
+    clearInterval(n.reloj);
+    n.paso = "transcribiendo";
+    pintarPanelNota();
+    const ctrl = new AbortController();
+    const limite = setTimeout(() => ctrl.abort(), 60000);
+    try {
+      const audio = await n.grab.detener();
+      n.grab = null;
+      const cuerpo = new FormData();
+      cuerpo.append("audio", audio, "nota.wav");
+      const r = await TP.apiFetch("/api/visitas/transcribir", { method: "POST", body: cuerpo, signal: ctrl.signal });
+      if (E.nota !== n) return;
+      const previo = n.texto.trim();
+      n.texto = (previo ? previo + " " : "") + r.borrador;
+      n.borrador = n.texto; // lo que propuso QVAC (más lo ya escrito): sirve para saber si la persona corrigió
+      n.origen = "dictado_qvac";
+      n.info = r;
+      n.error = "";
+    } catch (err) {
+      if (E.nota !== n) return;
+      n.grab = null;
+      n.error = (err && err.name === "AbortError" ? "La transcripción tardó demasiado." : raizMsg(err)) + " Puede dictar de nuevo o escribir la nota.";
+    } finally {
+      clearTimeout(limite);
+    }
+    n.paso = "revisar";
+    pintarPanelNota(true);
+  }
+
+  async function guardarNota() {
+    const n = E.nota;
+    const texto = n.texto.trim();
+    if (texto.length < 3) { n.error = "Escriba la nota antes de guardar."; pintarPanelNota(true); return; }
+    n.paso = "guardando";
+    n.error = "";
+    pintarPanelNota();
+    try {
+      const g = await TP.apiFetch("/api/visitas", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id_inmueble: n.id, texto, origen: n.origen, borrador: n.origen === "dictado_qvac" ? n.borrador : null }),
+      });
+      (E.notas[n.id] = E.notas[n.id] || []).unshift(g);
+      n.guardada = g;
+      n.paso = "guardada";
+    } catch (err) {
+      n.paso = "revisar"; // el texto sigue en pantalla: no se pierde lo escrito
+      n.error = "No se pudo guardar: " + raizMsg(err) + " Su texto sigue aquí; intente de nuevo.";
+    }
+    pintarPanelNota(true);
+    const art = artDe(n.id);
+    if (art) pintarNotas(art, n.id);
+  }
+
+  // Segundo uso de QVAC en la visita: explicar la prioridad del inmueble, con los datos que la respaldan a la vista
+  function preguntarPrioridad() {
+    const n = E.nota;
+    if (!n || !window.AsistenteIA) return;
+    window.AsistenteIA.preguntar("¿Por qué " + n.id + " tiene ese puntaje?");
   }
 
   // Refresca solo los textos que dependen del detalle

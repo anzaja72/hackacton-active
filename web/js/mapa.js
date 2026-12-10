@@ -411,14 +411,20 @@
     pintarPuntos();
   }
 
+  // Aviso fijo de la versión publicada (sin puntos de inmuebles); vacío en el equipo local
+  function avisoBase() {
+    const e = $("mapa-estado");
+    e.innerHTML = est.soloLocal
+      ? `<div class="tp-aviso-offline" role="status">Versión publicada: se muestran las zonas de amenaza. Los puntos y las fichas de inmuebles se consultan en el equipo local de la alcaldía, con sesión de funcionario.</div>`
+      : "";
+    e.classList.toggle("aviso", Boolean(est.soloLocal));
+  }
+
   function avisar(txt) {
     const e = $("mapa-estado");
     e.innerHTML = `<div class="tp-aviso-offline" role="status">${esc(txt)}</div>`;
     e.classList.add("aviso");
-    setTimeout(() => {
-      e.innerHTML = "";
-      e.classList.remove("aviso");
-    }, 3500);
+    setTimeout(avisoBase, 3500);
   }
 
   /* ---------- Panel P2 ---------- */
@@ -737,7 +743,13 @@
     ajustarAltura();
     const q = leerParametros();
     try {
-      const pedidos = [TPMapa.cargarEstilos(), TP.apiFetch("/api/zonas"), TP.apiFetch("/api/inmuebles")];
+      // En la versión publicada no viajan los puntos de inmuebles: quedan las zonas y sus agregados
+      const pInmuebles = TP.apiFetch("/api/inmuebles").catch((e) => {
+        if (!(e && e.soloLocal)) throw e;
+        est.soloLocal = true;
+        return [];
+      });
+      const pedidos = [TPMapa.cargarEstilos(), TP.apiFetch("/api/zonas"), pInmuebles];
       if (q.get("grupo")) pedidos.push(TP.apiFetch("/api/plan"));
       const [estilos, zonas, inmuebles, plan] = await Promise.all(pedidos);
       est.estilos = estilos;
@@ -764,7 +776,7 @@
       poblarFiltros();
       construirModos();
       conectarEventos();
-      $("mapa-estado").innerHTML = "";
+      avisoBase();
       crearMapaBase();
       encuadrarTodo();
       await dibujarZonas();

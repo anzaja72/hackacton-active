@@ -1,0 +1,110 @@
+{
+  "por_nivel": {
+    "critico": {
+      "inmuebles": 179,
+      "personas": 1104,
+      "menores_5": 229,
+      "adultos_mayores": 114,
+      "discapacidad": 24
+    },
+    "alto": {
+      "inmuebles": 330,
+      "personas": 1729,
+      "menores_5": 326,
+      "adultos_mayores": 164,
+      "discapacidad": 32
+    },
+    "medio": {
+      "inmuebles": 254,
+      "personas": 1095,
+      "menores_5": 186,
+      "adultos_mayores": 94,
+      "discapacidad": 20
+    },
+    "bajo": {
+      "inmuebles": 147,
+      "personas": 632,
+      "menores_5": 124,
+      "adultos_mayores": 59,
+      "discapacidad": 9
+    }
+  },
+  "vulnerables_en_critico": {
+    "menores_5": 229,
+    "adultos_mayores": 114,
+    "discapacidad": 24
+  },
+  "meta": {
+    "efecto_completo": {
+      "criticos_que_bajan": 160,
+      "reubicados": 36,
+      "personas_que_salen": 1003
+    },
+    "efecto_mitad": {
+      "criticos_que_bajan": 122,
+      "reubicados": 36,
+      "personas_que_salen": 735
+    }
+  },
+  "validacion": {
+    "auc": 0.566,
+    "calibracion": {
+      "critico": {
+        "inmuebles": 184,
+        "pct_con_2o_mas_eventos": 53.8,
+        "eventos_previos_medio": 1.97
+      },
+      "alto": {
+        "inmuebles": 316,
+        "pct_con_2o_mas_eventos": 51.3,
+        "eventos_previos_medio": 1.7
+      },
+      "medio": {
+        "inmuebles": 262,
+        "pct_con_2o_mas_eventos": 43.9,
+        "eventos_previos_medio": 1.53
+      },
+      "bajo": {
+        "inmuebles": 148,
+        "pct_con_2o_mas_eventos": 37.2,
+        "eventos_previos_medio": 1.26
+      }
+    },
+    "spearman_zona": {
+      "n_zonas": 14,
+      "spearman_puntaje_medio_sin_eventos_vs_eventos": -0.172,
+      "spearman_puntaje_medio_sin_eventos_vs_eventos_por_100_inm": -0.257,
+      "spearman_puntaje_medio_sin_eventos_vs_personas_afectadas": -0.226,
+      "spearman_pct_critico_alto_vs_eventos": -0.004,
+      "spearman_pct_critico_alto_vs_eventos_por_100_inm": -0.022,
+      "spearman_pct_critico_alto_vs_personas_afectadas": 0.024,
+      "spearman_eventos_previos_medio_vs_eventos_zona": -0.258,
+      "estabilidad_temporal_eventos_zona_2015_20_vs_2021_26": 0.139,
+      "spearman_ZI_puntaje_sin_eventos_vs_eventos": 0.036,
+      "spearman_ZD_puntaje_sin_eventos_vs_eventos": 0.105
+    }
+  },
+  "limpieza": {
+    "Q01": 0,
+    "Q02": 0,
+    "Q10": 5,
+    "Q11": 0,
+    "Q20": 3,
+    "Q21": 0,
+    "Q30": 6,
+    "Q31": 0,
+    "Q40": 15,
+    "Q41": 22,
+    "Q50": 27,
+    "Q51": 1,
+    "Q52": 39,
+    "Q60": 7,
+    "Q61": 19,
+    "Q70": 0,
+    "Q71": 23,
+    "Q72": 0,
+    "Q73": 23,
+    "Q80": 0,
+    "Q81": 0
+  }
+}

@@ -90,7 +90,7 @@
         const lista = Array.isArray(r) ? r : (r && r.inmuebles) || [];
         fijar("campo", `${TP.numEntero(lista.length)} ${lista.length === 1 ? "visita pendiente" : "visitas pendientes"}`);
       })
-      .catch(() => fijar("campo", "Agenda no disponible"));
+      .catch((e) => fijar("campo", e && e.soloLocal ? "Agenda solo en el equipo local" : "Agenda no disponible"));
 
     await Promise.all([pDatos, pInd, pCampo]);
   }

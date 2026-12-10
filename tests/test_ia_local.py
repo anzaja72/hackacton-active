@@ -596,3 +596,137 @@ def test_verificador_rechaza_barrio_mal_escrito_o_ajeno():
     assert verificar("El inmueble está en barrio Las Garzas, zona ZI-07.", hechos, "INM-00473")["alcance_ok"]
     assert not verificar("El inmueble está en barrio Las Garjas, zona ZI-07.", hechos, "INM-00473")["alcance_ok"]
     assert not verificar("El inmueble está en Villa Linda, zona ZI-07.", hechos, "INM-00473")["alcance_ok"]
+
+
+# --- Evaluación, límite total de la solicitud y origen de cada respuesta ---
+
+
+def test_minimo_de_evaluacion_es_el_80_por_ciento_redondeado_hacia_arriba():
+    from scripts.evaluar_ia import minimo_aprobados
+
+    assert minimo_aprobados(13) == 11
+    assert minimo_aprobados(10) == 8
+    assert minimo_aprobados(11) == 9
+    assert minimo_aprobados(len(FIXTURE_PREGUNTAS)) == 11
+
+
+def test_evaluacion_aplica_respuesta_contiene_y_no_contiene_a_la_respuesta_final():
+    from scripts.evaluar_ia import evaluar_caso
+
+    caso = next(c for c in FIXTURE_PREGUNTAS if c["id"] == "Q11")
+    datos = obtener_hechos(*enrutar(caso["pregunta"]))
+    base = {
+        "modo": "ia_local", "intencion": "vulnerables_critico", "verificada": True, "hechos": datos["hechos"],
+    }
+    origen = {"origen": "qvac", "motivo_respaldo": None, "intentos": 1}
+    buena = {**base, "respuesta": "Hay 38 menores de 5 años en riesgo crítico por incendio de cobertura vegetal."}
+    assert evaluar_caso(caso, buena, origen, 1.0, 20.0)["exito"]
+
+    sin_frase = {**base, "respuesta": "En riesgo crítico por incendio de cobertura vegetal hay 38 niños menores."}
+    assert not evaluar_caso(caso, sin_frase, origen, 1.0, 20.0)["exito"]
+    con_total = {**base, "respuesta": "Hay 229 en la ciudad y 38 menores de 5 años por incendio de cobertura vegetal."}
+    assert not evaluar_caso(caso, con_total, origen, 1.0, 20.0)["exito"]
+    # fuera del límite o con plantilla de respaldo tampoco aprueba
+    assert not evaluar_caso(caso, buena, origen, 21.0, 20.0)["exito"]
+    respaldo = {**buena, "modo": "plantilla"}
+    assert not evaluar_caso(caso, respaldo, {"origen": "plantilla_respaldo", "motivo_respaldo": "tiempo", "intentos": 1}, 1.0, 20.0)["exito"]
+
+
+def test_limite_de_tiempo_cubre_la_solicitud_completa_incluido_el_reintento():
+    """Con el tiempo casi agotado tras el primer intento no hay reintento: plantilla y motivo «tiempo»."""
+    import time as _time
+
+    from src.ia_local.verificador import responder_con_origen
+
+    class MotorLento(MotorFalso):
+        def redactar(self, hechos, pregunta, limite_s=None):
+            self.limites = getattr(self, "limites", []) + [limite_s]
+            _time.sleep(0.4)
+            return super().redactar(hechos, pregunta)
+
+    configurar_ia({"tiempo_maximo_s": 1.3})
+    motor = MotorLento(respuesta_fija="Prioridad 1: ZI-01, con 999 inmuebles por mitigar en la zona.")
+    usar_motor(motor)
+    t0 = _time.perf_counter()
+    res, origen = responder_con_origen("¿Qué zona atiendo primero?")
+    assert _time.perf_counter() - t0 < 1.3
+    assert motor.llamadas_redactar == 1  # no cabe un segundo intento
+    assert 0 < motor.limites[0] <= 1.3  # al motor se le pasa lo que queda, no el máximo completo
+    assert res["modo"] == "plantilla" and res["verificada"] is True
+    assert origen == {"origen": "plantilla_respaldo", "motivo_respaldo": "tiempo", "intentos": 1}
+    assert "tiempo límite" in res["advertencia"]
+
+
+def test_origen_de_la_respuesta_se_registra_sin_el_texto_de_la_pregunta():
+    from src.ia_local.verificador import responder_con_origen
+
+    usar_motor(MotorFalso(respuesta_fija="Hay 38 menores de 5 años en riesgo crítico por incendio de cobertura vegetal."))
+    marcador = "MARCA_PRIVADA_7731"
+    res, origen = responder_con_origen(f"¿Cuántos niños hay en riesgo crítico por incendio? {marcador}")
+    assert res["modo"] == "ia_local" and origen["origen"] == "qvac" and origen["motivo_respaldo"] is None
+
+    _, prevista = responder_con_origen("¿Cuántos inmuebles críticos bajan de nivel si se ejecuta el plan?")
+    assert prevista["origen"] == "plantilla_prevista" and prevista["motivo_respaldo"] is None
+
+    usar_motor(MotorFalso(respuesta_fija="Hay 999 menores de 5 años en riesgo crítico por incendio de cobertura vegetal."))
+    res_r, respaldo = responder_con_origen("¿Cuántos niños hay en riesgo crítico por incendio?")
+    assert res_r["modo"] == "plantilla"
+    assert respaldo["origen"] == "plantilla_respaldo" and respaldo["motivo_respaldo"] == "verificacion"
+
+    usar_motor(MotorFalso(fallar=True))
+    _, caido = responder_con_origen("¿Qué zona atiendo primero?")
+    assert caido["origen"] == "plantilla_respaldo" and caido["motivo_respaldo"] == "motor_no_disponible"
+
+    ultimas = [json.loads(l) for l in RUTA_LOG.read_text(encoding="utf-8").splitlines()[-4:]]
+    assert [u["origen"] for u in ultimas] == ["qvac", "plantilla_prevista", "plantilla_respaldo", "plantilla_respaldo"]
+    assert [u["motivo_respaldo"] for u in ultimas] == [None, None, "verificacion", "motor_no_disponible"]
+    assert marcador not in RUTA_LOG.read_text(encoding="utf-8")
+
+
+def test_al_modelo_solo_se_le_pasan_los_hechos_de_lo_que_se_pregunto():
+    vistos: dict[str, list] = {}
+
+    def _capturar(hechos, pregunta):
+        vistos["hechos"] = hechos
+        vistos["pregunta"] = pregunta
+        return "Hay 38 menores de 5 años en riesgo crítico por incendio de cobertura vegetal."
+
+    usar_motor(MotorFalso(respuesta_fija=_capturar))
+    res = responder_pregunta("¿Cuántos niños hay en riesgo crítico por incendio?")
+    assert res["modo"] == "ia_local"
+    assert [h["valor"] for h in vistos["hechos"]] == [38]
+    assert "incendio de cobertura vegetal" in vistos["hechos"][0]["dato"]
+    assert "229" not in json.dumps(vistos["hechos"])  # el total de la ciudad no llega al modelo
+    assert "«38 menores de 5 años»" not in res["respuesta"] and "menores de 5 años" in vistos["pregunta"]
+    # los datos de respaldo que ve la persona siguen completos
+    assert any(h["valor"] == 229 for h in res["hechos"])
+
+    # Una cifra suelta o la pregunta repetida no pasan: debe ser una frase
+    for mala in ("38", "¿Cuántos niños hay en riesgo crítico por incendio? 38."):
+        usar_motor(MotorFalso(respuesta_fija=mala))
+        assert responder_pregunta("¿Cuántos niños hay en riesgo crítico por incendio?")["modo"] == "plantilla"
+
+
+def test_pregunta_por_varios_grupos_vulnerables_no_se_reduce_a_uno():
+    intencion, params = enrutar(
+        "¿Cuántos menores de 5 años, adultos mayores y personas con discapacidad están en riesgo crítico?"
+    )
+    assert intencion == "vulnerables_critico"
+    assert params["grupo"] is None
+    assert params["grupos"] == ["menores_5", "adultos_mayores", "discapacidad"]
+    datos = obtener_hechos(intencion, params)
+    assert [h["valor"] for h in datos["hechos_modelo"]] == [229, 114, 24]
+    assert datos["obligatorios"] == ["229", "114", "24"]
+    assert not datos["plantilla"].startswith("Hay 229")
+
+    usar_motor(MotorFalso(respuesta_fija="229 menores de 5 años, 114 adultos mayores y 24 personas con discapacidad están en riesgo crítico."))
+    res = responder_pregunta("¿Cuántos menores de 5 años, adultos mayores y personas con discapacidad están en riesgo crítico?")
+    assert res["modo"] == "ia_local"
+
+
+def test_explicacion_de_inmueble_exige_puntaje_y_tres_variables():
+    """Regla 4: el puntaje es explicable; una redacción sin las 3 variables no pasa."""
+    usar_motor(MotorFalso(respuesta_fija="INM-00473 es crítico porque tiene 88,7 puntos (nivel crítico) por inundación."))
+    res = responder_pregunta("¿Por qué INM-00473 es crítico?")
+    assert res["modo"] == "plantilla"
+    assert "Las 3 variables que más suben su puntaje" in res["respuesta"]
