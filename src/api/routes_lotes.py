@@ -11,6 +11,7 @@ from fastapi import APIRouter, Body, Depends, HTTPException, Query, Request, Res
 from pydantic import BaseModel
 
 from src.api.auth import requiere_funcionario
+from src.rutas import lote_activo
 from src.limpieza.motor import (
     DIR_LOTES,
     DIR_RAW,
@@ -65,7 +66,8 @@ def _clasificar_archivo(campo_form: str, nombre_archivo: str) -> str | None:
 
 @router.get("/api/lotes")
 def api_listar_lotes(_rol: str = Depends(requiere_funcionario)):
-    return {"lotes": listar_lotes()}
+    """Lotes cargados y cuál alimenta hoy el mapa, el plan y la vista ciudadana (lotes/activo.json)."""
+    return {"lotes": listar_lotes(), "activo": lote_activo()}
 
 
 @router.post(

@@ -26,7 +26,9 @@
     try {
       S.estado = await TP.apiFetch("/api/publicacion");
     } catch (e) {
-      S.error = e.detail || "No se pudo leer el estado de la publicación.";
+      S.error = e.status === 404
+        ? "El servidor de este equipo se inició con una versión anterior y no tiene la función de publicar. Deténgalo y vuelva a iniciarlo con «make api»."
+        : (e.detail || "No se pudo leer el estado de la publicación.");
     }
     pintar();
   }
@@ -88,6 +90,16 @@
     const net = est.netlify || {};
     const listo = net.token && net.sitio;
     const datos = (est.datos || []).map((d) => `<li>${E(d.contenido)}</li>`).join("");
+    const intro = `
+      <div>
+        <h1>Publicar la vista ciudadana</h1>
+        <p class="pub-intro">La página «Mi barrio» que consulta la ciudadanía se publica en internet con solo totales por zona y barrio.
+          Este equipo la arma y la sube. El sitio publicado no tiene servidor ni se conecta de vuelta con este equipo.</p>
+      </div>`;
+    if (!S.estado) { // sin estado del servidor no se muestran tarjetas que podrían engañar
+      raiz.innerHTML = intro + pintarResultado();
+      return;
+    }
     raiz.innerHTML = `
       <div>
         <h1>Publicar la vista ciudadana</h1>
