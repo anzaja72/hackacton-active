@@ -21,16 +21,14 @@ import yaml
 from jsonschema import Draft202012Validator
 from shapely.geometry import Point, shape
 
+from src.rutas import DIR_CLEAN, DIR_LOTES, DIR_OUT, DIR_RAW  # noqa: F401  (las reexportan otros módulos)
+
 RAIZ = Path(__file__).resolve().parents[2]
 RUTA_REGLAS = RAIZ / "config" / "reglas_calidad.yaml"
 RUTA_IA_CFG = RAIZ / "config" / "ia_local.yaml"
-RUTA_ZONAS_DEFAULT = RAIZ / "data" / "raw" / "zonas_amenaza.geojson"
 RUTA_SCHEMA_INFORME = RAIZ / "contracts" / "informe_calidad.schema.json"
 RUTA_SCHEMA_BITACORA = RAIZ / "contracts" / "bitacora.schema.json"
-DIR_LOTES = RAIZ / "lotes"
-DIR_CLEAN = RAIZ / "data" / "clean"
-DIR_OUT = RAIZ / "data" / "out"
-DIR_RAW = RAIZ / "data" / "raw"
+RUTA_ZONAS_DEFAULT = DIR_RAW / "zonas_amenaza.geojson"
 
 COLS_BITACORA = [
     "lote", "archivo", "registro", "campo", "valor_anterior", "valor_nuevo",
@@ -629,6 +627,10 @@ def procesar_lote(
                 limpio_v = vs.split(".")[0]
                 inm.at[ix, "codigo_predial"] = limpio_v
                 add_ev("Q80", "inmuebles", rid, "codigo_predial", vs, limpio_v, "bitacora")
+            elif vs != (sin_sep := re.sub(r"[\s\-]", "", vs)) and re.fullmatch(rf"\d{{{largo_pred}}}", sin_sep):
+                # «9999901009 2562105» o «99999-01009-2562105»: el código quedó partido con espacios o guiones
+                inm.at[ix, "codigo_predial"] = sin_sep
+                add_ev("Q80", "inmuebles", rid, "codigo_predial", vs, sin_sep, "bitacora")
             elif not re.fullmatch(rf"\d{{{largo_pred}}}", vs):
                 add_ev("Q80", "inmuebles", rid, "codigo_predial", vs, "", "marca")
 
@@ -741,15 +743,18 @@ def procesar_lote(
                 add_ev("Q73", "eventos", r.id_evento, "latitud/longitud", f"{r.latitud}/{r.longitud}", "fuera de su zona", "marca")
 
     # --- lluvia opcional (Q02 rangos)
+    malas_lluvia: set = set()
     if lluvia_df is not None:
         if "lluvia_mm" in lluvia_df.columns:
             malos_l = lluvia_df["lluvia_mm"].notna() & pd.to_numeric(lluvia_df["lluvia_mm"], errors="coerce").isna()
+            malas_lluvia |= set(lluvia_df.index[malos_l])
             for ix in lluvia_df.index[malos_l]:
                 lid = f"{lluvia_df.at[ix, 'id_estacion']}@{lluvia_df.at[ix, 'fecha_hora']}"
                 add_ev("Q02", "lluvia", lid, "lluvia_mm", lluvia_df.at[ix, "lluvia_mm"], "", "cuarentena")
             lluvia_df["lluvia_mm"] = pd.to_numeric(lluvia_df["lluvia_mm"], errors="coerce")
             for c, (lo, hi) in (cfg["esquema"].get("lluvia", {}).get("rangos") or {}).items():
                 for ix in lluvia_df.index[(lluvia_df[c] < lo) | (lluvia_df[c] > hi)]:
+                    malas_lluvia.add(ix)
                     lid = f"{lluvia_df.at[ix, 'id_estacion']}@{lluvia_df.at[ix, 'fecha_hora']}"
                     add_ev("Q02", "lluvia", lid, c, lluvia_df.at[ix, c], "", "cuarentena")
 
@@ -776,6 +781,11 @@ def procesar_lote(
     ev_q = ev_sin_aux[ev_sin_aux["id_evento"].isin(qe)]
 
     inm_l.to_csv(dir_limpios / "inmuebles.csv", index=False)
+    # Lluvia horaria (opcional): la limpia queda con el lote y la usan las alertas al aprobarlo
+    if lluvia_df is not None and {"id_estacion", "fecha_hora", "lluvia_mm"} <= set(lluvia_df.columns):
+        malas = lluvia_df.index.isin(list(malas_lluvia)) | lluvia_df["lluvia_mm"].isna()
+        lluvia_df[~malas].to_csv(dir_limpios / "lluvia.csv", index=False)
+        lluvia_df[malas].to_csv(dir_cuar / "lluvia.csv", index=False)
     hog_l.to_csv(dir_limpios / "hogares.csv", index=False)
     ev_l.to_csv(dir_limpios / "eventos.csv", index=False)
     inm_q.to_csv(dir_cuar / "inmuebles.csv", index=False)
@@ -813,6 +823,11 @@ def publicar_limpios(dir_lote: Path | str, dir_clean: Path | str | None = None, 
     for f in ("inmuebles.csv", "hogares.csv", "eventos.csv"):
         shutil.copy2(limpios / f, dir_clean / f)
     shutil.copy2(limpios / "eventos.csv", dir_clean / "eventos_historicos.csv")
+    # Lluvia del lote si la trae; si no, se quita la de un lote anterior y las alertas usan la de la red (data/raw)
+    if (limpios / "lluvia.csv").exists():
+        shutil.copy2(limpios / "lluvia.csv", dir_clean / "lluvia.csv")
+    else:
+        (dir_clean / "lluvia.csv").unlink(missing_ok=True)
     orig_geo = dir_lote / "originales" / "zonas_amenaza.geojson"
     fuente_geo = Path(ruta_zonas) if ruta_zonas else (orig_geo if orig_geo.exists() else RUTA_ZONAS_DEFAULT)
     if fuente_geo.exists():

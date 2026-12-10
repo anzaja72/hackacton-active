@@ -1,8 +1,26 @@
 """Privacidad (Ley 1581 de 2012): supresión k<5, enmascaramiento y minimización."""
+import re
 from collections import Counter
 
 K_MIN = 5
 CAMPOS_PRIVADOS = {"id_inmueble", "id_hogar", "latitud", "longitud", "telefono", "telefono_enmascarado", "direccion", "direccion_aprox", "codigo_predial"}
+
+# Rastros de un registro por inmueble o por hogar. Un archivo publicado sin control de acceso
+# (sitio estático o paquete ciudadano) no puede contener ninguno.
+PATRONES_PROHIBIDOS: tuple[tuple[str, str], ...] = (
+    (r"INM-\d", "identificador de inmueble"),
+    (r"HOG-\d", "identificador de hogar"),
+    (r"\"(id_inmueble|ids_inmuebles|id_hogar|hogares|hogares_resumen|direccion|direccion_aprox)\"\s*:", "campo por inmueble u hogar"),
+    (r"\"(lat|lon|latitud|longitud)\"\s*:", "coordenada de un inmueble"),
+    (r"\"type\"\s*:\s*\"(Multi)?Point\"", "geometría de punto"),
+    (r"grupo_sisben|\"sisben\"|tenencia|telefono|jefe_hogar|canal_contacto|acepta_notificaciones", "dato del hogar"),
+)
+_PROHIBIDOS = tuple((re.compile(patron), nombre) for patron, nombre in PATRONES_PROHIBIDOS)
+
+
+def rastros_individuales(texto: str) -> list[str]:
+    """Qué rastros de registros por inmueble u hogar hay en un texto publicado (vacío si ninguno)."""
+    return [f"{nombre} ({m.group(0)[:40]})" for patron, nombre in _PROHIBIDOS if (m := patron.search(texto))]
 
 
 def suprimir(n: int, k: int = K_MIN) -> str | int:

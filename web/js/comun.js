@@ -6,9 +6,11 @@
   "use strict";
 
   /* En Netlify no hay servidor Python: si /api responde 404 o no hay red,
-     se sirven las respuestas ya calculadas en /estatico (datos sintéticos). */
+     se sirven las respuestas ya calculadas en /estatico (datos sintéticos).
+     En el sitio ciudadano publicado (<html data-sitio="publico">) se leen directo de /estatico. */
   const fetchNativo = window.fetch.bind(window);
   const cacheEstatico = {};
+  const SITIO_PUBLICO = document.documentElement.dataset.sitio === "publico";
 
   function respuestaJson(obj, status) {
     return new Response(JSON.stringify(obj), {
@@ -161,6 +163,11 @@
     const url = typeof entrada === "string" ? entrada : entrada && entrada.url;
     const esApi = typeof url === "string" && (url.startsWith("/api/") || url.indexOf("/api/") > 0 && url.indexOf(location.origin) === 0);
     if (!esApi) return fetchNativo(entrada, opciones);
+    if (SITIO_PUBLICO) {
+      const alt = await responderEstatico(url, opciones);
+      if (alt) return alt;
+      return respuestaJson({ detail: "No disponible en el sitio público." }, 404);
+    }
     try {
       const resp = await fetchNativo(entrada, opciones);
       if (resp.ok || resp.status === 400 || resp.status === 401 || resp.status === 403 || resp.status === 422) return resp;
@@ -335,6 +342,7 @@
   // true si hay un servidor propio que responde (en la versión publicada sin servidor no lo hay)
   let _servidorActivo = null;
   async function servidorActivo() {
+    if (SITIO_PUBLICO) return false; // el sitio ciudadano publicado no tiene servidor
     if (_servidorActivo !== null) return _servidorActivo;
     try {
       const r = await fetch("/api/salud");
@@ -781,10 +789,12 @@
       { id: "plan", texto: "Plan", href: "/plan.html", icono: "assignment" },
       { id: "alertas", texto: "Alertas", href: "/alertas.html", icono: "notifications_active" },
       { id: "datos", texto: "Datos", href: "/calidad.html", icono: "fact_check" },
+      { id: "publicar", texto: "Publicar", href: "/publicar.html", icono: "public" },
     ],
     datos: [
       { id: "datos", texto: "Datos", href: "/calidad.html", icono: "fact_check" },
       { id: "versiones", texto: "Versiones", href: "/calidad.html#versiones", icono: "history" },
+      { id: "publicar", texto: "Publicar", href: "/publicar.html", icono: "public" },
       { id: "mapa", texto: "Mapa", href: "/mapa.html", icono: "map" },
       { id: "tablero", texto: "Tablero", href: "/index.html", icono: "dashboard" },
     ],
@@ -799,6 +809,47 @@
       { id: "alertas", texto: "Alertas", href: "/alertas.html", icono: "notifications_active" },
     ],
   };
+
+  /* Cabecera de la vista ciudadana (la que se publica en internet): logo, «Mi barrio» y «Terreno 3D».
+     No enlaza pantallas de funcionario: ese acceso existe solo en el equipo local de la alcaldía. */
+  function renderCabeceraPublica(paginaActiva) {
+    const contenedor = document.getElementById("tp-header-root") || document.querySelector("header.tp-header");
+    if (!contenedor) return;
+    contenedor.classList.add("tp-header");
+    if (!document.querySelector("a.tp-skip") && document.body) {
+      const skip = document.createElement("a");
+      skip.className = "tp-skip";
+      skip.href = "#contenido";
+      skip.textContent = "Saltar al contenido";
+      document.body.insertBefore(skip, document.body.firstChild);
+    }
+    const items = [
+      { id: "barrio", texto: "Mi barrio", href: "/publico.html", icono: "home" },
+      { id: "terreno", texto: "Terreno 3D", href: "/terreno3d.html?vista=publica", icono: "landscape" },
+    ];
+    const navHtml = items
+      .map((it) => {
+        const act = it.id === paginaActiva;
+        return `<a href="${it.href}" class="${act ? "activo" : ""}" ${act ? 'aria-current="page"' : ""}><span class="material-symbols-outlined" aria-hidden="true">${it.icono}</span><span>${it.texto}</span></a>`;
+      })
+      .join("");
+    contenedor.innerHTML = `
+      <div class="tp-header-inner">
+        <div class="tp-brand-nav">
+          <a class="tp-brand" href="/publico.html">
+            <img class="tp-logo" src="/img/alcaldia.png" alt="Alcaldía de Barranquilla">
+            <span class="tp-brand-text">
+              <span class="tp-brand-nombre">Territorio Previene</span>
+              <span class="tp-brand-sub">Prototipo · datos sintéticos</span>
+            </span>
+          </a>
+          <nav class="tp-nav" aria-label="Navegación de la vista ciudadana">${navHtml}</nav>
+        </div>
+        <div class="tp-header-actions">
+          <span class="tp-chip-vista tp-chip-vista--publica" id="tp-chip-vista"><span aria-hidden="true">○</span> Vista pública · datos por zona</span>
+        </div>
+      </div>`;
+  }
 
   function renderBarraSuperior(paginaActiva, opciones) {
     const opts = opciones || {};
@@ -1175,6 +1226,7 @@
     limpiarTextoReglaSinCodigo,
     obtenerBanderas,
     renderBarraSuperior,
+    renderCabeceraPublica,
     actualizarEstadoHeader,
     aplicarConfigTailwind,
   };

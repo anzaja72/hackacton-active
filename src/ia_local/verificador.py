@@ -14,7 +14,7 @@ from pathlib import Path
 from typing import Any
 
 from .enrutador import MENSAJE_GUIA, detectar_alcance, enrutar, normalizar_texto
-from .hechos import catalogo_barrios, describir_alcance, obtener_hechos
+from .hechos import catalogo_barrios, catalogo_localidades, describir_alcance, obtener_hechos
 from .motor import (
     ErrorMotorIA,
     cargar_config,
@@ -152,7 +152,7 @@ def alcance_ok(respuesta: str, hechos: list[dict[str, Any]]) -> bool:
         for palabra in re.findall(r"[A-ZÁÉÍÓÚÑ][\wáéíóúñ]*", m.group(1)):
             if normalizar_texto(palabra) not in palabras_blob:
                 return False
-    for loc in _LOCALIDADES_NOMBRE:
+    for loc in sorted(set(_LOCALIDADES_NOMBRE) | set(catalogo_localidades())):
         nl = normalizar_texto(loc)
         if nl in resp_n and nl not in blob_n:
             return False

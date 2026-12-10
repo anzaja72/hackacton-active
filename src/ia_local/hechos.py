@@ -13,6 +13,8 @@ import re
 from pathlib import Path
 from typing import Any
 
+from src.rutas import DIR_LOTES, DIR_OUT, lote_activo, ruta_zonas
+
 RAIZ = Path(__file__).resolve().parents[2]
 
 # Etiquetas visibles (decisión de producto): el valor interno no cambia.
@@ -105,7 +107,7 @@ _CACHE_INM: dict[str, Any] = {"mtime": None, "datos": None}
 
 def inmuebles_cacheados() -> tuple[list[dict[str, Any]], str]:
     """Inmuebles del modelo con caché por fecha de archivo (el asistente los consulta a menudo)."""
-    ruta = RAIZ / "data" / "out" / "resultados_inmuebles.csv"
+    ruta = DIR_OUT / "resultados_inmuebles.csv"
     try:
         marca = ruta.stat().st_mtime
     except OSError:
@@ -123,6 +125,15 @@ def catalogo_barrios() -> list[str]:
     except Exception:
         return []
     return sorted({r["barrio"] for r in inm if r.get("barrio")})
+
+
+def catalogo_localidades() -> list[str]:
+    """Nombres de localidad presentes en los resultados del lote activo."""
+    try:
+        inm, _ = inmuebles_cacheados()
+    except Exception:
+        return []
+    return sorted({r["localidad"] for r in inm if r.get("localidad")})
 
 
 def describir_alcance(params: dict[str, Any]) -> str:
@@ -154,7 +165,7 @@ def _frase_alcance(params: dict[str, Any]) -> str:
 
 
 def _cargar_zonas_info() -> dict[str, dict[str, Any]]:
-    ruta = RAIZ / "data" / "raw" / "zonas_amenaza.geojson"
+    ruta = ruta_zonas()
     zonas: dict[str, dict[str, Any]] = {}
     if not ruta.exists():
         return zonas
@@ -176,11 +187,11 @@ def _cargar_zonas_info() -> dict[str, dict[str, Any]]:
 
 def _cargar_plan() -> tuple[list[dict[str, Any]], str]:
     candidatos = [
-        (RAIZ / "data" / "out" / "plan_por_grupo.json", "Plan por zona (data/out)"),
-        (RAIZ / "data" / "out" / "plan_por_grupo.csv", "Plan por zona (data/out)"),
+        (DIR_OUT / "plan_por_grupo.json", "Plan por zona (data/out)"),
+        (DIR_OUT / "plan_por_grupo.csv", "Plan por zona (data/out)"),
         (
             RAIZ / "ref" / "resultados_preliminares" / "plan_por_grupo.csv",
-            "Plan por zona · lote sample",
+            f"Plan por zona · lote {lote_activo()}",
         ),
     ]
     for ruta, etiqueta in candidatos:
@@ -232,10 +243,10 @@ def _parsear_explicacion(fila: dict[str, Any]) -> list[tuple[str, float]]:
 
 def _cargar_inmuebles() -> tuple[list[dict[str, Any]], str]:
     candidatos = [
-        (RAIZ / "data" / "out" / "resultados_inmuebles.csv", "Modelo de riesgo por inmueble"),
+        (DIR_OUT / "resultados_inmuebles.csv", "Modelo de riesgo por inmueble"),
         (
             RAIZ / "ref" / "resultados_preliminares" / "resultados_inmuebles.csv",
-            "Modelo de riesgo por inmueble · lote sample",
+            f"Modelo de riesgo por inmueble · lote {lote_activo()}",
         ),
     ]
     for ruta, etiqueta in candidatos:
@@ -275,7 +286,7 @@ def _cargar_inmuebles() -> tuple[list[dict[str, Any]], str]:
 
 
 def _cargar_indicadores() -> tuple[dict[str, Any], str]:
-    ruta_out = RAIZ / "data" / "out" / "indicadores.json"
+    ruta_out = DIR_OUT / "indicadores.json"
     if ruta_out.exists():
         d = json.loads(ruta_out.read_text(encoding="utf-8"))
         por_nivel = d["por_nivel"]
@@ -314,18 +325,16 @@ def _cargar_indicadores() -> tuple[dict[str, Any], str]:
         "reubicados": int(mc["de_ellos_reubicados"]),
         "personas_salen_completo": int(mc["personas_que_salen_de_critico"]),
         "personas_salen_mitad": int(mm["personas_que_salen_de_critico"]),
-    }, "Indicadores del plan · lote sample"
+    }, f"Indicadores del plan · lote {lote_activo()}"
 
 
 def _cargar_calidad() -> tuple[dict[str, Any], str]:
+    # Primero el lote aprobado (lotes/activo.json); luego el de ejemplo
+    activo = lote_activo()
     candidatos: list[tuple[Path, str]] = [
-        (RAIZ / "lotes" / "sample" / "informe_calidad.json", "Informe de calidad · lote sample"),
+        (DIR_LOTES / activo / "informe_calidad.json", f"Informe de calidad · lote {activo}"),
+        (DIR_LOTES / "sample" / "informe_calidad.json", "Informe de calidad · lote sample"),
     ]
-    dir_lotes = RAIZ / "lotes"
-    if dir_lotes.exists():
-        for sub in sorted(dir_lotes.glob("*/informe_calidad.json"), reverse=True):
-            if sub != candidatos[0][0]:
-                candidatos.insert(0, (sub, f"Informe de calidad · lote {sub.parent.name}"))
     candidatos.append(
         (
             RAIZ / "ref" / "lotes" / "sample" / "informe_calidad.json",

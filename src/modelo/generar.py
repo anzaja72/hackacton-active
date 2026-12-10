@@ -15,14 +15,13 @@ from jsonschema import Draft202012Validator
 from shapely.geometry import Point, shape
 
 from src.modelo import risk_model as rm
+from src.rutas import DIR_CLEAN, DIR_OUT, DIR_RAW
 
 RAIZ = Path(__file__).resolve().parents[2]
-DIR_CLEAN = RAIZ / "data" / "clean"
 DIR_FALLBACK = RAIZ / "ref" / "lotes" / "sample" / "limpios"  # solo si data/clean/ aún no existe
-DIR_OUT = RAIZ / "data" / "out"
 RUTA_PESOS = RAIZ / "config" / "pesos.yaml"
 RUTA_SCHEMA = RAIZ / "contracts" / "inmueble_resultado.schema.json"
-RUTA_ZONAS = RAIZ / "data" / "raw" / "zonas_amenaza.geojson"
+RUTA_ZONAS = DIR_RAW / "zonas_amenaza.geojson"  # solo si el lote no trae zonas
 
 
 def cargar_pesos(ruta=RUTA_PESOS):

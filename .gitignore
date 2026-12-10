@@ -33,3 +33,7 @@ modelos/
 checkpoints/
 # Video del recorrido: dependencias de Remotion. El mp4 sí se puede versionar.
 video/recorrido/node_modules/
+# Vista ciudadana armada por el equipo local (make publico) y bitácora de publicaciones (quién publicó)
+sitio_publico/
+sitio_publico.tmp/
+data/publicaciones/

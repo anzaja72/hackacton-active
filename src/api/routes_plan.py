@@ -8,7 +8,8 @@ from pydantic import BaseModel, Field
 from src.api import routes_datos
 from src.api.auth import requiere_funcionario
 from src.modelo import risk_model as rm
-from src.modelo.generar import RUTA_ZONAS, cargar_pesos, preparar_filas
+from src.modelo.generar import cargar_pesos, preparar_filas
+from src.rutas import ruta_zonas
 from src.plan import simulador
 from src.plan.generar import ejecutar_plan
 from src.plan.reglas import agrupar_plan
@@ -42,7 +43,7 @@ class SolicitudSimulacion(BaseModel):
 
 
 def _nombres_zona() -> dict[str, str]:
-    geo = json.loads(RUTA_ZONAS.read_text(encoding="utf-8"))
+    geo = json.loads(ruta_zonas().read_text(encoding="utf-8"))
     return {
         f["properties"]["id_zona"]: f["properties"].get("nombre_zona", f["properties"]["id_zona"])
         for f in geo["features"] if f["properties"].get("elemento") == "zona"

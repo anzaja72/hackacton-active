@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="es-CO">
+<head>
+  <meta charset="utf-8">
+  <link rel="icon" href="/img/favicon.svg" type="image/svg+xml">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Publicar vista ciudadana · Territorio Previene</title>
+  <link rel="stylesheet" href="/css/tokens.css">
+  <link rel="stylesheet" href="/css/app.css">
+  <style>
+    .pub-wrap { max-width: 960px; margin: 0 auto; padding: 24px 20px 40px; display: grid; gap: 16px; }
+    .pub-wrap h1 { margin: 0; font-size: 26px; line-height: 32px; font-weight: 700; }
+    .pub-wrap h2 { margin: 0 0 8px; font-size: 18px; font-weight: 700; }
+    .pub-wrap p { margin: 0; line-height: 1.5; }
+    .pub-intro { color: var(--texto-2); font-size: 16px; }
+    .pub-tarjeta { background: #fff; border: 1px solid var(--borde); border-radius: 10px; padding: 16px 18px; }
+    .pub-dl { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; margin: 0; }
+    .pub-dl dt { font-weight: 600; color: var(--texto-2); }
+    .pub-dl dd { margin: 0; }
+    .pub-lista { margin: 0; padding-left: 20px; display: grid; gap: 4px; }
+    .pub-no { color: var(--texto-2); margin-top: 8px; }
+    .pub-acciones { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    .pub-btn { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; border-radius: 8px;
+      font-weight: 700; font-size: 15px; cursor: pointer; text-decoration: none; border: 1px solid var(--borde); background: #fff; color: var(--marca); }
+    .pub-btn--pri { background: #002E87; border-color: #002E87; color: #fff; }
+    .pub-btn[disabled] { opacity: .5; cursor: not-allowed; }
+    .pub-aviso { border-radius: 8px; padding: 10px 14px; font-size: 15px; }
+    .pub-aviso--ok { background: #ECFDF3; border: 1px solid #A6F4C5; color: #05603A; }
+    .pub-aviso--alerta { background: #FFFAEB; border: 1px solid #FEDF89; color: #93370D; }
+    .pub-aviso--error { background: #FEF3F2; border: 1px solid #FECDCA; color: #912018; }
+    .pub-tabla { width: 100%; border-collapse: collapse; font-size: 14px; }
+    .pub-tabla th, .pub-tabla td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--borde); vertical-align: top; }
+    .pub-tabla th { color: var(--texto-2); font-weight: 600; }
+    .pub-mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; word-break: break-all; }
+    @media (max-width: 640px) { .pub-dl { grid-template-columns: 1fr; } .pub-tabla { font-size: 13px; } }
+  </style>
+</head>
+<body class="bg-surface text-on-surface antialiased">
+  <header id="tp-header-root" class="tp-header"></header>
+  <main id="contenido" tabindex="-1">
+    <div class="pub-wrap" id="raiz-publicar" aria-live="polite">
+      <div class="tp-estado-carga" role="status"><div class="tp-spinner" aria-hidden="true"></div><p>Cargando…</p></div>
+    </div>
+  </main>
+  <script src="/js/comun.js"></script>
+  <script src="/js/publicar.js"></script>
+</body>
+</html>

@@ -58,11 +58,30 @@ def normalizar_texto(texto: str) -> str:
     return re.sub(r"\s+", " ", sin_tildes.casefold()).strip()
 
 
+def _claves_localidad(nombre: str) -> list[str]:
+    """«Localidad Norte-Centro Histórico» -> ["norte centro historico", "norte"] (lo que alguien escribiría)."""
+    base = re.sub(r"^localidad\s+", "", normalizar_texto(nombre))
+    claves = [re.sub(r"[-_/]+", " ", base).strip()]
+    if "-" in base:
+        claves.append(base.split("-")[0].strip())
+    return [c for c in claves if c]
+
+
 def _detectar_localidad(t: str) -> str | None:
-    # Evaluar primero nombres compuestos ('suroccidente', 'suroriente') antes que 'occidente'
-    for clave in ("suroccidente", "suroriente", "norte", "centro", "occidente"):
-        if re.search(rf"\b{clave}\b", t):
-            return _LOCALIDADES[clave]
+    """Localidad nombrada en la pregunta, según las localidades del lote activo (o las del ejemplo)."""
+    try:
+        from .hechos import catalogo_localidades
+
+        nombres = catalogo_localidades()
+    except Exception:
+        nombres = []
+    if not nombres:
+        nombres = list(_LOCALIDADES.values())
+    # Primero las claves más largas: «suroccidente» antes que «occidente», «norte centro historico» antes que «norte»
+    candidatos = sorted(((c, n) for n in nombres for c in _claves_localidad(n)), key=lambda x: -len(x[0]))
+    for clave, nombre in candidatos:
+        if re.search(rf"\b{re.escape(clave)}\b", t):
+            return nombre
     return None
 
 

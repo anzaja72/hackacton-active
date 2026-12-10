@@ -42,7 +42,7 @@ Sobre el lote base del reto (`sample`), el componente procesó 915 inmuebles de 
 ## 4. Canales de entrega y notificaciones
 
 - **Tablero y mapa para funcionarios:** tablero ejecutivo (P0), mapa y lista priorizada (P1/P2), plan por zona (P3), pantalla de calidad (P5), alertas de lluvia (P6) y agenda de visitas de campo (M1).
-- **Portal ciudadano («Mi barrio», C1):** componente web embebible en el portal de la alcaldía con resumen agregado por zona y barrio, sin puntos individuales.
+- **Portal ciudadano («Mi barrio», C1):** sitio estático con el logo de la alcaldía, publicado en internet (Netlify) o embebible en el portal de la alcaldía, con resumen agregado por zona y barrio, sin puntos individuales ni acceso de funcionarios. El equipo local lo arma y lo sube desde la pantalla **Publicar** (o `make publicar`) en un solo sentido: el sitio publicado no tiene servidor ni se conecta con el equipo local. Antes de subirlo se revisa con una lista cerrada de archivos y se buscan identificadores, coordenadas o datos de hogar; si aparece alguno, no se publica.
 - **Ficha familiar impresa (C2):** hoja única A4 en blanco y negro generada por el funcionario para entregar en visita domiciliaria, con nivel, 3 razones en lenguaje claro y guía *Antes / Durante / Después*, sin incluir SISBÉN, tenencia, nombre, documento ni teléfono.
 - **Notificaciones por zona (`POST /api/notificaciones/simular`):** arquitectura con adaptador desacoplado por canal (SMS, WhatsApp o correo institucional). En el prototipo las notificaciones son simuladas y se registran en `logs/notificaciones.log` únicamente para hogares con `acepta_notificaciones == True` (**992 de 1.220 hogares**).
 
