@@ -5,7 +5,9 @@ import { OrbitControls } from "/vendor/three/OrbitControls.js";
 const esc = TP.escapar;
 const $ = (id) => document.getElementById(id);
 const q = new URLSearchParams(location.search);
-if (q.get("vista") === "publica") TP.establecerRol("publico", { silencioso: true });
+// Vista ciudadana: por enlace (?vista=publica) o porque es el sitio publicado (data-sitio="publico").
+const VISTA_PUBLICA = q.get("vista") === "publica" || document.documentElement.dataset.sitio === "publico";
+if (VISTA_PUBLICA) TP.establecerRol("publico", { silencioso: true });
 
 const COLOR_TIPO = {
   inundacion: "#1D4ED8",
@@ -50,6 +52,14 @@ const estado = {
 };
 
 function pintarBarra() {
+  if (VISTA_PUBLICA) {
+    // Sin enlaces a pantallas de funcionario: el mapa por inmueble vive solo en el equipo local.
+    TP.renderCabeceraPublica("terreno");
+    document.querySelectorAll(".t3-mapa").forEach((a) => a.remove());
+    const sinWebgl = $("t3-sin-webgl");
+    if (sinWebgl) sinWebgl.innerHTML = 'Este equipo no puede mostrar el terreno en 3D. Use la página <a href="/publico.html">Mi barrio</a>.';
+    return;
+  }
   TP.renderBarraSuperior("terreno", {
     onCambioRol() {
       estado.publico = TP.obtenerRol() === "publico";

@@ -23,6 +23,7 @@ from src.ia_local.motor import (
     restaurar_motor,
     usar_motor,
 )
+from src.rutas import DIR_OUT
 from src.ia_local.sugerencias import limpiar_cache_sugerencias, sugerir
 from src.ia_local.verificador import (
     RUTA_LOG,
@@ -84,7 +85,7 @@ def test_10_preguntas_enrutadas_sin_ia_y_hechos_esperados():
         for texto in caso.get("respuesta_no_contiene", []):
             assert texto not in datos["plantilla"], f"{caso['id']}: sobra {texto!r}"
 
-    # Las 8 intenciones quedan cubiertas por las preguntas de referencia
+    # Las 9 intenciones quedan cubiertas por las preguntas de referencia
     assert intenciones_vistas == set(INTENCIONES)
 
 
@@ -438,7 +439,7 @@ def test_cero_dependencias_o_imports_de_ia_en_la_nube():
 # ---------------------------------------------------------------------------
 
 def _total_criticos_menores_5() -> int:
-    with open(RAIZ / "data" / "out" / "resultados_inmuebles.csv", encoding="utf-8", newline="") as f:
+    with open(DIR_OUT / "resultados_inmuebles.csv", encoding="utf-8", newline="") as f:
         return sum(int(float(r["menores_5"] or 0)) for r in csv.DictReader(f) if r["nivel"] == "critico")
 
 
@@ -450,7 +451,7 @@ def test_ninos_por_incendio_no_es_el_total_de_todas_las_amenazas():
     jsonschema.validate(instance=res, schema=SCHEMA_RESPUESTA)
     assert res["intencion"] == "vulnerables_critico"
     por_tipo = {}
-    with open(RAIZ / "data" / "out" / "resultados_inmuebles.csv", encoding="utf-8", newline="") as f:
+    with open(DIR_OUT / "resultados_inmuebles.csv", encoding="utf-8", newline="") as f:
         for r in csv.DictReader(f):
             if r["nivel"] == "critico":
                 por_tipo[r["tipo_amenaza"]] = por_tipo.get(r["tipo_amenaza"], 0) + int(float(r["menores_5"] or 0))
@@ -607,7 +608,7 @@ def test_minimo_de_evaluacion_es_el_80_por_ciento_redondeado_hacia_arriba():
     assert minimo_aprobados(13) == 11
     assert minimo_aprobados(10) == 8
     assert minimo_aprobados(11) == 9
-    assert minimo_aprobados(len(FIXTURE_PREGUNTAS)) == 11
+    assert minimo_aprobados(len(FIXTURE_PREGUNTAS)) == 12
 
 
 def test_evaluacion_aplica_respuesta_contiene_y_no_contiene_a_la_respuesta_final():

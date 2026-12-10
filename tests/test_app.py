@@ -11,9 +11,10 @@ from src.api.app import app
 
 RAIZ = Path(__file__).resolve().parents[1]
 WEB = RAIZ / "web"
+from src.rutas import DIR_OUT  # noqa: E402
 
 pytestmark = pytest.mark.skipif(
-    not (RAIZ / "data/out/indicadores.json").exists(),
+    not (DIR_OUT / "indicadores.json").exists(),
     reason="ejecute make datos modelo plan",
 )
 

@@ -6,12 +6,12 @@
   "use strict";
 
   TP.asegurarSesionInicial(true);
+  // Esta página se publica en internet: cabecera ciudadana, sin acceso de funcionarios.
+  TP.renderCabeceraPublica("barrio");
 
   const raiz = document.getElementById("raiz-publico");
   const NIVELES = ["critico", "alto", "medio", "bajo"];
-  const ESTADO = { resumen: null, geo: null, cauces: [], alertas: null, estilos: null, barrio: null, mapa: null, pestana: "antes", fechaLote: "" };
-
-  // «Acceso funcionarios» es un enlace simple a /ingresar.html: pide usuario y clave antes de mostrar la vista de funcionario.
+  const ESTADO = { resumen: null, geo: null, cauces: [], alertas: null, estilos: null, barrio: null, mapa: null, pestana: "antes", fechaLote: "", fechaPublicacion: "" };
 
   // Nivel en palabras de todos los días
   const FRASE_NIVEL = {
@@ -67,13 +67,14 @@
   async function iniciar() {
     pintarCarga(raiz, "Cargando información de los barrios…");
     try {
-      const [resumen, geo, zonas, alertas, estilos, calidad] = await Promise.allSettled([
+      const [resumen, geo, zonas, alertas, estilos, calidad, publicacion] = await Promise.allSettled([
         obtenerPublico("/api/publico/resumen"),
         obtenerPublico("/api/publico/zonas.geojson"),
         obtenerPublico("/api/zonas"),
         obtenerPublico("/api/alertas"),
         window.TPMapa ? window.TPMapa.cargarEstilos() : Promise.resolve(null),
         obtenerPublico("/api/publico/calidad"),
+        obtenerPublico("/api/publico/publicacion"),
       ]);
       if (resumen.status !== "fulfilled") throw resumen.reason;
       ESTADO.resumen = resumen.value;
@@ -82,6 +83,8 @@
       ESTADO.alertas = alertas.status === "fulfilled" ? alertas.value : null;
       ESTADO.estilos = estilos.status === "fulfilled" ? estilos.value : null;
       ESTADO.fechaLote = calidad.status === "fulfilled" && calidad.value ? fechaIsoLarga(calidad.value.fecha) : "";
+      ESTADO.fechaPublicacion =
+        publicacion.status === "fulfilled" && publicacion.value ? fechaIsoLarga(publicacion.value.publicado_en) : "";
     } catch (err) {
       pintarError(raiz, err instanceof TypeError ? "No hay conexión; intente de nuevo." : "No se pudo cargar la información. Intente de nuevo.");
       return;
@@ -116,7 +119,9 @@
       </div>
       <div id="pub-resultado" class="space-y-6" aria-live="polite"></div>
       <p class="text-base border border-outline-variant rounded-lg p-3 bg-surface-container-lowest"><span class="material-symbols-outlined" style="font-size:22px" aria-hidden="true">shield</span> Esta página no muestra casas ni personas: solo totales por zona. Si son menos de 5, dice «menos de 5».</p>
-      <p id="pub-fuente" class="text-base text-on-surface-variant">Fuente: datos sintéticos del reto · fecha del lote ${esc(ESTADO.fechaLote || "[dato de la API]")}</p>`;
+      <p id="pub-fuente" class="text-base text-on-surface-variant">Fuente: datos sintéticos del reto · fecha del lote ${esc(ESTADO.fechaLote || "sin fecha")}${
+        ESTADO.fechaPublicacion ? ` · actualizado por la alcaldía el ${esc(ESTADO.fechaPublicacion)}` : ""
+      }</p>`;
     pintarAviso();
     if (TP.renderPie) TP.renderPie();
     const inp = document.getElementById("pub-buscar");

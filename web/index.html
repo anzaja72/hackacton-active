@@ -112,8 +112,9 @@
     /* P0: cuadrícula de alto fijo para que quepa en 1440x900 sin scroll */
     /* Cabecera + contenido + pie comparten los 100vh: el pie común cuenta y no hay scroll vertical */
     body.p0-body { display: flex; flex-direction: column; height: 100vh; }
-    #contenido { width: 100%; max-width: 1400px; margin: 0 auto; padding: 10px 20px 8px; flex: 1 1 auto; min-height: 560px; box-sizing: border-box; }
-    .p0-grid { height: 100%; display: grid; grid-template-rows: auto auto minmax(0, 1fr) auto; gap: 10px; }
+    /* En pantallas bajas (menos de ~900 px) no se aplasta: la fila del medio guarda 300 px y la página se desplaza */
+    #contenido { width: 100%; max-width: 1400px; margin: 0 auto; padding: 10px 20px 8px; flex: 1 0 auto; min-height: 760px; box-sizing: border-box; }
+    .p0-grid { height: 100%; display: grid; grid-template-rows: auto auto minmax(300px, 1fr) auto; gap: 10px; }
     .p0-h1 { margin: 0; padding: 10px 16px; font-size: 20px; line-height: 28px; font-weight: 600; }
     .p0-h1 .z { color: var(--marca); font-weight: 700; }
     .p0-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }

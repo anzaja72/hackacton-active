@@ -35,7 +35,7 @@ QVAC no trae autenticación de usuarios (solo una API key compartida para su ser
 - Añadir otro usuario: `.venv-qvac/bin/python scripts/crear_usuario.py nombre.apellido` (pide la clave sin mostrarla) e imprime `FUNCIONARIO_USUARIO` y `FUNCIONARIO_CLAVE_HASH` (`sal$hash`) para pegar en `.env`; con `--json` imprime la entrada para `config/usuarios.json`.
 - Token de servicio para scripts y pruebas: solo existe si se define `FUNCIONARIO_TOKEN` en el entorno o en `.env`. Las pruebas lo definen en `tests/conftest.py`.
 - API: `POST /api/sesion` (`usuario`, `clave`) devuelve `token`; `GET /api/sesion` informa el rol; `DELETE /api/sesion` cierra la sesión. El token se envía como `Authorization: Bearer …`.
-- En la versión publicada sin servidor (Netlify) solo se valida el usuario de demostración en el navegador y la pantalla lo avisa: **ese acceso no protege los datos**.
+- En internet (Netlify) **solo se publica la vista ciudadana** («Mi barrio» y «Terreno 3D», con totales por zona y barrio). No hay acceso de funcionarios en el sitio publicado: todo lo demás corre en el equipo local. Ver [Publicar la vista ciudadana](docs/publicacion.md).
 
 > **Modo sin QVAC:** si no instala `requirements-ia.txt` o fija `activo: false` en `config/ia_local.yaml`, la aplicación funciona por completo degradando el asistente a plantillas deterministas verificadas y las sugerencias de limpieza a similitud de texto (`difflib`).
 
@@ -49,7 +49,9 @@ QVAC no trae autenticación de usuarios (solo una API key compartida para su ser
 | `make modelo` | Calcula `data/out/resultados_inmuebles.csv` y `.geojson` con puntajes `0–100` y explicabilidad top-3 |
 | `make plan` | Agrupa los `53` grupos del plan, calcula metas completo/mitad y validación histórica (`indicadores.json`) |
 | `make api` | Inicia FastAPI + interfaz estática en `http://localhost:8000` |
-| `make test` | Ejecuta la suite de pruebas con `pytest` |
+| `make test` | Ejecuta la suite de pruebas con `pytest`. Las pruebas arman el lote de ejemplo en una carpeta temporal: no dependen del lote aprobado en el equipo ni lo modifican |
+| `make publico` | Arma `sitio_publico/` (solo la vista ciudadana con totales por zona y barrio) y revisa que no lleve datos por inmueble ni por hogar |
+| `make publicar` | Igual que `make publico` y además lo sube a Netlify (`NETLIFY_AUTH_TOKEN` y `NETLIFY_SITE_ID` en `.env`); también desde la pantalla **Publicar** |
 | `make evaluar-ia` | Evalúa las 13 preguntas de referencia (`tests/fixtures/preguntas_ia.yaml`) con el modelo real en caché QVAC |
 | `make ensayo-sin-conexion` | Dicta, corrige, guarda y explica una visita con QVAC, sin salida a internet (macOS) |
 | `make ajuste-datos` | Experimento LoRA: `data/ajuste/train.jsonl` y `eval.jsonl` desde el lote sintético |
@@ -72,6 +74,7 @@ QVAC no trae autenticación de usuarios (solo una API key compartida para su ser
 
 - [Documento de integración institucional (≤ 3 páginas)](docs/integracion.md)
 - [Arquitectura local y topología P2P (Reto QVAC)](docs/arquitectura.md)
+- [Publicar la vista ciudadana en internet (Netlify)](docs/publicacion.md)
 - [Qué hace cada pantalla y qué puntúa](docs/funcionalidades.md)
 - [Guía de IA local con QVAC](docs/ia_local.md)
 - [Ajuste fino LoRA del asistente (experimento)](docs/ajuste_fino.md)

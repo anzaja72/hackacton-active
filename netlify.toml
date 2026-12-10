@@ -1,10 +1,12 @@
-# Sitio estático. La API de Python no corre en Netlify:
-# web/js/comun.js sirve /estatico cuando /api no responde.
+# Netlify publica SOLO la vista ciudadana («Mi barrio» y «Terreno 3D»): totales por zona y barrio.
+# El resto de la aplicación (funcionarios, datos por inmueble y hogares, IA con QVAC) corre en el equipo local.
+# La carpeta la arma el equipo local con `make publico` o desde la pantalla «Publicar» (/publicar.html),
+# que también la sube con la API de Netlify. Ver docs/publicacion.md.
 [build]
-  publish = "web"
+  publish = "sitio_publico"
 
 [[redirects]]
   from = "/"
-  to = "/inicio.html"
+  to = "/publico.html"
   status = 200
   force = true

@@ -19,7 +19,7 @@ from fastapi.testclient import TestClient
 
 from src.api import auth
 from src.api.app import app
-from src.privacidad import suprimir
+from src.privacidad import PATRONES_PROHIBIDOS, suprimir
 
 RAIZ = Path(__file__).resolve().parents[1]
 DESTINO = RAIZ / "web" / "estatico"
@@ -58,15 +58,7 @@ RECURSOS_PERMITIDOS: tuple[tuple[str, str], ...] = (
 )
 _PERMITIDOS = tuple(re.compile(patron) for patron, _ in RECURSOS_PERMITIDOS)
 
-# Rastros de un registro por inmueble o por hogar. Si aparecen, el paquete no se publica.
-PATRONES_PROHIBIDOS: tuple[tuple[str, str], ...] = (
-    (r"INM-\d", "identificador de inmueble"),
-    (r"HOG-\d", "identificador de hogar"),
-    (r"\"(id_inmueble|ids_inmuebles|id_hogar|hogares|hogares_resumen|direccion|direccion_aprox)\"\s*:", "campo por inmueble u hogar"),
-    (r"\"(lat|lon|latitud|longitud)\"\s*:", "coordenada de un inmueble"),
-    (r"\"type\"\s*:\s*\"(Multi)?Point\"", "geometría de punto"),
-    (r"grupo_sisben|\"sisben\"|tenencia|telefono|jefe_hogar|canal_contacto|acepta_notificaciones", "dato del hogar"),
-)
+# Rastros de un registro por inmueble o por hogar (definidos en src/privacidad). Si aparecen, no se publica.
 _PROHIBIDOS = tuple((re.compile(patron), nombre) for patron, nombre in PATRONES_PROHIBIDOS)
 
 

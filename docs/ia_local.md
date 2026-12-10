@@ -52,7 +52,7 @@ Una vez descargados, la carga desde el caché local en disco funciona **sin cone
 
 El panel P7 (`web/js/asistente.js`) atiende únicamente al rol **funcionario** (`POST /api/ia/preguntar`, HTTP `401` sin token) y se oculta en la vista pública. Sigue cuatro pasos en `src/ia_local/`:
 
-1. **Enrutamiento (`src/ia_local/enrutador.py`):** clasifica por reglas deterministas (normalización sin tildes, códigos `INM-#####` y `Z[IDF]-##`, localidades, tipos de amenaza y medidas) en una de **8 intenciones**:
+1. **Enrutamiento (`src/ia_local/enrutador.py`):** clasifica por reglas deterministas (normalización sin tildes, códigos `INM-#####` y `Z[IDF]-##`, localidades, tipos de amenaza y medidas) en una de **9 intenciones**:
    - `zonas_prioritarias` (filtros opcionales: `localidad`, `tipo_amenaza`, `medida`)
    - `meta_plan` (efecto completo y mitad)
    - `por_que_inmueble` (`id_inmueble`)
@@ -61,7 +61,8 @@ El panel P7 (`web/js/asistente.js`) atiende únicamente al rol **funcionario** (
    - `construcciones_sin_visita`
    - `alertas_lluvia` (filtro opcional: `id_zona`)
    - `calidad_lote`
-   - **Orquestación con herramientas (`completion_orchestrate`):** cuando ninguna regla coincide y `activo: true`, `motor.orquestar()` invoca `completion_orchestrate` del SDK de QVAC entregando las 8 intenciones como herramientas declaradas con esquema JSON y `max_tool_turns=2`. Si la pregunta no corresponde al dominio territorial, devuelve `FUERA_DE_ALCANCE` y se muestra el mensaje guía con 3 ejemplos.
+   - `inmuebles_por_localidad` (inmuebles en riesgo crítico y alto por localidad o de una localidad; filtros opcionales: `localidad`, `tipo_amenaza`, `barrio`)
+   - **Orquestación con herramientas (`completion_orchestrate`):** cuando ninguna regla coincide y `activo: true`, `motor.orquestar()` invoca `completion_orchestrate` del SDK de QVAC entregando las 9 intenciones como herramientas declaradas con esquema JSON y `max_tool_turns=2`. Si la pregunta no corresponde al dominio territorial, devuelve `FUERA_DE_ALCANCE` y se muestra el mensaje guía con 3 ejemplos.
 2. **Extracción de hechos (`src/ia_local/hechos.py`):** lee directamente de `data/out/`, `data/clean/`, `lotes/` o módulos internos (sin llamadas HTTP) y entrega una lista `{dato, valor, fuente}` sanitizada. Bloquea mediante expresión regular cualquier término prohibido (`sisben`, `tenencia`, `id_hogar`, `telefono`, `HOG-###`).
 3. **Redacción (`src/ia_local/motor.py`):** el singleton `_MotorQVAC` mantiene un bucle `asyncio` dedicado en memoria y redacta en máximo 3 frases en español usando solo los hechos entregados (`/no_think`, limpiando etiquetas `<think>` si aparecen).
 4. **Verificación es-CO y anti-alucinación (`src/ia_local/verificador.py`):**

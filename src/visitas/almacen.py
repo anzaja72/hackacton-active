@@ -14,9 +14,11 @@ import threading
 from pathlib import Path
 from typing import Any
 
+from src.rutas import DIR_DATOS
+
 RAIZ = Path(__file__).resolve().parents[2]
 # Fuera del repositorio (.gitignore). TP_DIR_VISITAS permite ensayar sin tocar las notas reales.
-DIR_VISITAS = Path(os.environ.get("TP_DIR_VISITAS") or RAIZ / "data" / "visitas")
+DIR_VISITAS = Path(os.environ.get("TP_DIR_VISITAS") or DIR_DATOS / "visitas")
 ARCHIVO = "notas.jsonl"
 ESTADO_PENDIENTE = "pendiente_de_revision_tecnica"
 ORIGENES = ("dictado_qvac", "manual")

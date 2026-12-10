@@ -14,7 +14,7 @@ from pathlib import Path
 from typing import Any
 
 from .enrutador import MENSAJE_GUIA, detectar_alcance, enrutar, normalizar_texto
-from .hechos import catalogo_barrios, describir_alcance, obtener_hechos
+from .hechos import catalogo_barrios, catalogo_localidades, describir_alcance, obtener_hechos
 from .motor import (
     ErrorMotorIA,
     cargar_config,
@@ -112,7 +112,9 @@ _LOCALIDADES_NOMBRE = (
 
 # Intenciones en las que el tipo de amenaza, la zona, el barrio o la localidad de la pregunta
 # cambian la cifra. En las demás (p. ej. alertas de lluvia) el filtro no aplica al dato.
-INTENCIONES_CON_ALCANCE = {"zonas_prioritarias", "vulnerables_critico", "meta_plan", "construcciones_sin_visita"}
+INTENCIONES_CON_ALCANCE = {
+    "zonas_prioritarias", "vulnerables_critico", "meta_plan", "construcciones_sin_visita", "inmuebles_por_localidad",
+}
 
 _PRIMERA_PERSONA = re.compile(
     r"\b(?:atiendo|atenderé|recomiendo|sugiero|puedo|tengo|encontré|\byo\b|mi análisis)\b", re.IGNORECASE
@@ -152,7 +154,7 @@ def alcance_ok(respuesta: str, hechos: list[dict[str, Any]]) -> bool:
         for palabra in re.findall(r"[A-ZÁÉÍÓÚÑ][\wáéíóúñ]*", m.group(1)):
             if normalizar_texto(palabra) not in palabras_blob:
                 return False
-    for loc in _LOCALIDADES_NOMBRE:
+    for loc in sorted(set(_LOCALIDADES_NOMBRE) | set(catalogo_localidades())):
         nl = normalizar_texto(loc)
         if nl in resp_n and nl not in blob_n:
             return False
@@ -309,7 +311,7 @@ def _registrar_evento(
 
 
 def _construir_herramientas(captura: dict[str, Any]) -> list[dict[str, Any]]:
-    """Construye las 8 intenciones como herramientas para completion_orchestrate."""
+    """Construye las 9 intenciones como herramientas para completion_orchestrate."""
 
     def _hacer_handler(nombre_intencion: str):
         def _handler(args: dict[str, Any]) -> dict[str, Any]:
@@ -396,6 +398,18 @@ def _construir_herramientas(captura: dict[str, Any]) -> list[dict[str, Any]]:
             "calidad_lote",
             "Consulta el resumen de calidad, limpieza y cuarentena del lote de datos.",
             {"type": "object", "properties": {}},
+        ),
+        (
+            "inmuebles_por_localidad",
+            "Cuenta inmuebles en riesgo crítico y alto por localidad, o de una localidad, con amenaza o barrio opcionales.",
+            {
+                "type": "object",
+                "properties": {
+                    "localidad": {"type": "string"},
+                    "tipo_amenaza": {"type": "string", "enum": ["inundacion", "deslizamiento", "incendio_forestal"]},
+                    "barrio": {"type": "string"},
+                },
+            },
         ),
     ]
     return [

@@ -127,22 +127,11 @@
 </head>
 <body class="bg-surface text-on-surface antialiased">
   <a class="tp-skip" href="#contenido">Saltar al contenido</a>
-  <!-- Cabecera propia, simple (sin barra de funcionarios) -->
-  <header class="bg-surface-container-lowest border-b border-outline-variant">
-    <div class="max-w-screen-sm mx-auto px-4 py-3 flex items-center justify-between gap-3 flex-wrap">
-      <a href="/publico.html" class="text-xl font-bold text-primary-container tracking-tight">Territorio Previene</a>
-      <div class="flex items-center gap-4 flex-wrap">
-        <span class="text-base font-semibold text-on-surface">Mi barrio</span>
-        <a href="/terreno3d.html?vista=publica" class="text-base font-semibold text-primary-container underline inline-flex items-center" style="min-height:48px">Terreno 3D</a>
-        <a id="acceso-funcionarios" href="/ingresar.html" class="text-base font-semibold text-primary-container underline inline-flex items-center" style="min-height:48px">Acceso funcionarios</a>
-      </div>
-    </div>
-  </header>
+  <!-- Cabecera de la vista ciudadana (TP.renderCabeceraPublica): logo, Mi barrio y Terreno 3D.
+       Es la página que se publica en internet: no enlaza pantallas de funcionario. -->
+  <header id="tp-header-root" class="tp-header"></header>
 
   <main id="contenido" tabindex="-1">
-  <div class="max-w-screen-sm mx-auto px-4 pt-3">
-    <span class="tp-chip-vista tp-chip-vista--publica" id="pub-chip-vista" style="display:inline-flex;align-items:center;gap:6px;border:1px solid #9CA3AF;background:#fff;color:#374151;border-radius:999px;padding:6px 12px;font-size:1rem;font-weight:600">○ Vista pública · datos por zona</span>
-  </div>
   <div id="raiz-publico" class="max-w-screen-sm mx-auto px-4 py-6 space-y-6">
     <div class="tp-estado-carga" role="status" aria-live="polite">
       <div class="tp-spinner" aria-hidden="true"></div>

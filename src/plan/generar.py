@@ -17,13 +17,14 @@ from jsonschema import Draft202012Validator
 
 from src.modelo import risk_model as rm
 from src.modelo.generar import DIR_CLEAN, DIR_FALLBACK, DIR_OUT, cargar_pesos, preparar_filas
+from src.rutas import DIR_LOTES, DIR_RAW
 from src.plan.reglas import agrupar_plan, calcular_meta, detalle_escenario, resumen_por_nivel
 from src.validacion.validar import validar
 
 RAIZ = Path(__file__).resolve().parents[2]
 RUTA_SCHEMA_GRUPO = RAIZ / "contracts" / "grupo_plan.schema.json"
 RUTA_SCHEMA_INDICADORES = RAIZ / "contracts" / "indicadores.schema.json"
-RUTA_EVENTOS_RAW = RAIZ / "data" / "raw" / "eventos_historicos.csv"
+RUTA_EVENTOS_RAW = DIR_RAW / "eventos_historicos.csv"
 
 COLUMNAS_GRUPO = [
     "orden", "id_zona", "tipo_amenaza", "medida", "regla", "justificacion",
@@ -54,7 +55,7 @@ def cargar_conteos_limpieza(d_clean: Path, ruta_informe=None) -> dict[str, int]:
         candidatos = [Path(ruta_informe)]
     else:
         candidatos = [d_clean / "informe_calidad.json", d_clean.parent / "informe_calidad.json"]
-        for base_lotes in (d_clean.parent / "lotes", d_clean.parent.parent / "lotes", RAIZ / "lotes"):
+        for base_lotes in (d_clean.parent / "lotes", d_clean.parent.parent / "lotes", DIR_LOTES):
             if base_lotes.is_dir():
                 informes = sorted(base_lotes.glob("*/informe_calidad.json"), key=lambda p: p.stat().st_mtime, reverse=True)
                 candidatos.extend(informes)

@@ -6,7 +6,8 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from src.api import (
-    routes_3d, routes_alertas, routes_datos, routes_ia, routes_lotes, routes_plan, routes_sesion, routes_visitas,
+    routes_3d, routes_alertas, routes_datos, routes_ia, routes_lotes, routes_plan, routes_publicacion, routes_sesion,
+    routes_visitas,
 )
 
 RAIZ = Path(__file__).resolve().parents[2]
@@ -15,6 +16,7 @@ DIR_WEB = RAIZ / "web"
 app = FastAPI(title="Territorio Previene", version="1.0.0")
 for modulo in (
     routes_datos, routes_lotes, routes_ia, routes_alertas, routes_3d, routes_sesion, routes_plan, routes_visitas,
+    routes_publicacion,
 ):
     app.include_router(modulo.router)
 

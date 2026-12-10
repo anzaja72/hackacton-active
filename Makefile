@@ -1,6 +1,6 @@
 PYTHON := $(shell [ -x .venv-qvac/bin/python ] && echo .venv-qvac/bin/python || echo python3)
 
-.PHONY: datos modelo plan api test evaluar-ia ensayo-sin-conexion ajuste-datos ajuste-entrenar ajuste-comparar
+.PHONY: datos modelo plan api test publico publicar evaluar-ia ensayo-sin-conexion ajuste-datos ajuste-entrenar ajuste-comparar
 
 datos:       ## limpia data/raw/ -> data/clean/ (componente de limpieza)
 	$(PYTHON) -m src.limpieza.procesar
@@ -16,6 +16,12 @@ api:         ## API + web en http://localhost:8000
 
 test:
 	$(PYTHON) -m pytest -q
+
+publico:     ## arma sitio_publico/ (vista ciudadana: solo totales por zona y barrio) y lo revisa
+	$(PYTHON) -m src.publicacion
+
+publicar:    ## arma la vista ciudadana y la sube a Netlify (NETLIFY_AUTH_TOKEN y NETLIFY_SITE_ID en .env)
+	$(PYTHON) -m src.publicacion --subir
 
 evaluar-ia:  ## evalúa las 13 preguntas con QVAC real (mínimo: 80 % del conjunto)
 	$(PYTHON) scripts/evaluar_ia.py

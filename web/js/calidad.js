@@ -168,7 +168,9 @@
         const n = Number(new URLSearchParams(location.search).get("paso"));
         return n >= 1 && n <= 4 ? n : 2;
       })(),
-      loteId: (opciones && opciones.loteId) || "sample",
+      // Lote pedido (opciones o ?lote=); si no, el activo que informa la API al cargar
+      loteFijado: Boolean((opciones && opciones.loteId) || new URLSearchParams(location.search).get("lote")),
+      loteId: (opciones && opciones.loteId) || new URLSearchParams(location.search).get("lote") || "sample",
       lotes: [],
       informe: null,
       cuarentena: [],
@@ -218,6 +220,11 @@
           const rLista = await llamarApi("/api/lotes", { headers: cabecerasAuth() });
           const dLista = await rLista.json();
           estado.lotes = dLista.lotes || [];
+          // Al abrir la pantalla se muestra el lote aprobado que está en uso, no el de ejemplo
+          if (!estado.loteFijado && dLista.activo && estado.lotes.some((x) => x.id === dLista.activo)) {
+            estado.loteId = dLista.activo;
+            estado.loteFijado = true;
+          }
           if (estado.lotes.length > 0 && !estado.lotes.some((x) => x.id === estado.loteId)) {
             estado.loteId = estado.lotes[0].id;
           }
@@ -284,7 +291,7 @@
           body: fd,
         });
         const body = await r.json().catch(() => ({}));
-        estado.loteId = body.lote.id;
+        estado.loteId = body.lote.id; estado.loteFijado = true;
         estado.resultadoAprobacion = null;
         estado.bitacora = null;
         estado.paso = 2;
@@ -307,7 +314,7 @@
           method: "POST",
           headers: cabecerasAuth(),
         });
-        estado.loteId = "sample";
+        estado.loteId = "sample"; estado.loteFijado = true;
         estado.resultadoAprobacion = null;
         estado.bitacora = null;
         estado.paso = 2;
@@ -1230,7 +1237,7 @@
       const selLote = raiz.querySelector("#selector-lote");
       if (selLote) {
         selLote.onchange = () => {
-          estado.loteId = selLote.value;
+          estado.loteId = selLote.value; estado.loteFijado = true;
           estado.resultadoAprobacion = null;
           estado.bitacora = null;
           cargarDatos();
@@ -1352,7 +1359,7 @@
 
       raiz.querySelectorAll("[data-ver-version]").forEach((btn) => {
         btn.onclick = () => {
-          estado.loteId = btn.getAttribute("data-ver-version");
+          estado.loteId = btn.getAttribute("data-ver-version"); estado.loteFijado = true;
           const mismo = estado.resultadoAprobacion && estado.resultadoAprobacion.lote && estado.resultadoAprobacion.lote.id === estado.loteId;
           if (!mismo) estado.resultadoAprobacion = null;
           estado.bitacora = null;

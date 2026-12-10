@@ -19,6 +19,7 @@ from src.api.auth import requiere_funcionario
 from src.modelo import risk_model as rm
 from src.modelo.generar import cargar_pesos, ejecutar_modelo, preparar_filas
 from src.plan.generar import ejecutar_plan
+from src.rutas import DIR_CLEAN, DIR_LOTES, DIR_OUT, DIR_RAW, ruta_zonas
 from src.privacidad import (
     agregar_publico,
     enmascarar_telefono,
@@ -29,12 +30,8 @@ from src.privacidad import (
 )
 
 RAIZ = Path(__file__).resolve().parents[2]
-DIR_RAW = RAIZ / "data" / "raw"
-DIR_CLEAN = RAIZ / "data" / "clean"
-DIR_OUT = RAIZ / "data" / "out"
 DIR_CAPAS = RAIZ / "data" / "capas"
 DIR_LOGS = RAIZ / "logs"
-DIR_LOTES = RAIZ / "lotes"
 RUTA_ESTILOS = RAIZ / "config" / "estilos_mapa.json"
 RUTA_PESOS = RAIZ / "config" / "pesos.yaml"
 
@@ -300,7 +297,8 @@ def _cargar_json(ruta: Path) -> Any:
 
 
 def _cargar_zonas_raw() -> dict[str, Any]:
-    ruta = DIR_RAW / "zonas_amenaza.geojson"
+    """Zonas del lote activo (data/clean); las del ejemplo en data/raw solo si aún no hay lote limpio."""
+    ruta = ruta_zonas(_dir_clean_efectivo())
     return _cargar_json(ruta)
 
 
@@ -471,7 +469,7 @@ def _cargar_filas_modelo_por_id() -> tuple[dict[str, dict[str, Any]], dict[str, 
     d_clean = _dir_clean_efectivo()
     r_inm = d_clean / "inmuebles.csv"
     r_hog = d_clean / "hogares.csv"
-    r_zonas = DIR_RAW / "zonas_amenaza.geojson"
+    r_zonas = ruta_zonas(d_clean)
     firma = _firma_archivos(r_inm, r_hog, r_zonas, RUTA_PESOS)
     clave = f"filas_modelo::{d_clean.resolve()}"
     if clave in _CACHE and _CACHE[clave][0] == firma:
