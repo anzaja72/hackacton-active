@@ -1,9 +1,9 @@
 # Territorio Previene
 
-Herramienta web local para la **gestión del riesgo territorial** (inundación, deslizamiento e incendio de cobertura vegetal) con modelo explicable 0–100, componente repetible de limpieza de datos, plan de prevención por zona con metas en rango, privacidad bajo Ley 1581 de 2012 e **IA 100 % local con QVAC** (sin APIs ni librerías en la nube).
+Herramienta web local para la **gestión del riesgo territorial** (inundación, deslizamiento —remoción en masa— e incendio de cobertura vegetal) con modelo explicable 0–100, componente repetible de limpieza de datos, plan de prevención por zona con metas en rango, privacidad bajo Ley 1581 de 2012 e **IA 100 % local con QVAC** (sin APIs ni librerías en la nube).
 
 > **Aviso de datos y repositorio abierto:** todos los datos incluidos en `data/raw/` son **100 % sintéticos**. Este repositorio está preparado para publicación abierta: **no contiene `.env`, tokens ni claves reales** (use `.env.example` como plantilla local).
-> **Factor de severidad de incendio:** decidido. Solo incendio de cobertura vegetal, factor 1,00 en `config/pesos.yaml`. Inundación y deslizamiento no lo llevan. Ver `docs/modelo.md` §6.
+> **Factor de severidad de incendio:** decidido. Solo incendio de cobertura vegetal, factor 1,00 en `config/pesos.yaml`. Inundación y deslizamiento no lo llevan. Ver `docs/modelo.md` §6 (decisión del 9 dic 2026).
 
 ---
 
@@ -66,11 +66,11 @@ QVAC no trae autenticación de usuarios (solo una API key compartida para su ser
 
 ## Documentación técnica
 
-- [Documento de integración institucional (≤ 3 páginas)](file:///Users/angelzambrano/Downloads/Proyecto%20hackaton%20theter/docs/integracion.md)
-- [Arquitectura local y topología P2P (Reto QVAC)](file:///Users/angelzambrano/Downloads/Proyecto%20hackaton%20theter/docs/arquitectura.md)
-- [Guía de IA local con QVAC](file:///Users/angelzambrano/Downloads/Proyecto%20hackaton%20theter/docs/ia_local.md)
-- [Componente de limpieza y 21 reglas YAML](file:///Users/angelzambrano/Downloads/Proyecto%20hackaton%20theter/docs/limpieza.md)
-- [Modelo de riesgo, validación y nota de incendio](file:///Users/angelzambrano/Downloads/Proyecto%20hackaton%20theter/docs/modelo.md)
-- [Plan de prevención por zona e indicadores](file:///Users/angelzambrano/Downloads/Proyecto%20hackaton%20theter/docs/plan.md)
-- [Guiones de pitch (2 versiones) y preguntas del jurado](file:///Users/angelzambrano/Downloads/Proyecto%20hackaton%20theter/docs/pitch.md)
-- [Lista de entregables combinada (ambos retos)](file:///Users/angelzambrano/Downloads/Proyecto%20hackaton%20theter/docs/entregables.md)
+- [Documento de integración institucional (≤ 3 páginas)](docs/integracion.md)
+- [Arquitectura local y topología P2P (Reto QVAC)](docs/arquitectura.md)
+- [Guía de IA local con QVAC](docs/ia_local.md)
+- [Componente de limpieza y 21 reglas YAML](docs/limpieza.md)
+- [Modelo de riesgo, validación y nota de incendio](docs/modelo.md)
+- [Plan de prevención por zona e indicadores](docs/plan.md)
+- [Guiones de pitch (2 versiones) y preguntas del jurado](docs/pitch.md)
+- [Lista de entregables combinada (ambos retos)](docs/entregables.md)

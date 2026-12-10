@@ -30,7 +30,7 @@ El efecto de `mitigar` **no** multiplica el puntaje por un porcentaje arbitrario
 | Cauce (inundación) / Cortafuego (incendio) | `A` baja **1 banda** (`0.30`) | `A` baja **½ banda** (`0.15`) |
 
 - Los inmuebles en **`reubicar`** pasan a estado `reubicado` (salen de la zona en ambos escenarios).
-- Los inmuebles en **`vigilar_controlar_ocupacion`** y **`comunicar`** conservan su puntaje hasta la inspección o intervención posterior (los 17 críticos de `R1` no bajan de nivel sin visita).
+- Los inmuebles en **`vigilar_controlar_ocupacion`** y **`comunicar`** conservan su puntaje hasta la inspección o intervención posterior (los 19 críticos de `R1` no bajan de nivel sin visita).
 
 ---
 
@@ -40,23 +40,31 @@ El efecto de `mitigar` **no** multiplica el puntaje por un porcentaje arbitrario
 
 | Medida | Grupos | Inmuebles | Personas | Reglas aplicadas |
 |---|---:|---:|---:|---|
-| `mitigar` | 14 | **404** | 2.229 | `R3` |
+| `mitigar` | 14 | **443** | 2.452 | `R3` |
 | `reubicar` | 11 | **36** | **219** | `R2` (solo `critico` con `personas > 0`) |
 | `vigilar_controlar_ocupacion` | 14 | **54** | 249 | `R1` (39) + `R4` (15) |
-| `comunicar` | 14 | **416** | 1.863 | `R5` |
+| `comunicar` | 14 | **377** | 1.640 | `R5` |
 
 ### 3.2 Meta de reducción de riesgo crítico (rango obligatorio)
 
-De los **153 inmuebles críticos** (**940 personas**; **193** menores de 5 años, **100** adultos mayores, **18** personas con discapacidad):
+De los **179 inmuebles críticos** (**1.104 personas**; **229** menores de 5 años, **114** adultos mayores, **24** personas con discapacidad), con el factor de severidad de incendio ya aplicado (`docs/modelo.md` §6):
 
 | Escenario | Críticos que bajan de nivel | De ellos reubicados | Personas que salen de crítico | Registros vulnerables que salen* |
 |---|---:|---:|---:|---:|
-| **Efecto completo** (`1.0`) | **136** de 153 | 36 | **849** de 940 | **286** de 311 |
-| **Mitad del efecto** (`0.5`) | **109** de 153 | 36 | **641** de 940 | **200** de 311 |
+| **Efecto completo** (`1.0`) | **160** de 179 | 36 | **1.003** de 1.104 | **339** de 367 |
+| **Mitad del efecto** (`0.5`) | **122** de 179 | 36 | **735** de 1.104 | **228** de 367 |
 
 *\*Suma de registros en menores de 5, adultos mayores y discapacidad; una misma persona puede pertenecer a más de un subgrupo.*
 
-La meta oficial se reporta siempre como rango: **109–136 inmuebles críticos bajan de nivel** y **641–849 personas salen de riesgo crítico**.
+La meta oficial se reporta siempre como rango: **122–160 inmuebles críticos bajan de nivel** y **735–1.003 personas salen de riesgo crítico**.
+
+Desglose por subgrupo de los registros vulnerables que dejan de estar en crítico (su suma son los 339 y 228 de la tabla anterior):
+
+| Subgrupo | En crítico hoy | Salen con efecto completo | Salen con la mitad del efecto |
+|---|---:|---:|---:|
+| Menores de 5 años | 229 | **213** | **145** |
+| Adultos mayores | 114 | **103** | **73** |
+| Personas con discapacidad | 24 | **23** | **10** |
 
 ---
 
@@ -64,19 +72,19 @@ La meta oficial se reporta siempre como rango: **109–136 inmuebles críticos b
 
 `agrupar_plan()` ordena primero las medidas activas (`mitigar`, `reubicar`, `vigilar_controlar_ocupacion`) por **impacto acumulado descendente** y coloca todos los grupos de `comunicar` al final.
 
-**Primeros 10 grupos prioritarios en `data/out/plan_por_grupo.json`:**
+**Primeros 10 grupos prioritarios en `data/out/plan_por_grupo.json`** (los tres primeros, `ZI-01`, `ZI-05` y `ZI-04`, son la Prioridad 1, 2 y 3 del plan):
 
 | Orden | Zona | Amenaza | Medida | Inmuebles | Personas | Críticos | Puntaje medio | Impacto | Sin visita vigente | Hogares notificables |
 |---:|---|---|---|---:|---:|---:|---:|---:|---:|---:|
 | 1 | **ZI-01** | Inundación | `mitigar` | 50 | 290 | 18 | 67,0 | 271,4 | 12 | 61 |
 | 2 | **ZI-05** | Inundación | `mitigar` | 46 | 288 | 7 | 65,4 | 248,0 | 15 | 60 |
 | 3 | **ZI-04** | Inundación | `mitigar` | 44 | 241 | 13 | 66,1 | 211,2 | 14 | 46 |
-| 4 | **ZD-04** | Deslizamiento | `mitigar` | 39 | 204 | 8 | 64,1 | 174,5 | 9 | 47 |
-| 5 | **ZD-01** | Deslizamiento | `mitigar` | 30 | 173 | 8 | 66,4 | 165,2 | 7 | 40 |
-| 6 | **ZD-03** | Deslizamiento | `mitigar` | 32 | 174 | 5 | 63,5 | 150,1 | 10 | 36 |
-| 7 | **ZI-07** | Inundación | `mitigar` | 29 | 143 | 12 | 68,4 | 137,5 | 13 | 32 |
-| 8 | **ZI-03** | Inundación | `mitigar` | 24 | 151 | 6 | 66,7 | 130,6 | 8 | 25 |
-| 9 | **ZI-06** | Inundación | `mitigar` | 24 | 149 | 9 | 66,0 | 125,1 | 8 | 31 |
-| 10 | **ZI-02** | Inundación | `mitigar` | 25 | 127 | 7 | 65,6 | 111,1 | 8 | 26 |
+| 4 | **ZD-04** | Deslizamiento (remoción en masa) | `mitigar` | 39 | 204 | 8 | 64,1 | 174,5 | 9 | 47 |
+| 5 | **ZD-01** | Deslizamiento (remoción en masa) | `mitigar` | 30 | 173 | 8 | 66,4 | 165,2 | 7 | 40 |
+| 6 | **ZF-02** | Incendio forestal | `mitigar` | 27 | 161 | 15 | 70,1 | 153,1 | 8 | 37 |
+| 7 | **ZD-03** | Deslizamiento (remoción en masa) | `mitigar` | 32 | 174 | 5 | 63,5 | 150,1 | 10 | 36 |
+| 8 | **ZF-01** | Incendio forestal | `mitigar` | 33 | 174 | 11 | 66,6 | 148,5 | 11 | 39 |
+| 9 | **ZI-07** | Inundación | `mitigar` | 29 | 143 | 12 | 68,4 | 137,5 | 13 | 32 |
+| 10 | **ZI-03** | Inundación | `mitigar` | 24 | 151 | 6 | 66,7 | 130,6 | 8 | 25 |
 
-**Grupos con reubicación (`R2`, 36 inmuebles / 219 personas):** orden **12** `ZI-01` (7 inm., 51 pers.), **16** `ZI-07` (7 inm., 31 pers.), **19** `ZI-04` (3 inm., 24 pers.), **20** `ZD-01` (3 inm., 24 pers.), **23** `ZI-05` (3 inm., 19 pers.), **24** `ZI-03` (4 inm., 18 pers.), **26** `ZI-06` (2 inm., 19 pers.), **29** `ZD-04` (3 inm., 12 pers.), **32** `ZD-05` (1 inm., 10 pers.), **33** `ZI-02` (2 inm., 8 pers.) y **37** `ZD-03` (1 inm., 3 pers.).
+**Grupos con reubicación (`R2`, 36 inmuebles / 219 personas):** orden **14** `ZI-01` (7 inm., 51 pers.), **16** `ZI-07` (7 inm., 31 pers.), **19** `ZI-04` (3 inm., 24 pers.), **20** `ZD-01` (3 inm., 24 pers.), **23** `ZI-05` (3 inm., 19 pers.), **24** `ZI-03` (4 inm., 18 pers.), **26** `ZI-06` (2 inm., 19 pers.), **29** `ZD-04` (3 inm., 12 pers.), **32** `ZD-05` (1 inm., 10 pers.), **33** `ZI-02` (2 inm., 8 pers.) y **37** `ZD-03` (1 inm., 3 pers.).

@@ -44,7 +44,7 @@ _CACHE: dict[str, tuple[Any, Any]] = {}
 
 ETIQUETAS_AMENAZA = {
     "inundacion": "Inundación por desbordamiento",
-    "deslizamiento": "Deslizamiento (movimiento en masa)",
+    "deslizamiento": "Deslizamiento (remoción en masa)",
     "incendio_forestal": "Incendio de cobertura vegetal",
 }
 
@@ -85,7 +85,7 @@ RECOMENDACIONES_AMENAZA: dict[str, dict[str, list[str]]] = {
         ],
         "durante": [
             "Si escucha ruidos en el terreno o crujidos en las paredes, aléjese de inmediato de la ladera.",
-            "Evacúe hacia terreno firme fuera de la trayectoria del deslizamiento (movimiento en masa), nunca cuesta abajo.",
+            "Evacúe hacia terreno firme fuera de la trayectoria del deslizamiento (remoción en masa), nunca cuesta abajo.",
             "Apoye primero la salida de niños, adultos mayores y personas con movilidad reducida.",
             "Cierre el gas y corte la energía solo si puede hacerlo sin demorar la evacuación.",
         ],

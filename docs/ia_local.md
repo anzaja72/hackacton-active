@@ -66,7 +66,7 @@ El panel P7 (`web/js/asistente.js`) atiende únicamente al rol **funcionario** (
    - Formatea decimales con coma y miles con punto (`formatear_es_co`), preservando códigos (`ZI-01`, `INM-00473`) y años (`1990`–`2035`).
    - Verifica que **todo número** en la respuesta exista en los hechos (excluyendo códigos de entidad/regla), que **todo código** mencionado esté en los hechos y que **el primer código nombrado como prioridad sea el primero de los hechos**.
    - Si falla, reintenta 1 vez con recordatorio estricto; si falla nuevamente, responde con la **plantilla determinista** (`modo: "plantilla"`).
-   - **Regla fija para `meta_plan`:** siempre responde con plantilla fija (`forzar_plantilla`) para garantizar la presentación obligatoria del rango `109–136` críticos (`641–849` personas) sin perder el extremo inferior.
+   - **Regla fija para `meta_plan`:** siempre responde con plantilla fija (`forzar_plantilla`) para garantizar la presentación obligatoria del rango `122–160` críticos (`735–1.003` personas) sin perder el extremo inferior.
    - **Privacidad de logs:** `logs/ia_local.log` registra únicamente `fecha_hora`, `intencion`, `modo`, `verificada` y `tiempo_s`; **nunca** guarda el texto de la pregunta.
 
 ---

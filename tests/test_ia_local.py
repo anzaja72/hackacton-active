@@ -582,12 +582,12 @@ def test_pregunta_fuera_de_alcance_da_guia_y_no_inventa():
 
 
 def test_etiqueta_visible_de_deslizamiento_en_respuestas():
-    """En pantalla el deslizamiento se llama «Deslizamiento (movimiento en masa)»."""
+    """En pantalla el deslizamiento se llama «Deslizamiento (remoción en masa)»."""
     configurar_ia({"activo": False})
     res = responder_pregunta("¿Cuáles son las zonas prioritarias en deslizamiento?")
-    assert "deslizamiento (movimiento en masa)" in res["respuesta"]
+    assert "deslizamiento (remoción en masa)" in res["respuesta"]
     resumen = responder_pregunta("¿Cuál es el resumen de la zona ZD-04?")
-    assert "deslizamiento (movimiento en masa)" in resumen["respuesta"]
+    assert "deslizamiento (remoción en masa)" in resumen["respuesta"]
 
 
 def test_verificador_rechaza_barrio_mal_escrito_o_ajeno():

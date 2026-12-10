@@ -8,7 +8,7 @@
       "media": {"fillColor": "#93C5FD", "fillOpacity": 0.34, "color": "#2563EB", "weight": 1.5, "dashArray": "6 4"}
     },
     "deslizamiento": {
-      "etiqueta": "Deslizamiento (movimiento en masa)",
+      "etiqueta": "Deslizamiento (remoción en masa)",
       "icono": "landslide",
       "alta":  {"fillColor": "#7C2D12", "fillOpacity": 0.42, "color": "#4A1A0A", "weight": 2,   "dashArray": null},
       "media": {"fillColor": "#D6A77A", "fillOpacity": 0.38, "color": "#9A5B2E", "weight": 1.5, "dashArray": "6 4"}

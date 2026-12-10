@@ -124,7 +124,7 @@ def _tipos_en_texto(texto: str) -> set[str]:
     tipos: set[str] = set()
     if "inundaci" in t:
         tipos.add("inundacion")
-    if "deslizamiento" in t or "movimiento en masa" in t:
+    if "deslizamiento" in t or "en masa" in t or "remocion" in t:
         tipos.add("deslizamiento")
     if "incendio" in t or "cobertura vegetal" in t:
         tipos.add("incendio_forestal")

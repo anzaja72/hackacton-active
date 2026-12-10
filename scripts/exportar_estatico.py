@@ -41,6 +41,65 @@ def guardar_texto(url: str, texto: str, sufijo: str) -> None:
     ruta.write_text(texto, encoding="utf-8")
 
 
+# --- Minimización (Ley 1581 de 2012) -------------------------------------------------------------
+# La versión estática se publica sin control de acceso real: cualquiera puede leer estos archivos.
+# Por eso NO se exporta nada por hogar (SISBÉN, tenencia, teléfono, jefe de hogar, canal de contacto,
+# ids de hogar). Solo quedan los totales agregados que la interfaz necesita.
+NOTA_HOGARES_ESTATICO = "En la versión pública de demostración no se muestran datos por hogar."
+VARIABLES_SOCIALES_SENSIBLES = {"sisben", "tenencia"}
+VARIABLE_GENERICA = "vulnerabilidad_social"
+FRASE_GENERICA = "Condición socioeconómica prioritaria"
+
+
+def _generalizar_explicacion(items):
+    """Quita sisben/tenencia del desglose: se funden en una sola variable genérica (puntos sumados)."""
+    if not isinstance(items, list):
+        return items
+    salida, acumulado = [], None
+    for e in items:
+        if e.get("variable") in VARIABLES_SOCIALES_SENSIBLES:
+            if acumulado is None:
+                acumulado = {**e, "variable": VARIABLE_GENERICA}
+                if "frase" in e:
+                    acumulado["frase"] = FRASE_GENERICA
+                salida.append(acumulado)
+            else:
+                acumulado["puntos"] = round(float(acumulado.get("puntos", 0)) + float(e.get("puntos", 0)), 1)
+        else:
+            salida.append(dict(e))
+    return salida
+
+
+def minimizar_inmueble(inm: dict) -> dict:
+    """Devuelve el inmueble sin filas por hogar: solo totales agregados."""
+    out = dict(inm)
+    hogares = out.pop("hogares", None)
+    for clave in ("explicacion", "razones"):
+        if clave in out:
+            out[clave] = _generalizar_explicacion(out[clave])
+    if hogares is not None:
+        out["hogares_resumen"] = {
+            "num_hogares": len(hogares),
+            "personas": sum(int(h.get("num_personas") or 0) for h in hogares),
+            "menores_5": sum(int(h.get("menores_5") or 0) for h in hogares),
+            "adultos_mayores": sum(int(h.get("adultos_mayores") or 0) for h in hogares),
+            "personas_discapacidad": sum(int(h.get("personas_discapacidad") or 0) for h in hogares),
+            "nota": NOTA_HOGARES_ESTATICO,
+        }
+    return out
+
+
+def minimizar_geojson(texto: str) -> str:
+    datos = json.loads(texto)
+    for f in datos.get("features", []):
+        props = f.get("properties") or {}
+        for clave in ("explicacion", "razones"):
+            if clave in props:
+                props[clave] = _generalizar_explicacion(props[clave])
+        props.pop("hogares", None)
+    return json.dumps(datos, ensure_ascii=False, separators=(",", ":"))
+
+
 def pedir(url: str, publico: bool = False):
     resp = CLIENTE.get(url, headers={} if publico else CABECERAS)
     if resp.status_code != 200:
@@ -51,7 +110,7 @@ def pedir(url: str, publico: bool = False):
 TIPOS_IA = (
     (None, ""),
     ("inundacion", " por inundación"),
-    ("deslizamiento", " por deslizamiento (movimiento en masa)"),
+    ("deslizamiento", " por deslizamiento (remoción en masa)"),
     ("incendio_forestal", " por incendio de cobertura vegetal"),
 )
 GRUPOS_IA = (
@@ -76,7 +135,7 @@ def preguntas_ia() -> list[dict]:
         {"pregunta": EJEMPLOS_IA[1], "principal": True},
         {"pregunta": EJEMPLOS_IA[2], "principal": True},
         {"pregunta": "¿Cuáles son las zonas prioritarias en inundación?", "tipo": "inundacion", "principal": True},
-        {"pregunta": "¿Cuáles son las zonas prioritarias en deslizamiento (movimiento en masa)?", "tipo": "deslizamiento"},
+        {"pregunta": "¿Cuáles son las zonas prioritarias en deslizamiento (remoción en masa)?", "tipo": "deslizamiento"},
         {"pregunta": "¿Cuáles son las zonas prioritarias en incendio de cobertura vegetal?", "tipo": "incendio_forestal"},
         {"pregunta": "¿Cuántos inmuebles críticos bajan de nivel si se ejecuta el plan?"},
         {"pregunta": "¿Qué zonas superaron el umbral de lluvia en septiembre de 2026?"},
@@ -128,6 +187,17 @@ def exportar_ia() -> int:
     return len(entradas)
 
 
+def exportar_3d() -> bool:
+    """Copia el contrato /api/3d/terreno (metadatos del relieve, sin datos de personas) a api/3d/terreno.json."""
+    resp = CLIENTE.get("/api/3d/terreno")
+    if resp.status_code != 200:
+        print(f"AVISO: /api/3d/terreno respondió {resp.status_code}; la vista 3D estática quedará sin terreno. "
+              "Genere el relieve con scripts/preparar_dem.py y vuelva a exportar.", file=sys.stderr)
+        return False
+    guardar_json("/api/3d/terreno", resp.json())
+    return True
+
+
 def main() -> None:
     if "--solo-ia" in sys.argv:
         print(f"Listo: {exportar_ia()} respuestas de IA en {DESTINO / 'api' / 'ia' / 'respuestas.json'}")
@@ -155,6 +225,8 @@ def main() -> None:
     cuerpos = {}
     for url in privadas:
         cuerpos[url] = pedir(url).json()
+        if url == "/api/inmuebles":
+            cuerpos[url] = [minimizar_inmueble(i) for i in cuerpos[url]]
         guardar_json(url, cuerpos[url])
     # En la versión sin servidor no corre ningún modelo: se informa con honestidad (respuestas precalculadas).
     estado_ia = dict(cuerpos["/api/ia/estado"])
@@ -164,7 +236,7 @@ def main() -> None:
     guardar_json("/api/ia/estado", estado_ia)
 
     geo = pedir("/api/inmuebles.geojson")
-    guardar_texto("/api/inmuebles.geojson", geo.text, "")
+    guardar_texto("/api/inmuebles.geojson", minimizar_geojson(geo.text), "")
 
     lotes = [l.get("id") for l in cuerpos["/api/lotes"].get("lotes", []) if l.get("id")]
     if "sample" not in lotes:
@@ -178,7 +250,7 @@ def main() -> None:
 
     ids = [i["id_inmueble"] for i in cuerpos["/api/inmuebles"]]
     for iid in ids:
-        guardar_json(f"/api/inmuebles/{iid}", pedir(f"/api/inmuebles/{iid}").json())
+        guardar_json(f"/api/inmuebles/{iid}", minimizar_inmueble(pedir(f"/api/inmuebles/{iid}").json()))
         ficha = pedir(f"/api/ficha/{iid}")
         guardar_texto(f"/api/ficha/{iid}", ficha.text, ".html")
 
@@ -197,8 +269,12 @@ def main() -> None:
         simuladas[zona] = resp.json()
     guardar_json("/api/notificaciones/simular", simuladas)
 
+    hay_3d = exportar_3d()
     n_ia = exportar_ia()
-    print(f"Listo: {len(ids)} inmuebles, {len(simuladas)} simulaciones y {n_ia} respuestas de IA en {DESTINO}")
+    print(
+        f"Listo: {len(ids)} inmuebles, {len(simuladas)} simulaciones, {n_ia} respuestas de IA"
+        f"{' y terreno 3D' if hay_3d else ' (sin terreno 3D)'} en {DESTINO}"
+    )
 
 
 if __name__ == "__main__":

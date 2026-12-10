@@ -456,7 +456,8 @@
 
   function hogaresHtml(inm) {
     const hogares = Array.isArray(inm.hogares) ? inm.hogares : [];
-    const n = hogares.length || (inm.atributos && inm.atributos.num_hogares) || 0;
+    const resumen = inm.hogares_resumen || null; // versión estática: solo totales, sin filas por hogar
+    const n = hogares.length || (resumen && resumen.num_hogares) || (inm.atributos && inm.atributos.num_hogares) || 0;
     const stats = [
       ["Hogares", n, "home"],
       ["Personas", inm.personas, "groups"],
@@ -472,7 +473,8 @@
           `<li>Hogar ${esc(k + 1)}: ${esc(h.canal_contacto_preferido || "sin canal registrado")}${h.telefono_enmascarado ? " · " + esc(h.telefono_enmascarado) : ""}</li>`
       )
       .join("");
-    return `<div class="tp-p2-datos">${stats}</div>${contactos ? `<p class="tp-p2-rot">Contacto preferido</p><ul class="tp-p2-contacto">${contactos}</ul>` : ""}`;
+    const notaEstatica = resumen && resumen.nota ? `<p class="tp-p2-nota">${esc(resumen.nota)}</p>` : "";
+    return `<div class="tp-p2-datos">${stats}</div>${notaEstatica}${contactos ? `<p class="tp-p2-rot">Contacto preferido</p><ul class="tp-p2-contacto">${contactos}</ul>` : ""}`;
   }
 
   function razonesHtml(inm) {

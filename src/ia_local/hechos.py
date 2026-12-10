@@ -18,12 +18,12 @@ RAIZ = Path(__file__).resolve().parents[2]
 # Etiquetas visibles (decisión de producto): el valor interno no cambia.
 ETIQUETAS_TIPO = {
     "inundacion": "inundación",
-    "deslizamiento": "deslizamiento (movimiento en masa)",
+    "deslizamiento": "deslizamiento (remoción en masa)",
     "incendio_forestal": "incendio de cobertura vegetal",
 }
 ETIQUETAS_TIPO_CAP = {
     "inundacion": "Inundación",
-    "deslizamiento": "Deslizamiento (movimiento en masa)",
+    "deslizamiento": "Deslizamiento (remoción en masa)",
     "incendio_forestal": "Incendio de cobertura vegetal",
 }
 ETIQUETAS_GRUPO = {

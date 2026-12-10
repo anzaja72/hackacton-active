@@ -40,7 +40,7 @@ INSTRUCCION_REDACCION = (
     "No agregue cifras, porcentajes ni códigos que no estén en los datos. "
     "No compare cifras distintas entre sí (como inmuebles con personas) ni agregue opiniones o juicios. "
     "Respete estrictamente el orden de prioridad dado. "
-    "Llame «Deslizamiento (movimiento en masa)» al deslizamiento. "
+    "Llame «Deslizamiento (remoción en masa)» al deslizamiento. "
     "Escriba los decimales con coma (por ejemplo 88,7). /no_think"
 )
 

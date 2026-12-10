@@ -412,9 +412,9 @@
       color: "#1D4ED8",
     },
     deslizamiento: {
-      etiqueta: "Deslizamiento (movimiento en masa)",
-      etiquetaCorta: "Deslizamiento (mov. en masa)",
-      etiquetaLarga: "Deslizamiento (movimiento en masa) en ladera",
+      etiqueta: "Deslizamiento (remoción en masa)",
+      etiquetaCorta: "Deslizamiento (rem. en masa)",
+      etiquetaLarga: "Deslizamiento (remoción en masa) en ladera",
       icono: "landslide",
       color: "#7C2D12",
     },
@@ -506,7 +506,7 @@
           if (r.pendiente_terreno_pct != null && r.pendiente_terreno_pct !== "") {
             return `Está en una ladera con pendiente de ${numDec1(r.pendiente_terreno_pct)} %, en zona de amenaza ${nivAm}`;
           }
-          return `Está en ladera con zona de amenaza ${nivAm} por deslizamiento (movimiento en masa)`;
+          return `Está en ladera con zona de amenaza ${nivAm} por deslizamiento (remoción en masa)`;
         }
         if (r.distancia_vegetacion_m != null && r.distancia_vegetacion_m !== "") {
           return `Está a ${numEntero(Math.round(Number(r.distancia_vegetacion_m)))} m de vegetación que puede incendiarse`;
@@ -681,7 +681,7 @@
   }
 
   function chipIncendioPendiente() {
-    return `<span class="tp-chip-pendiente" title="Solo incendio de cobertura vegetal. Factor 1,00: es la amenaza con más viviendas destruidas por cada 100 inmuebles (24,44). Material, estado y distancia a la vegetación no recogen esa intensidad, así que su amenaza parte del máximo. Inundación y deslizamiento (movimiento en masa) no usan este factor.">Incendio: factor de severidad aplicado (decisión 9 dic 2026)</span>`;
+    return `<span class="tp-chip-pendiente" title="Solo incendio de cobertura vegetal. Factor 1,00: es la amenaza con más viviendas destruidas por cada 100 inmuebles (24,44). Material, estado y distancia a la vegetación no recogen esa intensidad, así que su amenaza parte del máximo. Inundación y deslizamiento (remoción en masa) no usan este factor.">Incendio: factor de severidad aplicado (decisión 9 dic 2026)</span>`;
   }
 
   function mensajeError(err) {
@@ -705,7 +705,7 @@
     if (document.querySelector("footer.tp-pie") || !document.body) return;
     const f = document.createElement("footer");
     f.className = "tp-pie no-print";
-    f.textContent = "Datos sintéticos de demostración · Incendio: factor de severidad aplicado (decisión 9 dic 2026). No aplica a inundación ni a deslizamiento (movimiento en masa).";
+    f.textContent = "Datos sintéticos de demostración · Incendio: factor de severidad aplicado (decisión 9 dic 2026). No aplica a inundación ni a deslizamiento (remoción en masa).";
     document.body.appendChild(f);
     cargarDemoSiActiva();
   }
@@ -981,7 +981,7 @@
   /* ===== Bloque VISUAL (ajustes v2): nombres, colores e íconos de amenaza ===== */
   const AMENAZA_VISUAL = {
     inundacion: { nombre: "Inundación", corto: "Inundación", icono: "water_drop", alta: "#1D4ED8", media: "#93C5FD", borde: "#1E3A8A" },
-    deslizamiento: { nombre: "Deslizamiento (movimiento en masa)", corto: "Deslizamiento (mov. en masa)", icono: "landslide", alta: "#7C2D12", media: "#D6A77A", borde: "#7C2D12" },
+    deslizamiento: { nombre: "Deslizamiento (remoción en masa)", corto: "Deslizamiento (rem. en masa)", icono: "landslide", alta: "#7C2D12", media: "#D6A77A", borde: "#7C2D12" },
     incendio_forestal: { nombre: "Incendio de cobertura vegetal", corto: "Incendio", icono: "local_fire_department", alta: "#B91C1C", media: "#F87171", borde: "#B91C1C" },
   };
 
