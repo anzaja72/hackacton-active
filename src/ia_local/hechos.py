@@ -1110,6 +1110,105 @@ def _hechos_calidad_lote(_params: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def _hechos_inmuebles_por_localidad(params: dict[str, Any]) -> dict[str, Any]:
+    """Inmuebles en riesgo crítico y alto por localidad (o de una sola localidad), del lote activo."""
+    inm, fuente = inmuebles_cacheados()
+    tipo = params.get("tipo_amenaza")
+    barrio = params.get("barrio")
+    localidad = params.get("localidad")
+    filas = [
+        r for r in inm
+        if (not tipo or r["tipo_amenaza"] == tipo) and (not barrio or r["barrio"] == barrio)
+    ]
+    sufijo = ""
+    if tipo:
+        sufijo += f" por {ETIQUETAS_TIPO.get(tipo, tipo)}"
+    if barrio:
+        sufijo += f" en el barrio {barrio}"
+
+    conteo: dict[str, dict[str, int]] = {}
+    for r in filas:
+        c = conteo.setdefault(r["localidad"] or "Sin localidad", {"critico": 0, "alto": 0, "total": 0})
+        c["total"] += 1
+        if r["nivel"] in ("critico", "alto"):
+            c[r["nivel"]] += 1
+    enlaces = [
+        {"texto": "Ver en el mapa →", "ruta": "/mapa.html"},
+        {"texto": "Ver en el plan →", "ruta": "/plan.html"},
+    ]
+    base = {
+        "intencion": "inmuebles_por_localidad",
+        "fuentes": [fuente],
+        "enlaces": enlaces,
+        "primera_prioridad": None,
+        "forzar_plantilla": False,
+    }
+
+    if localidad and localidad not in conteo:
+        # La herramienta del modelo puede traer «Riomar» en vez de «Localidad Riomar»
+        from .enrutador import normalizar_texto
+
+        buscada = normalizar_texto(str(localidad)).replace("localidad ", "").strip()
+        localidad = next((n for n in conteo if buscada and buscada in normalizar_texto(n)), localidad)
+    if localidad:
+        c = conteo.get(localidad, {"critico": 0, "alto": 0, "total": 0})
+        hechos_raw = [
+            {"dato": f"inmuebles en riesgo crítico en la {localidad}{sufijo}", "valor": c["critico"], "fuente": fuente},
+            {"dato": f"inmuebles en riesgo alto en la {localidad}{sufijo}", "valor": c["alto"], "fuente": fuente},
+            {"dato": f"inmuebles evaluados en la {localidad}{sufijo}", "valor": c["total"], "fuente": fuente},
+        ]
+        plantilla = (
+            f"En la {localidad}{sufijo} hay {fmt_entero(c['critico'])} inmuebles en riesgo crítico "
+            f"y {fmt_entero(c['alto'])} en riesgo alto, de {fmt_entero(c['total'])} evaluados."
+        )
+        return {
+            **base,
+            "hechos": _sanitizar_hechos(hechos_raw),
+            "plantilla": plantilla,
+            "obligatorios": [fmt_entero(c["critico"])],
+            "indicacion": (
+                f"Responda con una frase completa que diga cuántos inmuebles hay en riesgo crítico y en riesgo alto "
+                f"en la {localidad}{sufijo}, y de cuántos evaluados."
+            ),
+        }
+
+    orden = sorted(conteo.items(), key=lambda kv: (-kv[1]["critico"], -kv[1]["alto"], kv[0]))
+    tot_crit = sum(c["critico"] for _, c in orden)
+    tot = sum(c["total"] for _, c in orden)
+    hechos_raw = [
+        {"dato": f"inmuebles en riesgo crítico{sufijo} en total", "valor": tot_crit, "fuente": fuente},
+        {"dato": f"inmuebles evaluados{sufijo} en total", "valor": tot, "fuente": fuente},
+    ]
+    hechos_raw.append({"dato": f"localidades con inmuebles evaluados{sufijo}", "valor": len(orden), "fuente": fuente})
+    partes = []
+    for nombre, c in orden:
+        hechos_raw.append({"dato": f"inmuebles en riesgo crítico · {nombre}{sufijo}", "valor": c["critico"], "fuente": fuente})
+        hechos_raw.append({"dato": f"inmuebles en riesgo alto · {nombre}{sufijo}", "valor": c["alto"], "fuente": fuente})
+        partes.append(f"{nombre}: {fmt_entero(c['critico'])} críticos y {fmt_entero(c['alto'])} altos")
+    if orden:
+        plantilla = (
+            f"Inmuebles en riesgo{sufijo} por localidad, de más a menos críticos: " + "; ".join(partes)
+            + f". En total, {fmt_entero(tot_crit)} críticos de {fmt_entero(tot)} evaluados."
+        )
+        obligatorios = [fmt_entero(orden[0][1]["critico"]), fmt_entero(tot_crit)]
+    else:
+        plantilla = f"No hay inmuebles evaluados{sufijo} en el lote activo."
+        obligatorios = []
+    # Al modelo solo los críticos (menos cifras que repetir); la verificación usa todos los hechos
+    hechos_modelo = [h for h in hechos_raw if "riesgo alto" not in h["dato"]]
+    return {
+        **base,
+        "hechos": _sanitizar_hechos(hechos_raw),
+        "hechos_modelo": _sanitizar_hechos(hechos_modelo),
+        "plantilla": plantilla,
+        "obligatorios": obligatorios,
+        "indicacion": (
+            "Responda en una o dos frases completas que digan cuántos inmuebles en riesgo crítico tiene cada localidad, "
+            "de la que más tiene a la que menos, y el total de inmuebles críticos. Use solo las cifras de los datos."
+        ),
+    }
+
+
 _MANEJADORES = {
     "zonas_prioritarias": _hechos_zonas_prioritarias,
     "meta_plan": _hechos_meta_plan,
@@ -1119,6 +1218,7 @@ _MANEJADORES = {
     "construcciones_sin_visita": _hechos_construcciones_sin_visita,
     "alertas_lluvia": _hechos_alertas_lluvia,
     "calidad_lote": _hechos_calidad_lote,
+    "inmuebles_por_localidad": _hechos_inmuebles_por_localidad,
 }
 
 

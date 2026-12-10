@@ -85,7 +85,7 @@ def test_10_preguntas_enrutadas_sin_ia_y_hechos_esperados():
         for texto in caso.get("respuesta_no_contiene", []):
             assert texto not in datos["plantilla"], f"{caso['id']}: sobra {texto!r}"
 
-    # Las 8 intenciones quedan cubiertas por las preguntas de referencia
+    # Las 9 intenciones quedan cubiertas por las preguntas de referencia
     assert intenciones_vistas == set(INTENCIONES)
 
 
@@ -608,7 +608,7 @@ def test_minimo_de_evaluacion_es_el_80_por_ciento_redondeado_hacia_arriba():
     assert minimo_aprobados(13) == 11
     assert minimo_aprobados(10) == 8
     assert minimo_aprobados(11) == 9
-    assert minimo_aprobados(len(FIXTURE_PREGUNTAS)) == 11
+    assert minimo_aprobados(len(FIXTURE_PREGUNTAS)) == 12
 
 
 def test_evaluacion_aplica_respuesta_contiene_y_no_contiene_a_la_respuesta_final():

@@ -1,5 +1,5 @@
-# 10 preguntas de referencia para el asistente «Pregúntele al plan» (P7).
-# Cubren las 8 intenciones del enrutador por reglas y los hechos verificables esperados.
+# 15 preguntas de referencia para el asistente «Pregúntele al plan» (P7).
+# Cubren las 9 intenciones del enrutador por reglas y los hechos verificables esperados.
 preguntas:
   - id: Q01
     pregunta: "¿Qué zona atiendo primero?"
@@ -145,3 +145,21 @@ preguntas:
       - "Prioridades del plan"
       - "Prioridad 1: ZD-04"
       - "Prioridad 3: ZD-03"
+
+  - id: Q14
+    pregunta: "inmuebles por localidad en riesgo"
+    intencion: inmuebles_por_localidad
+    hechos_esperados:
+      - Localidad Suroccidente
+      - riesgo crítico
+    respuesta_contiene:
+      - "por localidad"
+      - "En total"
+
+  - id: Q15
+    pregunta: "¿Cuántos inmuebles críticos hay en la localidad Suroccidente?"
+    intencion: inmuebles_por_localidad
+    hechos_esperados:
+      - Localidad Suroccidente
+    respuesta_contiene:
+      - "En la Localidad Suroccidente hay"

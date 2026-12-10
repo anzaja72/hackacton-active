@@ -1,4 +1,4 @@
-"""Enrutador determinista por reglas (sin IA) hacia las 8 intenciones del asistente.
+"""Enrutador determinista por reglas (sin IA) hacia las 9 intenciones del asistente.
 
 Intenciones soportadas:
 1. zonas_prioritarias (filtros opcionales: localidad, tipo_amenaza, medida)
@@ -25,6 +25,7 @@ INTENCIONES = (
     "construcciones_sin_visita",
     "alertas_lluvia",
     "calidad_lote",
+    "inmuebles_por_localidad",
 )
 
 EJEMPLOS_GUIA = (
@@ -206,7 +207,7 @@ def _tiene_alguno(t: str, terminos: tuple[str, ...]) -> bool:
 
 
 def enrutar(pregunta: str) -> tuple[str | None, dict[str, Any]]:
-    """Clasifica una pregunta en una de las 8 intenciones sin usar IA.
+    """Clasifica una pregunta en una de las 9 intenciones sin usar IA.
 
     Devuelve (intencion, parametros). Si ninguna regla coincide, devuelve (None, {}).
     """
@@ -312,6 +313,23 @@ def enrutar(pregunta: str) -> tuple[str | None, dict[str, Any]]:
         elif "completo" in t and "mitad" not in t:
             efecto = "completo"
         return "meta_plan", {"efecto": efecto}
+
+    # 6b. Inmuebles por localidad («inmuebles por localidad en riesgo», «¿cuántos inmuebles críticos hay en Riomar?»)
+    habla_de_inmuebles = _tiene_alguno(t, ("inmueble", "vivienda", "casa", "predio", "construcciones"))
+    pide_prioridad = _tiene_alguno(
+        t, ("primero", "prioridad", "prioritari", "atiendo", "atender", "intervenir", "empezar", "orden de atencion")
+    )
+    _, t_sin_barrio_loc = _detectar_barrio(t)
+    por_localidad = _tiene_alguno(t, ("localidad", "localidades"))
+    localidad_nombrada = _detectar_localidad(t_sin_barrio_loc)
+    if (
+        not pide_prioridad
+        and not _tiene_alguno(t, CLAVES_VULNERABLES)
+        and (habla_de_inmuebles or (por_localidad and _tiene_alguno(t, ("riesgo", "critico", "cuantos", "cuantas"))))
+        and (por_localidad or localidad_nombrada)
+    ):
+        params_loc = {k: v for k, v in detectar_alcance(pregunta).items() if k in ("localidad", "tipo_amenaza", "barrio")}
+        return "inmuebles_por_localidad", params_loc
 
     # 7. Población vulnerable en riesgo crítico
     if _tiene_alguno(t, CLAVES_VULNERABLES) or (
