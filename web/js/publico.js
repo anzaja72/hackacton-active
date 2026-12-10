@@ -9,16 +9,26 @@
 
   const raiz = document.getElementById("raiz-publico");
   const NIVELES = ["critico", "alto", "medio", "bajo"];
-  const ESTADO = { resumen: null, geo: null, cauces: [], alertas: null, estilos: null, barrio: null, mapa: null, pestana: "antes" };
+  const ESTADO = { resumen: null, geo: null, cauces: [], alertas: null, estilos: null, barrio: null, mapa: null, pestana: "antes", fechaLote: "" };
 
-  // Enlace de acceso a funcionarios: fija el rol y va al tablero
-  const acceso = document.getElementById("acceso-funcionarios");
-  if (acceso) {
-    acceso.addEventListener("click", (ev) => {
-      ev.preventDefault();
-      TP.establecerRol("funcionario");
-      location.href = "/index.html";
-    });
+  // «Acceso funcionarios» es un enlace simple a /ingresar.html: pide usuario y clave antes de mostrar la vista de funcionario.
+
+  // Nivel en palabras de todos los días
+  const FRASE_NIVEL = {
+    critico: "hay viviendas con riesgo muy alto; esté atento a los avisos y siga de inmediato las recomendaciones.",
+    alto: "hay viviendas con riesgo importante; prepárese y siga las recomendaciones.",
+    medio: "hay viviendas con algún riesgo; conozca las recomendaciones y téngalas a la mano.",
+    bajo: "el riesgo es menor; aun así conviene conocer las recomendaciones.",
+  };
+  const MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
+  // "2026-09-29 18:00" -> "29 sep 2026"
+  function diaLargo(fh) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(fh || "");
+    return m ? `${Number(m[3])} ${MESES[Number(m[2]) - 1]} ${m[1]}` : "";
+  }
+  function fechaIsoLarga(iso) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso || "");
+    return m ? `${Number(m[3])} ${MESES[Number(m[2]) - 1]} ${m[1]}` : "";
   }
 
   /* --- Utilidades --- */
@@ -37,8 +47,7 @@
   }
 
   function iconoAmenaza(tipo, px) {
-    const i = TP.INFO_AMENAZA[tipo] || { icono: "warning", color: "#4B5563" };
-    return `<span class="material-symbols-outlined" style="font-size:${px || 26}px;color:${i.color}" aria-hidden="true">${i.icono}</span>`;
+    return TP.iconoAmenaza(tipo, "", { tamano: px || 26 });
   }
 
   function pintarCarga(el, txt) {
@@ -58,12 +67,13 @@
   async function iniciar() {
     pintarCarga(raiz, "Cargando información de los barrios…");
     try {
-      const [resumen, geo, zonas, alertas, estilos] = await Promise.allSettled([
+      const [resumen, geo, zonas, alertas, estilos, calidad] = await Promise.allSettled([
         obtenerPublico("/api/publico/resumen"),
         obtenerPublico("/api/publico/zonas.geojson"),
         obtenerPublico("/api/zonas"),
         obtenerPublico("/api/alertas"),
         window.TPMapa ? window.TPMapa.cargarEstilos() : Promise.resolve(null),
+        obtenerPublico("/api/publico/calidad"),
       ]);
       if (resumen.status !== "fulfilled") throw resumen.reason;
       ESTADO.resumen = resumen.value;
@@ -71,8 +81,9 @@
       ESTADO.cauces = zonas.status === "fulfilled" ? (zonas.value.features || []).filter((f) => f.properties && f.properties.elemento === "cauce") : [];
       ESTADO.alertas = alertas.status === "fulfilled" ? alertas.value : null;
       ESTADO.estilos = estilos.status === "fulfilled" ? estilos.value : null;
-    } catch (_) {
-      pintarError(raiz, "No se pudo cargar la información. Revise su conexión e intente de nuevo.");
+      ESTADO.fechaLote = calidad.status === "fulfilled" && calidad.value ? fechaIsoLarga(calidad.value.fecha) : "";
+    } catch (err) {
+      pintarError(raiz, err instanceof TypeError ? "No hay conexión; intente de nuevo." : "No se pudo cargar la información. Intente de nuevo.");
       return;
     }
     pintarBase();
@@ -92,6 +103,7 @@
   function pintarBase() {
     const barrios = ESTADO.resumen.por_barrio || [];
     raiz.innerHTML = `
+      <div id="pub-aviso"></div>
       <h1 class="text-3xl font-bold tracking-tight">¿Cómo está mi barrio?</h1>
       <div>
         <label for="pub-buscar" class="block text-lg font-semibold mb-2">Buscar barrio</label>
@@ -102,7 +114,11 @@
         </div>
         <datalist id="pub-lista-barrios">${barrios.map((b) => `<option value="${esc(b.barrio)}"></option>`).join("")}</datalist>
       </div>
-      <div id="pub-resultado" class="space-y-6" aria-live="polite"></div>`;
+      <div id="pub-resultado" class="space-y-6" aria-live="polite"></div>
+      <p class="text-base border border-outline-variant rounded-lg p-3 bg-surface-container-lowest"><span class="material-symbols-outlined" style="font-size:22px" aria-hidden="true">shield</span> Esta página no muestra casas ni personas: solo totales por zona. Si son menos de 5, dice «menos de 5».</p>
+      <p id="pub-fuente" class="text-base text-on-surface-variant">Fuente: datos sintéticos del reto · fecha del lote ${esc(ESTADO.fechaLote || "[dato de la API]")}</p>`;
+    pintarAviso();
+    if (TP.renderPie) TP.renderPie();
     const inp = document.getElementById("pub-buscar");
     const alCambiar = () => {
       const b = buscarBarrio(inp.value);
@@ -169,6 +185,7 @@
   function pintarSugerencias() {
     destruirMapa();
     ESTADO.barrio = null;
+    pintarAviso();
     const el = document.getElementById("pub-resultado");
     el.innerHTML = `<section class="bg-surface-container-lowest border border-outline-variant rounded-xl p-4 space-y-3">
       <h2 class="text-xl font-semibold">Escoja su barrio</h2>
@@ -180,12 +197,50 @@
   function pintarNoEncontrado(txt) {
     destruirMapa();
     ESTADO.barrio = null;
+    pintarAviso();
     const el = document.getElementById("pub-resultado");
     el.innerHTML = `<section class="bg-surface-container-lowest border border-outline-variant rounded-xl p-4 space-y-3">
       <h2 class="text-xl font-semibold">No encontramos ese barrio</h2>
       <p class="text-base text-on-surface-variant">No hay un barrio llamado «${esc(txt)}» en esta información. Revise cómo lo escribió o escoja de la lista:</p>
       ${botonesBarrios()}</section>`;
     enlazarBotonesBarrio(el);
+  }
+
+  /* --- Alerta de lluvia: arriba de todo --- */
+  // Zonas con lluvia sobre el umbral (de /api/alertas), con el rango de fechas de los eventos
+  function zonasConAlerta(ids) {
+    const lista = ((ESTADO.alertas && ESTADO.alertas.alertas) || []).filter((a) => a.tiene_umbral && Number(a.horas_sobre_umbral || 0) > 0 && (!ids || ids.includes(a.id_zona)));
+    return lista.map((a) => {
+      const fechas = (a.eventos || []).map((e) => String(e.fecha_hora || "").slice(0, 10)).filter(Boolean).sort();
+      return { a, desde: fechas[0] || "", hasta: fechas[fechas.length - 1] || "" };
+    }).sort((x, y) => Number(y.a.horas_sobre_umbral) - Number(x.a.horas_sobre_umbral));
+  }
+  function rangoTexto(z) {
+    const d = diaLargo(z.desde), h = diaLargo(z.hasta);
+    if (!d) return "";
+    return d === h ? ` (el ${d})` : ` (entre el ${d} y el ${h})`;
+  }
+  const QUE_HACER_LLUVIA = {
+    inundacion: "Aléjese de quebradas y cauces, suba sus pertenencias a un lugar alto y esté pendiente de los avisos.",
+    deslizamiento: "Evite las laderas, esté atento a grietas o ruidos en el terreno y prepárese para salir si se lo indican.",
+  };
+  function pintarAviso() {
+    const el = document.getElementById("pub-aviso");
+    if (!el) return;
+    const ids = ESTADO.barrio ? ESTADO.barrio.zonas || [] : null;
+    const zs = zonasConAlerta(ids);
+    if (!zs.length) { el.innerHTML = ""; return; }
+    const mostrar = zs.slice(0, 3);
+    const resto = zs.length - mostrar.length;
+    const lineas = mostrar.map((z) => {
+      const n = Number(z.a.horas_sobre_umbral);
+      return `<li>${TP.iconoAmenaza(z.a.tipo_amenaza, "", { tamano: 20 })} <strong class="tp-lugar">${esc(z.a.nombre)}</strong>: la lluvia superó el umbral ${TP.numEntero(n)} ${n === 1 ? "vez" : "veces"}${esc(rangoTexto(z))}. ${esc(QUE_HACER_LLUVIA[z.a.tipo_amenaza] || "Siga las recomendaciones de abajo.")}</li>`;
+    }).join("");
+    el.innerHTML = `<div role="alert" class="rounded-xl p-4 border-2" style="background:#FFF7ED;border-color:#EA580C;color:#7C2D12">
+      <p class="text-xl font-bold"><span class="material-symbols-outlined" style="font-size:26px" aria-hidden="true">warning</span> ${ESTADO.barrio ? "Alerta de lluvia en su zona" : "Alerta de lluvia en algunas zonas"}</p>
+      <ul class="mt-2 space-y-2 pl-5 list-disc text-base">${lineas}</ul>
+      ${resto > 0 ? `<p class="mt-2 text-base">Y ${TP.numEntero(resto)} ${resto === 1 ? "zona más" : "zonas más"}.</p>` : ""}
+      ${ESTADO.barrio ? `<p class="mt-2 text-base font-semibold">Si está en peligro, llame al 123. Vea «A quién llamar» más abajo.</p>` : `<p class="mt-2 text-base font-semibold">Si está en peligro, llame al 123. Escoja su barrio para saber si le afecta.</p>`}</div>`;
   }
 
   /* --- Resultado de un barrio --- */
@@ -198,11 +253,13 @@
       history.replaceState(null, "", u.pathname + u.search);
     } catch (_) {}
     destruirMapa();
+    pintarAviso();
     const el = document.getElementById("pub-resultado");
     el.innerHTML = `
       ${tarjetaResultado(b)}
       <section aria-labelledby="pub-h-hacer" class="space-y-3">
         <h2 id="pub-h-hacer" class="text-2xl font-bold">Qué hacer</h2>
+        <div id="pub-lineas"></div>
         <div id="pub-hacer"></div>
       </section>
       <section aria-labelledby="pub-h-mapa" class="bg-surface-container-lowest border border-outline-variant rounded-xl p-4 space-y-3">
@@ -212,18 +269,19 @@
         <p class="text-base text-on-surface-variant">Toque una zona del mapa para ver cuántos inmuebles hay en ella.</p>
       </section>
       ${tablaNiveles(b)}`;
+    pintarLineas(b);
     pintarHacer();
     pintarMapa(b);
   }
 
   function tarjetaResultado(b) {
     const tipos = b.tipos_amenaza || [];
-    const etiquetas = b.etiquetas_amenaza || [];
+    const etiquetas = tipos.length ? tipos.map((t) => TP.nombreAmenaza(t)) : b.etiquetas_amenaza || [];
     const lista = etiquetas
       .map((e, i) => `<li class="flex items-center gap-3 text-lg">${iconoAmenaza(tipos[i])}<span>${esc(e)}</span></li>`)
       .join("");
     return `<section aria-labelledby="pub-h-barrio" class="bg-surface-container-lowest border border-outline-variant rounded-xl p-4 space-y-4">
-      <h2 id="pub-h-barrio" class="text-2xl font-bold">${esc(b.barrio)} · ${esc(b.localidad)}</h2>
+      <h2 id="pub-h-barrio" class="text-2xl font-bold"><strong class="tp-lugar">${esc(b.barrio)}</strong> · <strong class="tp-lugar">${esc(b.localidad)}</strong></h2>
       <div>
         <p class="text-lg font-semibold mb-2">Amenaza: ${esc(etiquetas.join(" e ")) || "sin dato"}</p>
         <ul class="space-y-2 list-none p-0 m-0">${lista}</ul>
@@ -232,6 +290,7 @@
         <span class="text-lg font-semibold">Nivel predominante</span>
         ${TP.chipNivel(b.nivel_predominante)}
       </div>
+      <p class="text-base">${FRASE_NIVEL[b.nivel_predominante] ? `<strong>${esc(({ critico: "Crítico", alto: "Alto", medio: "Medio", bajo: "Bajo" })[b.nivel_predominante])}</strong> quiere decir: ${esc(FRASE_NIVEL[b.nivel_predominante])}` : ""}</p>
       ${estadoLluvia(b)}
     </section>`;
   }
@@ -248,15 +307,53 @@
       const pref = varias ? `<strong>Zona ${esc(idz)}:</strong> ` : "";
       if (!a) return null;
       if (!a.tiene_umbral) {
-        return `<p class="text-base rounded-lg p-3 bg-surface-container border border-outline-variant">${pref}Sin umbral de lluvia (amenaza de incendio)</p>`;
+        return `<p class="text-base rounded-lg p-3 bg-surface-container border border-outline-variant">${pref}Alerta por temporada seca / sin umbral de lluvia (amenaza de incendio). Si ve humo o llamas, llame al 119 o al 123.</p>`;
       }
       const n = Number(a.horas_sobre_umbral || 0);
       if (n > 0) {
-        return `<p class="text-base rounded-lg p-3 border" style="background:#FFF7ED;border-color:#FDBA74;color:#7C2D12"><span class="material-symbols-outlined" style="font-size:22px" aria-hidden="true">warning</span> ${pref}En septiembre de 2026 la lluvia superó el umbral de su zona ${TP.numEntero(n)} ${n === 1 ? "vez" : "veces"}</p>`;
+        return `<p class="text-base rounded-lg p-3 border" style="background:#FFF7ED;border-color:#FDBA74;color:#7C2D12"><span class="material-symbols-outlined" style="font-size:22px" aria-hidden="true">warning</span> ${pref}La lluvia superó el umbral de su zona ${TP.numEntero(n)} ${n === 1 ? "vez" : "veces"}${esc(rangoTexto(zonasConAlerta([idz])[0] || {}))}</p>`;
       }
       return `<p class="text-base rounded-lg p-3 border" style="background:#ECFDF5;border-color:#A7F3D0;color:#065F46">${pref}✓ Sin alerta de lluvia registrada</p>`;
     }).filter(Boolean);
     return `<div class="space-y-2">${lineas.join("")}</div>`;
+  }
+
+  function telHref(numero) {
+    return "tel:" + String(numero).replace(/[^\d+]/g, "");
+  }
+
+  /* --- A quién llamar, según las amenazas del barrio --- */
+  function pintarLineas(b) {
+    const el = document.getElementById("pub-lineas");
+    if (!el) return;
+    const catalogo = (ESTADO.resumen && ESTADO.resumen.lineas_atencion) || {};
+    const tipos = b.tipos_amenaza || [];
+    const etiquetas = tipos.map((t) => TP.nombreAmenaza(t));
+    const bloques = tipos.map((tipo, i) => {
+      const lineas = catalogo[tipo];
+      if (!lineas || !lineas.length) return "";
+      const items = lineas.map((L) => {
+        const nums = (L.numeros || [])
+          .map((n) => `<a class="pub-tel" href="${telHref(n)}">${esc(n)}</a>`)
+          .join("");
+        return `<li class="text-base"><span>${esc(L.cuando)}. <strong>${esc(L.nombre)}.</strong> ${esc(L.detalle || "")}</span><div class="mt-1">${nums}</div></li>`;
+      }).join("");
+      return `<div class="space-y-2"><h3 class="text-lg font-semibold">${esc(etiquetas[i] || tipo)}</h3><ul class="space-y-3 list-none p-0 m-0">${items}</ul></div>`;
+    }).filter(Boolean).join("");
+    if (!bloques) {
+      el.innerHTML = "";
+      return;
+    }
+    const canales = ESTADO.resumen && ESTADO.resumen.canales_alcaldia;
+    const extra = canales
+      ? `<p class="text-base">Canales de la Alcaldía, si no es una emergencia en curso: WhatsApp ${esc((canales.numeros || []).join(" o "))}. Correo ${esc(canales.correo || "")}. ${esc(canales.detalle || "")}</p>`
+      : "";
+    el.innerHTML = `<section aria-labelledby="pub-h-lineas" class="space-y-4 rounded-xl border border-outline-variant bg-surface-container-lowest p-4">
+      <h3 id="pub-h-lineas" class="text-xl font-bold">A quién llamar en Barranquilla</h3>
+      ${bloques}
+      ${extra}
+      <p class="text-base text-on-surface-variant">Fuente: líneas oficiales de la Alcaldía de Barranquilla.</p>
+    </section>`;
   }
 
   /* --- Qué hacer: pestañas Antes / Durante / Después --- */
@@ -292,7 +389,8 @@
   /* --- Mapa: solo polígonos de las zonas del barrio y sus cauces --- */
   function popupZona(p) {
     const filas = NIVELES.map((n) => `<li>${TP.chipNivel(n)} <strong>${esc((p.por_nivel_texto || {})[n] || "—")}</strong></li>`).join("");
-    return `<div><strong>${esc(p.nombre_zona || p.id_zona)}</strong>
+    return `<div><strong class="tp-lugar">${esc(p.nombre_zona || p.id_zona)}</strong>
+      <div>${TP.iconoAmenaza(p.tipo_amenaza, p.nivel_amenaza, { texto: true })}</div>
       <div>Inmuebles: ${esc(p.inmuebles_texto)}</div>
       <div>Personas: ${esc(p.personas_texto)}</div>
       <ul style="list-style:none;padding:0;margin:6px 0 0;display:grid;gap:4px">${filas}</ul></div>`;
@@ -323,6 +421,7 @@
       capaZ.eachLayer((l) => {
         if (l.feature && l.feature.properties) l.bindPopup(popupZona(l.feature.properties), { maxWidth: 260 });
       });
+      window.TPMapa.capaIconosZonas(mapa, geo, { tamano: 28, popup: popupZona }).addTo(mapa);
       const cauces = ESTADO.cauces.filter((f) => ids.includes(f.properties.id_zona));
       let capaC = null;
       if (cauces.length) {
@@ -334,9 +433,10 @@
       // Leyenda propia a 16 px: tipos de amenaza presentes + cauce
       const tipos = [...new Set(feats.map((f) => f.properties.tipo_amenaza))];
       const items = tipos.map((t) => {
-        const e = (estilos.amenaza || {})[t];
-        const col = e && e.alta ? e.alta.fillColor : "#999";
-        return `<span class="inline-flex items-center gap-2"><span class="pub-sw" style="background:${esc(col)}"></span>${esc((TP.INFO_AMENAZA[t] || {}).etiqueta || t)}</span>`;
+        const e = (estilos.amenaza || {})[t] || {};
+        const alta = e.alta ? `<span class="pub-sw" style="background:${esc(e.alta.fillColor)}"></span>alta` : "";
+        const media = e.media ? `<span class="pub-sw" style="background:${esc(e.media.fillColor)}"></span>media` : "";
+        return `<span class="inline-flex items-center gap-2 flex-wrap">${TP.iconoAmenaza(t, "", { texto: true })}<span class="inline-flex items-center gap-1 text-on-surface-variant">${alta}</span><span class="inline-flex items-center gap-1 text-on-surface-variant">${media}</span></span>`;
       });
       if (capaC) items.push(`<span class="inline-flex items-center gap-2"><span class="pub-sw" style="height:4px;background:${esc((estilos.cauce || {}).color || "#0284C7")}"></span>Cauce</span>`);
       if (ley) ley.innerHTML = items.join("");

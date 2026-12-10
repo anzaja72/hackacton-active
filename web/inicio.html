@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="es-CO">
+<head>
+  <meta charset="utf-8">
+  <link rel="icon" href="/img/favicon.svg" type="image/svg+xml">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>¿Qué va a hacer hoy? · Territorio Previene</title>
+  <link rel="stylesheet" href="/css/tokens.css">
+  <link rel="stylesheet" href="/css/app.css">
+  <script src="/vendor/tailwind.js"></script>
+  <script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          colors: {
+            "secondary": "#42617f",
+            "secondary-fixed-dim": "#aacaec",
+            "on-tertiary-fixed-variant": "#930303",
+            "surface": "#faf8ff",
+            "background": "#faf8ff",
+            "on-primary-fixed-variant": "#07497d",
+            "on-surface-variant": "#4b5563",
+            "error-container": "#ffdad6",
+            "on-primary-container": "#8ebdf9",
+            "on-background": "#111827",
+            "on-secondary": "#ffffff",
+            "error": "#b42318",
+            "surface-tint": "#2d6197",
+            "on-error-container": "#93000a",
+            "surface-container": "#edeef0",
+            "tertiary": "#6f0001",
+            "primary": "#002e87",
+            "inverse-surface": "#2e3132",
+            "outline": "#727780",
+            "tertiary-container": "#980906",
+            "surface-variant": "#e1e2e4",
+            "surface-dim": "#d9dadc",
+            "surface-container-high": "#e7e8ea",
+            "tertiary-fixed": "#ffdad5",
+            "on-error": "#ffffff",
+            "primary-container": "#0943b5",
+            "surface-container-highest": "#e1e2e4",
+            "on-secondary-container": "#41607e",
+            "outline-variant": "#e5e7eb",
+            "tertiary-fixed-dim": "#ffb4a8",
+            "on-tertiary-container": "#ffa294",
+            "inverse-on-surface": "#f0f1f3",
+            "on-tertiary": "#ffffff",
+            "primary-fixed-dim": "#a0c9ff",
+            "on-tertiary-fixed": "#410000",
+            "on-surface": "#111827",
+            "on-primary": "#ffffff",
+            "on-primary-fixed": "#001c37",
+            "primary-fixed": "#d2e4ff",
+            "surface-container-low": "#f2f4f6",
+            "secondary-container": "#badafd",
+            "on-secondary-fixed": "#001d33",
+            "surface-bright": "#f8f9fb",
+            "secondary-fixed": "#cee5ff",
+            "surface-container-lowest": "#ffffff",
+            "inverse-primary": "#a0c9ff",
+            "on-secondary-fixed-variant": "#294966"
+          },
+          borderRadius: {
+            "DEFAULT": "0.375rem",
+            "lg": "0.625rem",
+            "xl": "1rem",
+            "full": "9999px"
+          },
+          spacing: {
+            "space-md": "1rem",
+            "space-xl": "2rem",
+            "space-lg": "1.5rem",
+            "margin": "1.5rem",
+            "space-xs": "0.25rem",
+            "gutter": "1rem",
+            "space-sm": "0.5rem"
+          },
+          fontFamily: {
+            "body-md": ["Public Sans", "system-ui", "sans-serif"],
+            "headline-sm": ["Public Sans", "system-ui", "sans-serif"],
+            "label-md": ["Public Sans", "system-ui", "sans-serif"],
+            "headline-lg": ["Public Sans", "system-ui", "sans-serif"],
+            "headline-md": ["Public Sans", "system-ui", "sans-serif"],
+            "kpi-lg-mobile": ["Public Sans", "system-ui", "sans-serif"],
+            "label-sm": ["Public Sans", "system-ui", "sans-serif"],
+            "body-sm": ["Public Sans", "system-ui", "sans-serif"],
+            "label-lg": ["Public Sans", "system-ui", "sans-serif"],
+            "body-lg": ["Public Sans", "system-ui", "sans-serif"],
+            "kpi-lg": ["Public Sans", "system-ui", "sans-serif"]
+          },
+          fontSize: {
+            "body-md": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "headline-sm": ["18px", { "lineHeight": "24px", "fontWeight": "600" }],
+            "label-md": ["12px", { "lineHeight": "16px", "letterSpacing": "0.02em", "fontWeight": "600" }],
+            "headline-lg": ["28px", { "lineHeight": "36px", "letterSpacing": "-0.015em", "fontWeight": "700" }],
+            "headline-md": ["22px", { "lineHeight": "28px", "letterSpacing": "-0.01em", "fontWeight": "600" }],
+            "kpi-lg-mobile": ["32px", { "lineHeight": "40px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+            "label-sm": ["11px", { "lineHeight": "14px", "letterSpacing": "0.03em", "fontWeight": "600" }],
+            "body-sm": ["12px", { "lineHeight": "16px", "fontWeight": "400" }],
+            "label-lg": ["14px", { "lineHeight": "20px", "fontWeight": "600" }],
+            "body-lg": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+            "kpi-lg": ["40px", { "lineHeight": "48px", "letterSpacing": "-0.02em", "fontWeight": "700" }]
+          }
+        }
+      }
+    };
+  </script>
+</head>
+<body class="bg-surface text-on-surface antialiased">
+  <header id="tp-header-root" class="tp-header"></header>
+  <main id="contenido" class="ini-wrap" tabindex="-1">
+    <header>
+      <h1>¿Qué va a hacer hoy?</h1>
+      <p class="ini-sub">Elija una tarea. Puede cambiarla cuando quiera, sin perder el lote que está revisando.</p>
+    </header>
+    <div class="ini-grid" id="ini-grid" role="group" aria-label="Tareas disponibles"></div>
+    <section class="ini-extra">
+      <div>
+        <h2>¿Consulta pública o demostración?</h2>
+        <p>La vista ciudadana solo muestra totales por zona. El recorrido guía la presentación en cinco pasos.</p>
+      </div>
+      <div class="ini-acciones">
+        <a class="sec" href="/publico.html"><span class="material-symbols-outlined" aria-hidden="true">public</span> Ver mi barrio</a>
+        <a class="pri" href="/calidad.html?demo=1&amp;paso=1"><span class="material-symbols-outlined" aria-hidden="true">play_circle</span> Recorrido de demostración</a>
+      </div>
+    </section>
+  </main>
+  <script src="/js/comun.js"></script>
+  <script src="/js/inicio.js"></script>
+  <script src="/js/demo.js" defer></script>
+</body>
+</html>

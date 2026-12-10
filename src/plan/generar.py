@@ -4,6 +4,8 @@ Lee los datos limpios de `data/clean/` (con fallback a `ref/lotes/sample/limpios
 recalcula escenarios con `src.modelo.risk_model`, valida contra eventos históricos y escribe:
 - `data/out/plan_por_grupo.json` y `data/out/plan_por_grupo.csv` (contrato `grupo_plan.schema.json`)
 - `data/out/indicadores.json` (contrato `indicadores.schema.json`)
+- `data/out/escenarios_plan.json` (detalle por escenario: desglose de población vulnerable que sale de
+  riesgo crítico e inmuebles por nivel después del plan). No amplía ningún contrato de `contracts/`.
 """
 import json
 import sys
@@ -15,7 +17,7 @@ from jsonschema import Draft202012Validator
 
 from src.modelo import risk_model as rm
 from src.modelo.generar import DIR_CLEAN, DIR_FALLBACK, DIR_OUT, cargar_pesos, preparar_filas
-from src.plan.reglas import agrupar_plan, calcular_meta, resumen_por_nivel
+from src.plan.reglas import agrupar_plan, calcular_meta, detalle_escenario, resumen_por_nivel
 from src.validacion.validar import validar
 
 RAIZ = Path(__file__).resolve().parents[2]
@@ -145,6 +147,15 @@ def ejecutar_plan(
     (d_out / "indicadores.json").write_text(
         json.dumps(indicadores, ensure_ascii=False, indent=2), encoding="utf-8"
     )
+    escenarios = {
+        clave: detalle_escenario(filas, res_por_id, pesos, efecto=efecto)
+        for clave, efecto in (("efecto_completo", 1.0), ("efecto_mitad", 0.5))
+    }
+    for clave, esc in escenarios.items():  # las mismas cifras de la meta, nunca dos cálculos distintos
+        assert all(esc[k] == meta[clave][k] for k in meta[clave]), f"Escenario {clave} no coincide con la meta"
+    (d_out / "escenarios_plan.json").write_text(
+        json.dumps(escenarios, ensure_ascii=False, indent=2), encoding="utf-8"
+    )
 
     ec, em = meta["efecto_completo"], meta["efecto_mitad"]
     print(
@@ -153,7 +164,7 @@ def ejecutar_plan(
         f"({em['personas_que_salen']}–{ec['personas_que_salen']} personas) · "
         f"AUC={validacion['auc']} → {d_out}"
     )
-    return dict(grupos=grupos, indicadores=indicadores)
+    return dict(grupos=grupos, indicadores=indicadores, escenarios=escenarios)
 
 
 def cargar_plan(dir_out=None) -> list[dict]:
@@ -171,6 +182,15 @@ def cargar_indicadores(dir_out=None) -> dict:
     ruta = d_out / "indicadores.json"
     if not ruta.exists():
         return ejecutar_plan(dir_out=d_out)["indicadores"]
+    return json.loads(ruta.read_text(encoding="utf-8"))
+
+
+def cargar_escenarios(dir_out=None) -> dict:
+    """Lee `escenarios_plan.json` desde `dir_out` (o lo genera si aún no existe)."""
+    d_out = Path(dir_out) if dir_out is not None else DIR_OUT
+    ruta = d_out / "escenarios_plan.json"
+    if not ruta.exists():
+        return ejecutar_plan(dir_out=d_out)["escenarios"]
     return json.loads(ruta.read_text(encoding="utf-8"))
 
 

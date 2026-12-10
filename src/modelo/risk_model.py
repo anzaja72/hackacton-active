@@ -2,8 +2,9 @@
 
 R = 100·√(A·V);  V = W_V.fisica·VF + W_V.social·VS.
 Los pesos, bandas y tablas llegan en el dict `pesos` (config/pesos.yaml); nada está fijo aquí.
-Un inmueble es un dict `r` (ver CAMPOS en generar.py). Sin factor de severidad de incendio:
-PENDIENTE DE DECISIÓN DE ÁNGEL, no se aplica.
+Un inmueble es un dict `r` (ver CAMPOS en generar.py).
+El factor de severidad (pesos['SEVERIDAD']) solo ajusta el incendio de cobertura vegetal:
+A' = 1 - (1 - A) * (1 - factor). Decisión de Ángel, 2026-12-09.
 """
 import math
 
@@ -33,7 +34,14 @@ def amenaza(r, pesos, baja_bandas=0.0, obra_aplica=0.0):
     a1 = max(0.0, a1 - ancho * baja_bandas * obra_aplica)
     # 2.ª amenaza: solo el nivel del polígono de otras zonas (centro de banda)
     a_sec = max([banda[n] + ancho / 2 for n in r["otras_amenazas"]], default=0.0)
-    return 1 - (1 - a1) * (1 - a_sec), a1, a_sec
+    A = 1 - (1 - a1) * (1 - a_sec)
+    sev = (pesos.get("SEVERIDAD") or {}).get(r["tipo_amenaza"]) or 0
+    if sev:
+        A = 1 - (1 - A) * (1 - float(sev))
+        # La obra (cortafuego) ya bajó a1. Con factor 1 esa baja se anula; se vuelve a restar.
+        if baja_bandas and obra_aplica:
+            A = max(0.0, A - ancho * baja_bandas * obra_aplica)
+    return A, a1, a_sec
 
 
 def vf_vars(r, pesos, usar_eventos=True, imput="peor"):

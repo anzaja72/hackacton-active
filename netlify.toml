@@ -1,0 +1,10 @@
+# Sitio estático. La API de Python no corre en Netlify:
+# web/js/comun.js sirve /estatico cuando /api no responde.
+[build]
+  publish = "web"
+
+[[redirects]]
+  from = "/"
+  to = "/inicio.html"
+  status = 200
+  force = true

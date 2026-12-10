@@ -1,6 +1,6 @@
 # Documento de Integración Institucional — Territorio Previene
 
-**Propósito.** Territorio Previene integra en una sola plataforma local la información territorial, social y operativa de gestión del riesgo (inundación, deslizamiento e incendio de cobertura vegetal) para responder dos preguntas de decisión pública: *¿qué zonas atender primero, con qué medida y por qué?* y *¿cuántos inmuebles críticos y personas bajan de nivel si se ejecuta el plan?* Toda la información del prototipo proviene de datos sintéticos; la arquitectura está diseñada para conectarse con sistemas municipales reales mediante estándares abiertos y bajo la Ley 1581 de 2012.
+**Propósito.** Territorio Previene integra en una sola plataforma local la información territorial, social y operativa de gestión del riesgo (inundación, deslizamiento —remoción en masa— e incendio de cobertura vegetal) para responder dos preguntas de decisión pública: *¿qué zonas atender primero, con qué medida y por qué?* y *¿cuántos inmuebles críticos y personas bajan de nivel si se ejecuta el plan?* Toda la información del prototipo proviene de datos sintéticos; la arquitectura está diseñada para conectarse con sistemas municipales reales mediante estándares abiertos y bajo la Ley 1581 de 2012.
 
 ---
 
@@ -66,6 +66,6 @@ Territorio Previene integra IA **100 % local** mediante el SDK de Python de QVAC
 
 ---
 
-## 7. Decisión técnica pendiente documentada
+## 7. Decisión técnica documentada
 
-- **Factor de severidad de incendio forestal: PENDIENTE DE DECISIÓN DE ÁNGEL.** Con los pesos actuales, los datos históricos muestran mayor destrucción relativa por vivienda en incendio, pero el modelo deja 2 inmuebles críticos en incendio frente a 111 en inundación y 40 en deslizamiento. Por regla explícita del equipo, no se ha aplicado ni modificado el modelo de riesgo a la espera de esa definición institucional.
+- **Factor de severidad de incendio (decisión del 9 dic 2026):** aplicado solo a esa amenaza (factor 1,00). Los factores de sitio no recogen su intensidad. Inundación y deslizamiento no lo llevan. Detalle en `docs/modelo.md` §6.

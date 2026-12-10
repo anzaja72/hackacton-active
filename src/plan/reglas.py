@@ -107,22 +107,53 @@ def efecto_post_plan(r: dict, pesos: dict, medida: str, puntaje_base: float, efe
     return p_red, rm.nivel(p_red, pesos)
 
 
+def detalle_escenario(
+    filas: list[dict],
+    resultados_por_id: dict[str, dict],
+    pesos: dict,
+    efecto: float = 1.0,
+    ids_intervenidos: set[str] | None = None,
+) -> dict:
+    """Efecto del plan para un nivel de `efecto` (1.0 o 0.5), con el mismo recálculo de puntajes.
+
+    `ids_intervenidos` limita la intervención a esos inmuebles (None = todo el plan); el resto conserva
+    su nivel. Cada inmueble cuenta una sola vez aunque llegue repetido. Devuelve los críticos que bajan,
+    los reubicados, las personas que salen de riesgo crítico con su desglose de población vulnerable
+    (los subgrupos pueden solaparse) y la distribución de inmuebles por nivel después del plan.
+    """
+    despues = {niv: 0 for niv in rm.NIVELES_ORDEN}
+    despues["reubicado"] = 0
+    sale = dict(
+        criticos_que_bajan=0, reubicados=0, personas_que_salen=0,
+        menores_5=0, adultos_mayores=0, discapacidad=0,
+    )
+    vistos: set[str] = set()
+    for r in filas:
+        iid = r["id_inmueble"]
+        if iid in vistos:
+            continue
+        vistos.add(iid)
+        res = resultados_por_id[iid]
+        if ids_intervenidos is None or iid in ids_intervenidos:
+            _, niv_post = efecto_post_plan(r, pesos, res["medida"], res["puntaje"], efecto=efecto)
+        else:
+            niv_post = res["nivel"]
+        despues[niv_post] += 1
+        if res["nivel"] == "critico" and niv_post != "critico":
+            sale["criticos_que_bajan"] += 1
+            sale["personas_que_salen"] += int(res["personas"])
+            sale["menores_5"] += int(res["menores_5"])
+            sale["adultos_mayores"] += int(res["adultos_mayores"])
+            sale["discapacidad"] += int(res["discapacidad"])
+            if niv_post == "reubicado":
+                sale["reubicados"] += 1
+    return dict(**sale, por_nivel_despues=despues)
+
+
 def calcular_meta(filas: list[dict], resultados_por_id: dict[str, dict], pesos: dict, efecto: float = 1.0) -> dict:
     """Calcula `{criticos_que_bajan, reubicados, personas_que_salen}` para un nivel de `efecto` (1.0 o 0.5)."""
-    bajan = 0
-    reubicados = 0
-    personas_salen = 0
-    for r in filas:
-        res = resultados_por_id[r["id_inmueble"]]
-        if res["nivel"] != "critico":
-            continue
-        _, niv_post = efecto_post_plan(r, pesos, res["medida"], res["puntaje"], efecto=efecto)
-        if niv_post != "critico":
-            bajan += 1
-            personas_salen += int(res["personas"])
-            if niv_post == "reubicado":
-                reubicados += 1
-    return dict(criticos_que_bajan=bajan, reubicados=reubicados, personas_que_salen=personas_salen)
+    d = detalle_escenario(filas, resultados_por_id, pesos, efecto=efecto)
+    return {k: d[k] for k in ("criticos_que_bajan", "reubicados", "personas_que_salen")}
 
 
 def agrupar_plan(filas: list[dict], resultados: list[dict]) -> list[dict]:

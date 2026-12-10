@@ -39,11 +39,11 @@ preguntas:
     intencion: meta_plan
     modo_esperado: plantilla
     hechos_esperados:
-      - "153"
-      - "109"
-      - "136"
-      - "641"
-      - "849"
+      - "179"
+      - "122"
+      - "160"
+      - "735"
+      - "1003"
 
   - id: Q05
     pregunta: "¿Por qué INM-00473 es crítico?"
@@ -71,11 +71,11 @@ preguntas:
     pregunta: "¿Cuántos menores de 5 años, adultos mayores y personas con discapacidad están en riesgo crítico?"
     intencion: vulnerables_critico
     hechos_esperados:
-      - "153"
-      - "940"
-      - "193"
-      - "100"
-      - "18"
+      - "179"
+      - "1104"
+      - "229"
+      - "114"
+      - "24"
 
   - id: Q08
     pregunta: "¿Cuántas construcciones nuevas de 2026 no tienen visita vigente?"
@@ -105,3 +105,43 @@ preguntas:
       - "51"
       - "138"
       - "1"
+
+  # --- Alcance (punto 4 del cliente): el filtro de la pregunta se calcula, no se atribuye el total ---
+  - id: Q11
+    pregunta: "¿Cuántos niños hay en riesgo crítico por incendio?"
+    intencion: vulnerables_critico
+    hechos_esperados:
+      - incendio de cobertura vegetal
+      - "38"
+      - "28"
+      - "229"
+    respuesta_contiene:
+      - "38 menores de 5 años"
+    respuesta_no_contiene:
+      - "Hay 229"
+
+  - id: Q12
+    pregunta: "¿Cuántos niños hay en riesgo crítico por inundación?"
+    intencion: vulnerables_critico
+    hechos_esperados:
+      - inundación
+      - "145"
+      - "111"
+    respuesta_contiene:
+      - "145 menores de 5 años"
+    respuesta_no_contiene:
+      - "Hay 229"
+
+  - id: Q13
+    pregunta: "¿Cuáles son las zonas prioritarias en deslizamiento?"
+    intencion: zonas_prioritarias
+    primera_prioridad: ZD-04
+    hechos_esperados:
+      - ZD-04
+      - ZD-01
+      - ZD-03
+      - remoción en masa
+    respuesta_contiene:
+      - "Prioridades del plan"
+      - "Prioridad 1: ZD-04"
+      - "Prioridad 3: ZD-03"

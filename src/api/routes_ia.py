@@ -49,6 +49,7 @@ async def obtener_estado_ia(
     return {
         "activo": bool(est["activo"]),
         "modelo_texto": est["modelo_texto"],
+        "adaptador_lora": bool(est.get("adaptador_lora", False)),
         "modelo_embeddings": est["modelo_embeddings"],
         "modelos_cargados": list(est["modelos_cargados"]),
         "modo": est["modo"],

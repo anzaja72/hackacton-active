@@ -1,0 +1,54 @@
+# Simulador de inversión por zona.
+# Dice qué renglón del archivo de costos cuesta cada medida del plan y de dónde sale la cantidad.
+# Los precios NO viven aquí: se leen de `fuente_costos`.
+fuente_costos: data/raw/costos_referencia.csv
+nota_costos: "Costos de referencia ficticios del sample del reto: sirven para comparar escenarios, no para contratar."
+
+# cantidad:
+#   inmuebles            → inmuebles del grupo (dato del lote)
+#   estado_no_bueno      → inmuebles del grupo con estado regular, malo o sin dato (dato del lote)
+#   sin_visita_vigente   → inmuebles del grupo sin visita técnica vigente (dato del lote)
+#   levantamiento        → no está en los datos: el costo queda «pendiente de levantamiento»
+#                          hasta que alguien mida en terreno y digite la cantidad
+# alternativa: los renglones con la misma clave son opciones entre sí; basta levantar uno.
+conceptos:
+  - medida: reubicar
+    intervencion: "Reubicación de vivienda (VIP/VIS)"
+    cantidad: inmuebles
+  - medida: mitigar
+    intervencion: "Mejoramiento estructural de vivienda"
+    cantidad: estado_no_bueno
+  - medida: mitigar
+    tipo_amenaza: inundacion
+    intervencion: "Obra de control de inundaciones (canalización de cauce)"
+    cantidad: levantamiento
+    alternativa: obra_en_cauce
+  - medida: mitigar
+    tipo_amenaza: inundacion
+    intervencion: "Limpieza y mantenimiento de cauce"
+    cantidad: levantamiento
+    alternativa: obra_en_cauce
+  - medida: mitigar
+    tipo_amenaza: deslizamiento
+    intervencion: "Muro de contención en ladera"
+    cantidad: levantamiento
+  - medida: mitigar
+    tipo_amenaza: deslizamiento
+    intervencion: "Drenaje y manejo de aguas en ladera"
+    cantidad: levantamiento
+  - medida: mitigar
+    tipo_amenaza: incendio_forestal
+    intervencion: "Franja cortafuego y limpieza de vegetación"
+    cantidad: levantamiento
+  - medida: vigilar_controlar_ocupacion
+    intervencion: "Visita técnica de evaluación"
+    cantidad: sin_visita_vigente
+  # comunicar: el archivo de costos no trae un renglón para la comunicación a las familias.
+
+# Cómo se presenta el factor de severidad de incendio en la ficha del escenario.
+# El VALOR no vive aquí: se lee de config/pesos.yaml (SEVERIDAD) y el simulador no lo cambia.
+factor_incendio:
+  decision: "Decisión documentada del modelo, tomada por Ángel el 9 de diciembre de 2026."
+  alcance: "Solo incendio de cobertura vegetal. Inundación y deslizamiento no llevan factor."
+  formula: "A' = 1 − (1 − A) × (1 − factor)"
+  donde: "config/pesos.yaml → SEVERIDAD"

@@ -1,0 +1,1 @@
+{"activo": false, "modelo_texto": "QWEN3_4B_INST_Q4_K_M", "modelo_embeddings": "EMBEDDINGGEMMA_300M_Q4_0", "modelos_cargados": [], "modo": "plantilla", "donde_corre": "este equipo", "chip": "Apple M5", "velocidad_ultima_s": null, "llamadas_externas_ia": 0}

@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="es-CO">
+<head>
+  <meta charset="utf-8">
+  <link rel="icon" href="/img/favicon.svg" type="image/svg+xml">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Terreno 3D · Territorio Previene</title>
+  <link rel="stylesheet" href="/css/tokens.css">
+  <link rel="stylesheet" href="/css/app.css">
+  <link rel="stylesheet" href="/css/terreno3d.css">
+  <script type="importmap">
+  { "imports": { "three": "/vendor/three/three.module.js" } }
+  </script>
+</head>
+<body class="bg-surface text-on-surface antialiased">
+  <header id="tp-header-root" class="tp-header"></header>
+  <main id="contenido" class="t3">
+    <p class="t3-aviso" id="t3-aviso">Terreno real de referencia · datos de riesgo sintéticos</p>
+    <p class="t3-sintetico" id="t3-sintetico" hidden>Relieve sintético de demostración</p>
+    <p class="t3-estado" id="t3-estado" role="status" aria-live="polite">Cargando terreno…</p>
+    <div class="t3-barra">
+      <div class="t3-grupo" role="group" aria-label="Vista">
+        <button type="button" id="t3-girar">Girar</button>
+        <button type="button" id="t3-acercar">Acercar</button>
+        <button type="button" id="t3-cenital">Vista cenital</button>
+        <button type="button" id="t3-inicio">Volver al inicio</button>
+      </div>
+      <div class="t3-grupo" id="t3-textura" hidden role="group" aria-label="Apariencia del terreno">
+        <button type="button" id="t3-foto" aria-pressed="true">Imagen satelital</button>
+        <button type="button" id="t3-sombra" aria-pressed="false">Relieve sombreado</button>
+      </div>
+      <fieldset class="t3-grupo" id="t3-capas">
+        <legend>Capas</legend>
+        <label><input type="checkbox" id="capa-zonas" checked> Zonas</label>
+        <label><input type="checkbox" id="capa-cauces" checked> Cauces</label>
+        <label><input type="checkbox" id="capa-puntos" checked> <span id="t3-nombre-puntos">Inmuebles</span></label>
+      </fieldset>
+      <fieldset class="t3-grupo" id="t3-niveles">
+        <legend>Nivel</legend>
+        <label><input type="checkbox" data-nivel="critico" checked> <span aria-hidden="true">▲</span> Crítico</label>
+        <label><input type="checkbox" data-nivel="alto" checked> <span aria-hidden="true">◆</span> Alto</label>
+        <label><input type="checkbox" data-nivel="medio" checked> <span aria-hidden="true">●</span> Medio</label>
+        <label><input type="checkbox" data-nivel="bajo" checked> <span aria-hidden="true">○</span> Bajo</label>
+      </fieldset>
+      <label class="t3-exagera" for="t3-exageracion">Relieve <output id="t3-exageracion-val">3×</output>
+        <input id="t3-exageracion" type="range" min="1" max="6" step="1" value="3">
+      </label>
+      <a class="t3-mapa" href="/mapa.html">Abrir el mapa</a>
+      <span id="t3-chip"></span>
+    </div>
+    <p class="t3-atajo">Flechas para girar, + y − para acercar, R para volver al inicio. El relieve no cambia el puntaje.</p>
+    <div class="t3-escenario">
+      <div class="t3-vista" id="t3-vista">
+        <canvas id="t3-lienzo" aria-label="Terreno con las zonas de riesgo. El relieve es contexto visual."></canvas>
+        <p class="t3-norte" id="t3-norte" aria-hidden="true"><span>N</span></p>
+        <p class="t3-sin-webgl" id="t3-sin-webgl" hidden>Este equipo no puede mostrar el terreno en 3D. Use la <a href="/mapa.html">lista y el mapa</a>.</p>
+      </div>
+      <aside class="t3-panel" id="t3-panel" aria-live="polite">
+        <p>Elija una zona en el terreno o en la lista.</p>
+      </aside>
+    </div>
+    <details class="t3-detalle" id="t3-detalle">
+      <summary>Detalle técnico</summary>
+      <div class="t3-grupo">
+        <label><input type="checkbox" id="capa-pendiente"> Pendiente del relieve, solo visual</label>
+        <label><input type="checkbox" id="capa-lamina"> Lámina ilustrativa a 0,5 m. No es un modelo de inundación.</label>
+      </div>
+    </details>
+    <details class="t3-lista">
+      <summary>Lista de zonas</summary>
+      <div id="t3-tabla"></div>
+    </details>
+    <p class="t3-atrib" id="t3-atrib"></p>
+  </main>
+  <script src="/js/comun.js"></script>
+  <script type="module" src="/js/terreno3d.js"></script>
+</body>
+</html>

@@ -39,8 +39,10 @@ Antes de desconectar la red o iniciar la demostración, se descargan ambos model
 ```
 
 Modelos configurados en `config/ia_local.yaml`:
-- **Texto e instrucciones (`modelo_texto`):** `QWEN3_4B_INST_Q4_K_M` (~2,50 GB; cargado con `model_config={"tools": True, "ctx_size": 4096}`).
+- **Texto e instrucciones (`modelo_texto`):** `QWEN3_4B_INST_Q4_K_M` (~2,50 GB; cargado con `model_config={"tools": True, "ctx_size": 4096}`). Redacta el asistente salvo que se active el adaptador LoRA.
+- **Voz / dictado (`modelo_voz`):** `WHISPER_SPANISH_TINY_Q8_0` (~0,04 GB). Transcribe notas de visita en este equipo.
 - **Embeddings multilingües (`modelo_embeddings`):** `EMBEDDINGGEMMA_300M_Q4_0` (~0,28 GB).
+- **Opcional, apagado por defecto:** `QWEN3_1_7B_INST_Q4` (~1,06 GB) + adaptador LoRA en `modelos/ajuste/` (ver [`docs/ajuste_fino.md`](ajuste_fino.md)).
 
 Una vez descargados, la carga desde el caché local en disco funciona **sin conexión a internet**.
 
@@ -65,9 +67,10 @@ El panel P7 (`web/js/asistente.js`) atiende únicamente al rol **funcionario** (
 4. **Verificación es-CO y anti-alucinación (`src/ia_local/verificador.py`):**
    - Formatea decimales con coma y miles con punto (`formatear_es_co`), preservando códigos (`ZI-01`, `INM-00473`) y años (`1990`–`2035`).
    - Verifica que **todo número** en la respuesta exista en los hechos (excluyendo códigos de entidad/regla), que **todo código** mencionado esté en los hechos y que **el primer código nombrado como prioridad sea el primero de los hechos**.
-   - Si falla, reintenta 1 vez con recordatorio estricto; si falla nuevamente, responde con la **plantilla determinista** (`modo: "plantilla"`).
-   - **Regla fija para `meta_plan`:** siempre responde con plantilla fija (`forzar_plantilla`) para garantizar la presentación obligatoria del rango `109–136` críticos (`641–849` personas) sin perder el extremo inferior.
-   - **Privacidad de logs:** `logs/ia_local.log` registra únicamente `fecha_hora`, `intencion`, `modo`, `verificada` y `tiempo_s`; **nunca** guarda el texto de la pregunta.
+   - Si falla, reintenta 1 vez con recordatorio estricto; si falla nuevamente, responde con la **plantilla determinista** (`modo: "plantilla"`). El límite total de la solicitud es **20 s** (carga + generación).
+   - **Origen y motivo de respaldo:** cada respuesta lleva `origen` (`qvac`, `plantilla_prevista`, `plantilla_respaldo` o `servidor_delegado`) y, si hubo respaldo, `motivo_respaldo`. El indicador del asistente lo muestra.
+   - **Regla fija para `meta_plan`:** siempre responde con plantilla fija (`forzar_plantilla`) para garantizar la presentación obligatoria del rango `122–160` críticos (`735–1.003` personas) sin perder el extremo inferior.
+   - **Privacidad de logs:** `logs/ia_local.log` registra `fecha_hora`, `intencion`, `modo`, `origen`, `motivo_respaldo`, `verificada` y `tiempo_s`; **nunca** guarda el texto de la pregunta.
 
 ---
 
@@ -83,10 +86,16 @@ Solo se proponen candidatos con puntaje ≥ `umbral_sugerencia` (`0.45`). La int
 
 ## 5. Evaluación medida en hardware local
 
-Resultados medidos sobre `tests/fixtures/preguntas_ia.yaml` (10 preguntas de referencia) y `tests/test_ia_local.py`:
-- **Pruebas unitarias (`pytest tests/test_ia_local.py`):** **15/15** pruebas pasando en `2,0 s` (incluye motor falso que inventa cifras o altera el orden de prioridad → degradación verificada a plantilla, HTTP `401` sin token, `activo: false`, y sugerencias sobre columnas y barrios).
-- **Evaluación con modelo real (`make evaluar-ia`, Apple M5, `QWEN3_4B_INST_Q4_K_M`):** **10/10** preguntas verificadas en `18,9 s` totales (**1,89 s/pregunta** en promedio, máximo `2,75 s`; 9 redactadas con Qwen3 4B + 1 plantilla fija de rango en `meta_plan`).
+Resultados medidos sobre `tests/fixtures/preguntas_ia.yaml` (**13** preguntas de referencia) y la suite de pruebas:
+- **Aprobación de `make evaluar-ia`:** al menos el **80 %** del conjunto (11 de 13), redondeado hacia arriba. Cada caso comprueba intención, esquema, verificación estricta, hechos esperados, textos que debe y no debe traer, modo esperado y tiempo total.
+- **Evaluación con modelo real (Apple M5, `QWEN3_4B_INST_Q4_K_M`):** **13/13** aprobados; 12 redactadas con Qwen3 4B + 1 plantilla prevista de `meta_plan`; **0** respaldos; ≈ `3 s/pregunta` (máximo ≈ `8 s`; límite 20 s).
 - **Sugerencias con `EMBEDDINGGEMMA_300M_Q4_0`:** top-1 correcto en 9/9 barrios/columnas de referencia y 5/5 columnas renombradas de `tests/fixtures/generar_sucio.py`.
+
+### Dictado de notas de visita
+En la agenda de campo (`web/campo.html`) el funcionario puede **dictar** una nota. El audio se normaliza a PCM 16 kHz mono, se transcribe con Whisper español en este equipo (`src/ia_local/voz.py`) y se muestra como **borrador**: la persona lo revisa y confirma. El audio no se guarda ni se registra; la nota confirmada queda en `data/visitas/` (fuera del repositorio), ligada al inmueble y al lote, sin cambiar puntajes. Si la transcripción no está disponible, la nota se escribe a mano. Ensayo de punta a punta sin salida a internet: `make ensayo-sin-conexion` (macOS, `sandbox-exec`; no apaga el wifi).
+
+### Ajuste fino (LoRA)
+Experimento comparativo documentado en [`docs/ajuste_fino.md`](ajuste_fino.md): 96 ejemplos sintéticos, Qwen3 1.7B con LoRA, comparación frente al 4B. **El adaptador queda apagado** (`redaccion_ajustada.activo: false`): gana en acierto y latencia de la medida automática, pero al leer las respuestas escribe peor en las 13 preguntas de producción. El motor determinista y el verificador no se tocan.
 
 ---
 

@@ -71,4 +71,14 @@ NORMALIZACION:
   distancia_cauce_m: 300
   pendiente_pct: 45
   distancia_vegetacion_m: 200
-# PENDIENTE DE DECISIÓN DE ÁNGEL: factor de severidad de incendio. NO se aplica.
+# Decisión de Ángel (2026-12-09): factor de severidad SOLO para incendio de cobertura vegetal.
+# Los factores de sitio (material, estado, distancia a la vegetación) no recogen la
+# intensidad de este evento y lo dejan por debajo de las otras amenazas.
+# Sale de las viviendas destruidas por 100 inmuebles, normalizadas al tipo más severo
+# (ref/analisis_incendio.py): incendio 24,44 → 1,00; deslizamiento 7,94 → 0,325;
+# inundación 6,88 → 0,281. Esas dos últimas no se aplican: sus variables de sitio ya
+# las diferencian. Fórmula: A' = 1 - (1 - A) * (1 - factor).
+# Si el plan baja la amenaza (franja cortafuego), ese descenso se resta después del
+# factor para que la obra siga teniendo efecto.
+SEVERIDAD:
+  incendio_forestal: 1.0

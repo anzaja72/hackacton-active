@@ -2,6 +2,7 @@
 <html lang="es-CO">
 <head>
 <meta charset="utf-8">
+  <link rel="icon" href="/img/favicon.svg" type="image/svg+xml">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mapa · Territorio Previene</title>
 <link rel="stylesheet" href="/css/tokens.css">
@@ -17,8 +18,8 @@
             "secondary": "#42617f",
             "secondary-fixed-dim": "#aacaec",
             "on-tertiary-fixed-variant": "#930303",
-            "surface": "#f7f8fa",
-            "background": "#f7f8fa",
+            "surface": "#faf8ff",
+            "background": "#faf8ff",
             "on-primary-fixed-variant": "#07497d",
             "on-surface-variant": "#4b5563",
             "error-container": "#ffdad6",
@@ -30,7 +31,7 @@
             "on-error-container": "#93000a",
             "surface-container": "#edeef0",
             "tertiary": "#6f0001",
-            "primary": "#00355f",
+            "primary": "#002e87",
             "inverse-surface": "#2e3132",
             "outline": "#727780",
             "tertiary-container": "#980906",
@@ -39,7 +40,7 @@
             "surface-container-high": "#e7e8ea",
             "tertiary-fixed": "#ffdad5",
             "on-error": "#ffffff",
-            "primary-container": "#0f4c81",
+            "primary-container": "#0943b5",
             "surface-container-highest": "#e1e2e4",
             "on-secondary-container": "#41607e",
             "outline-variant": "#e5e7eb",
@@ -107,11 +108,20 @@
       }
     };
   </script>
+  <style>
+    .tp-grupo-filtro { border: 1px solid var(--borde); border-radius: 8px; margin: 0 0 10px; padding: 6px 10px 8px; min-width: 0; }
+    .tp-grupo-filtro legend { font-size: 13px; font-weight: 700; padding: 0 6px; color: var(--texto-2); }
+    /* Cabecera + mapa + pie comparten 100vh (el pie común no genera scroll de página) */
+    @media (min-width: 1101px) {
+      body { display: flex; flex-direction: column; height: 100vh; }
+      #contenido { height: auto; flex: 1 1 auto; min-height: 0; }
+    }
+  </style>
 </head>
 <body class="bg-surface text-on-surface antialiased">
 <header id="tp-header-root" class="tp-header"></header>
 
-<main id="raiz-mapa" class="tp-mapa-layout" data-vista="mapa">
+<main id="contenido" class="tp-mapa-layout" data-vista="mapa">
 
   <!-- Columna de filtros (260 px) -->
   <aside id="mapa-filtros" class="tp-mapa-col-filtros" aria-label="Filtros del mapa">
@@ -122,14 +132,20 @@
       </button>
     </div>
     <div id="mapa-filtros-cuerpo" class="tp-mapa-filtros-cuerpo">
-      <div class="tp-campo"><label for="f-localidad">Localidad</label><select id="f-localidad"><option value="">Todas las localidades</option></select></div>
-      <div class="tp-campo"><label for="f-barrio">Barrio</label><select id="f-barrio"><option value="">Todos los barrios</option></select></div>
-      <div class="tp-campo"><label for="f-zona">Zona</label><select id="f-zona"><option value="">Todas las zonas</option></select></div>
-      <div class="tp-campo"><label for="f-tipo">Tipo de amenaza</label><select id="f-tipo"><option value="">Todas las amenazas</option></select></div>
-      <div class="tp-campo"><label for="f-nivel">Nivel de riesgo</label><select id="f-nivel"><option value="">Todos los niveles</option></select></div>
-      <div class="tp-campo"><label for="f-medida">Medida del plan</label><select id="f-medida"><option value="">Todas las medidas</option></select></div>
-      <label class="tp-check"><input type="checkbox" id="f-vulnerables"><span>Solo con menores de 5, adultos mayores o discapacidad</span></label>
-      <label class="tp-check"><input type="checkbox" id="f-nuevas"><span>Solo construcciones nuevas</span></label>
+      <fieldset class="tp-grupo-filtro"><legend>Dónde</legend>
+        <div class="tp-campo"><label for="f-localidad">Localidad</label><select id="f-localidad"><option value="">Todas las localidades</option></select></div>
+        <div class="tp-campo"><label for="f-barrio">Barrio</label><select id="f-barrio"><option value="">Todos los barrios</option></select></div>
+        <div class="tp-campo"><label for="f-zona">Zona</label><select id="f-zona"><option value="">Todas las zonas</option></select></div>
+      </fieldset>
+      <fieldset class="tp-grupo-filtro"><legend>Qué</legend>
+        <div class="tp-campo"><label for="f-tipo">Tipo de amenaza</label><select id="f-tipo"><option value="">Todas las amenazas</option></select></div>
+        <div class="tp-campo"><label for="f-nivel">Nivel de riesgo</label><select id="f-nivel"><option value="">Todos los niveles</option></select></div>
+        <div class="tp-campo"><label for="f-medida">Medida del plan</label><select id="f-medida"><option value="">Todas las medidas</option></select></div>
+      </fieldset>
+      <fieldset class="tp-grupo-filtro"><legend>A quién</legend>
+        <label class="tp-check"><input type="checkbox" id="f-vulnerables"><span>Solo con menores de 5, adultos mayores o discapacidad</span></label>
+        <label class="tp-check"><input type="checkbox" id="f-nuevas"><span>Construcciones 2026 sin visita vigente</span></label>
+      </fieldset>
       <div id="filtros-activos" class="tp-chips-filtro" aria-live="polite"></div>
       <button type="button" id="btn-quitar-filtros" class="tp-btn-secundario" hidden>Quitar filtros</button>
     </div>

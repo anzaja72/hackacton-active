@@ -33,20 +33,26 @@ def resultados(tmp_path_factory):
 
 def test_distribucion_de_referencia(resultados):
     conteo = pd.Series([x["nivel"] for x in resultados]).value_counts().to_dict()
-    assert conteo == dict(critico=153, alto=317, medio=259, bajo=181)
+    assert conteo == dict(critico=179, alto=330, medio=254, bajo=147)
 
 
 def test_puntaje_y_niveles_iguales_a_la_referencia(resultados):
+    """Inundación y deslizamiento siguen la referencia preliminar. El incendio sube por el factor de severidad."""
     ref = pd.read_csv(REF).set_index("id_inmueble")
     for x in resultados:
-        assert x["puntaje"] == ref.loc[x["id_inmueble"], "puntaje"]
-        assert x["nivel"] == ref.loc[x["id_inmueble"], "nivel"]
-        assert x["medida"] == ref.loc[x["id_inmueble"], "medida"]
+        base = ref.loc[x["id_inmueble"]]
+        if x["tipo_amenaza"] == "incendio_forestal":
+            assert x["A"] == 1.0
+            assert x["puntaje"] >= base["puntaje"]
+        else:
+            assert x["puntaje"] == base["puntaje"]
+            assert x["nivel"] == base["nivel"]
+            assert x["medida"] == base["medida"]
 
 
 def test_medidas_de_referencia(resultados):
     medidas = pd.Series([x["medida"] for x in resultados]).value_counts().to_dict()
-    assert medidas == dict(mitigar=404, comunicar=416, vigilar_controlar_ocupacion=54, reubicar=36)
+    assert medidas == dict(mitigar=443, comunicar=377, vigilar_controlar_ocupacion=54, reubicar=36)
 
 
 def test_contrato_y_archivos(tmp_path):

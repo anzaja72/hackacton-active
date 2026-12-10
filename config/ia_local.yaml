@@ -2,8 +2,18 @@
 activo: true
 modelo_texto: QWEN3_4B_INST_Q4_K_M          # elegido tras probar 3-4B instruct: ver ref/PLAN_UX_STITCH.md §14.7
 modelo_embeddings: EMBEDDINGGEMMA_300M_Q4_0
+modelo_voz: WHISPER_SPANISH_TINY_Q8_0        # dictado de notas de visita: transcripción en este equipo
 tiempo_maximo_s: 20                          # si la IA tarda más, se responde con la plantilla
+tiempo_maximo_voz_s: 30                      # si la transcripción tarda más, la nota se escribe a mano
 umbral_sugerencia: 0.45                      # puntaje mínimo (promedio texto + embeddings) para sugerir
+# Redacción con el adaptador LoRA del experimento de ajuste fino (docs/ajuste_fino.md). Solo cambia quién redacta:
+# los hechos, el verificador y la plantilla de respaldo son los mismos, y las preguntas libres las sigue enrutando
+# modelo_texto. Si el archivo del adaptador no existe (se genera con `make ajuste-entrenar`), redacta modelo_texto.
+redaccion_ajustada:
+  activo: false
+  modelo: QWEN3_1_7B_INST_Q4
+  adaptador: modelos/ajuste/trained-lora-adapter.gguf
+  max_tokens: 512                            # tope de la respuesta; corta una generación que no termina
 # Contingencia de los organizadores (§15.3). Apagado por defecto; el token vive en .env, nunca aquí.
 servidor_delegado:
   activo: false

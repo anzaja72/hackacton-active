@@ -8,7 +8,7 @@ Reglas para todo agente del swarm. Todo en español (código comentado, UI, docu
 3. **0 APIs ni librerías de IA en la nube** (openai, anthropic, google-generativeai, openrouter y similares): no se instalan ni se importan. La IA es local con QVAC (`requirements-ia.txt`, fuera de `requirements.txt`). El servidor delegado de los organizadores es solo contingencia, apagado por defecto, token en `.env`.
 4. **Todo puntaje es explicable**: A, VF, VS y las 3 variables que más suben el puntaje. Sin cajas negras. La IA nunca calcula ni inventa puntajes, niveles, medidas o cifras.
 5. **Ninguna cifra inventada**: todo número sale de los datos o de lo generado; si no existe, se escribe «pendiente».
-6. **Factor de severidad de incendio: PENDIENTE DE DECISIÓN DE ÁNGEL.** No se aplica ni se cambia el modelo por ello; solo se documenta.
+6. **Factor de severidad de incendio: decidido por Ángel (2026-12-09).** Solo incendio de cobertura vegetal, factor `1.0` en `config/pesos.yaml` (`SEVERIDAD`). Fórmula `A' = 1 - (1 - A) * (1 - factor)`. Inundación y deslizamiento no lo llevan. No se cambia el valor sin una decisión nueva.
 7. **No desplegar, no publicar, no hacer push.** Todo corre en local. Nunca subir `.env` ni tokens.
 8. Cada agente edita **solo sus archivos**; un cambio en archivo ajeno se pide en el board con @mención al dueño.
 9. Los contratos de `contracts/` no se cambian sin acuerdo en el board. Los pesos viven en `config/pesos.yaml` y las reglas de calidad en `config/reglas_calidad.yaml`, nunca en el código.

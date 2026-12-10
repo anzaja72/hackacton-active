@@ -135,10 +135,10 @@ def test_conteos_de_medidas_y_reubicar_solo_r2_con_personas(salida_plan, filas):
                 assert no_mitigable(r)
 
     assert por_medida == dict(
-        mitigar=404,
+        mitigar=443,
         reubicar=36,
         vigilar_controlar_ocupacion=54,
-        comunicar=416,
+        comunicar=377,
     )
     assert personas_reubicar == 219
 
@@ -185,30 +185,32 @@ def test_orden_por_impacto_y_comunicar_al_final_igual_a_referencia(salida_plan):
     assert imp_acciones == sorted(imp_acciones, reverse=True)
     assert imp_comunicar == sorted(imp_comunicar, reverse=True)
 
+    # La referencia preliminar no trae el factor. Inundación y deslizamiento no cambian
+    # de tamaño; el incendio sube de puntaje. El orden global sí puede moverse.
     ref = pd.read_csv(REF_PLAN)
-    ref["hogares_notificables"] = ref["hogares_notificables"].astype(int)
-    cols = [
-        "orden", "id_zona", "tipo_amenaza", "medida", "inmuebles", "personas",
-        "menores_5", "adultos_mayores", "discapacidad", "criticos",
-        "puntaje_medio", "impacto", "sin_visita_vigente", "hogares_notificables",
-    ]
-    df_calc = pd.DataFrame(grupos)[cols]
-    pd.testing.assert_frame_equal(df_calc, ref[cols])
+    df_calc = pd.DataFrame(grupos)
+    both = df_calc.merge(ref, on=["id_zona", "medida"], suffixes=("_c", "_r"))
+    assert len(both) == len(df_calc) == len(ref)
+    otros = both[both["tipo_amenaza_c"] != "incendio_forestal"]
+    assert (otros["inmuebles_c"] == otros["inmuebles_r"]).all()
+    assert (otros["personas_c"] == otros["personas_r"]).all()
+    fuego = both[both["tipo_amenaza_c"] == "incendio_forestal"]
+    assert (fuego["puntaje_medio_c"] >= fuego["puntaje_medio_r"]).all()
 
 
 def test_meta_efecto_completo_y_mitad_de_referencia(salida_plan, pesos):
     _, _, indicadores = salida_plan
     assert indicadores["por_nivel"]["critico"] == dict(
-        inmuebles=153, personas=940, menores_5=193, adultos_mayores=100, discapacidad=18
+        inmuebles=179, personas=1104, menores_5=229, adultos_mayores=114, discapacidad=24
     )
     assert indicadores["vulnerables_en_critico"] == dict(
-        menores_5=193, adultos_mayores=100, discapacidad=18
+        menores_5=229, adultos_mayores=114, discapacidad=24
     )
     assert indicadores["meta"]["efecto_completo"] == dict(
-        criticos_que_bajan=136, reubicados=36, personas_que_salen=849
+        criticos_que_bajan=160, reubicados=36, personas_que_salen=1003
     )
     assert indicadores["meta"]["efecto_mitad"] == dict(
-        criticos_que_bajan=109, reubicados=36, personas_que_salen=641
+        criticos_que_bajan=122, reubicados=36, personas_que_salen=735
     )
 
     # Verificar recálculo por variables en los 3 tipos de amenaza (completo < mitad < base)
@@ -240,22 +242,22 @@ def test_validacion_auc_calibracion_y_spearman(filas, pesos):
     ev_raw = pd.read_csv(RUTA_EVENTOS_RAW)
     val = validar(df_val, ev_raw, lambda p: rm.nivel(p, pesos))
 
-    assert val["auc"] == 0.578
+    assert val["auc"] == 0.566
     desglose = auc_por_amenaza(df_val)
-    assert desglose["auc_amenaza_sola"] == 0.624
+    assert desglose["auc_amenaza_sola"] == 0.586
     assert desglose["auc_inundacion"] == 0.568
     assert desglose["auc_deslizamiento"] == 0.568
-    assert desglose["auc_incendio_forestal"] == 0.494
+    assert desglose["auc_incendio_forestal"] == 0.484
 
     cal = val["calibracion"]
     assert sum(cal[n]["inmuebles"] for n in ("critico", "alto", "medio", "bajo")) == 910
     pcts = [cal[n]["pct_con_2o_mas_eventos"] for n in ("critico", "alto", "medio", "bajo")]
-    assert pcts == [56.8, 52.1, 42.4, 38.6]
+    assert pcts == [53.8, 51.3, 43.9, 37.2]
 
     sp = val["spearman_zona"]
     assert sp["n_zonas"] == 14
-    assert sp["spearman_puntaje_medio_sin_eventos_vs_eventos"] == -0.042
-    assert sp["spearman_pct_critico_alto_vs_eventos"] == 0.094
+    assert sp["spearman_puntaje_medio_sin_eventos_vs_eventos"] == -0.163
+    assert sp["spearman_pct_critico_alto_vs_eventos"] == 0.011
 
     # Casos borde
     assert auc(pd.Series([10.0, 20.0]), pd.Series([True, True])) is None
@@ -267,3 +269,74 @@ def test_ejecucion_por_defecto_con_data_clean(tmp_path):
     assert len(res["grupos"]) == 53
     assert res["indicadores"]["limpieza"].get("Q10") == 5
     assert res["indicadores"]["limpieza"].get("Q51") == 1
+
+
+# --- Detalle por escenario (Mitad / Completo): desglose vulnerable y niveles después del plan ---
+
+
+def test_escenarios_del_plan_con_desglose_vulnerable_y_niveles(salida_plan):
+    d_out, _, indicadores = salida_plan
+    esc = json.loads((d_out / "escenarios_plan.json").read_text(encoding="utf-8"))
+    assert set(esc) == {"efecto_completo", "efecto_mitad"}
+    total = sum(v["inmuebles"] for v in indicadores["por_nivel"].values())
+    for clave in esc:
+        e = esc[clave]
+        # mismas cifras que la meta del contrato: un solo cálculo
+        for campo, valor in indicadores["meta"][clave].items():
+            assert e[campo] == valor
+        assert sum(e["por_nivel_despues"].values()) == total  # cada inmueble una sola vez
+        assert e["por_nivel_despues"]["reubicado"] == e["reubicados"]
+        assert e["por_nivel_despues"]["critico"] == indicadores["por_nivel"]["critico"]["inmuebles"] - e["criticos_que_bajan"]
+        for grupo in ("menores_5", "adultos_mayores", "discapacidad"):
+            assert 0 <= e[grupo] <= indicadores["vulnerables_en_critico"][grupo]
+
+    # Cifras de referencia del lote de ejemplo (rangos que muestra el tablero)
+    assert {k: esc["efecto_mitad"][k] for k in ("menores_5", "adultos_mayores", "discapacidad")} == dict(
+        menores_5=145, adultos_mayores=73, discapacidad=10
+    )
+    assert {k: esc["efecto_completo"][k] for k in ("menores_5", "adultos_mayores", "discapacidad")} == dict(
+        menores_5=213, adultos_mayores=103, discapacidad=23
+    )
+    assert esc["efecto_mitad"]["por_nivel_despues"] == dict(critico=57, alto=220, medio=450, bajo=147, reubicado=36)
+    assert esc["efecto_completo"]["por_nivel_despues"] == dict(critico=19, alto=117, medio=528, bajo=210, reubicado=36)
+
+
+def test_detalle_de_escenario_no_cuenta_dos_veces_y_respeta_la_seleccion(filas, pesos):
+    from src.plan.reglas import detalle_escenario
+
+    res = {x["id_inmueble"]: x for x in rm.calcular_todos(filas, pesos)}
+    todo = detalle_escenario(filas, res, pesos, efecto=1.0)
+    assert detalle_escenario(filas + filas[:50], res, pesos, efecto=1.0) == todo  # inmuebles repetidos
+
+    assert {k: todo[k] for k in ("criticos_que_bajan", "reubicados", "personas_que_salen")} == dict(
+        criticos_que_bajan=160, reubicados=36, personas_que_salen=1003
+    )
+
+    nada = detalle_escenario(filas, res, pesos, efecto=1.0, ids_intervenidos=set())
+    assert nada["criticos_que_bajan"] == 0 and nada["personas_que_salen"] == 0 and nada["por_nivel_despues"]["reubicado"] == 0
+    assert nada["por_nivel_despues"]["critico"] == sum(1 for x in res.values() if x["nivel"] == "critico")
+
+    mitad_ids = {r["id_inmueble"] for r in filas[: len(filas) // 2]}
+    resto_ids = {r["id_inmueble"] for r in filas} - mitad_ids
+    a = detalle_escenario(filas, res, pesos, efecto=1.0, ids_intervenidos=mitad_ids)
+    b = detalle_escenario(filas, res, pesos, efecto=1.0, ids_intervenidos=resto_ids)
+    for campo in ("criticos_que_bajan", "reubicados", "personas_que_salen", "menores_5", "adultos_mayores", "discapacidad"):
+        assert a[campo] + b[campo] == todo[campo]
+
+
+def test_ruta_de_escenarios_exige_sesion_y_coincide_con_indicadores():
+    from fastapi.testclient import TestClient
+
+    from src.api import auth
+    from src.api.app import app
+
+    cliente = TestClient(app)
+    assert cliente.get("/api/plan/escenarios").status_code == 401
+    cab = {"Authorization": "Bearer " + auth._token_esperado()}
+    esc = cliente.get("/api/plan/escenarios", headers=cab)
+    assert esc.status_code == 200
+    meta = cliente.get("/api/indicadores", headers=cab).json()["meta"]
+    for clave, datos in meta.items():
+        for campo, valor in datos.items():
+            assert esc.json()[clave][campo] == valor
+        assert set(esc.json()[clave]) >= {"menores_5", "adultos_mayores", "discapacidad", "por_nivel_despues"}

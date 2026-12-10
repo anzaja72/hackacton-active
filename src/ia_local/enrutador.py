@@ -28,7 +28,7 @@ INTENCIONES = (
 )
 
 EJEMPLOS_GUIA = (
-    "¿Qué zona atiendo primero en inundación?",
+    "¿Cuáles son las zonas prioritarias en inundación?",
     "¿Cuántos inmuebles críticos bajan de nivel si se ejecuta el plan?",
     "¿Por qué INM-00473 es crítico?",
 )
@@ -71,11 +71,82 @@ def _detectar_tipo_amenaza(t: str) -> str | None:
         return "inundacion"
     if re.search(r"\brio\b", t):
         return "inundacion"
-    if any(p in t for p in ("deslizamiento", "ladera", "remocion", "talud")):
+    if any(p in t for p in ("deslizamiento", "movimiento en masa", "ladera", "remocion", "talud")):
         return "deslizamiento"
-    if any(p in t for p in ("incendio", "forestal", "quema", "cortafuego")):
+    if any(p in t for p in ("incendio", "forestal", "cobertura vegetal", "quema", "cortafuego")):
         return "incendio_forestal"
     return None
+
+
+def _detectar_barrio(t: str) -> tuple[str | None, str]:
+    """Busca un barrio del catálogo en la pregunta normalizada. Devuelve (barrio, texto sin el barrio)."""
+    try:
+        from .hechos import catalogo_barrios
+
+        barrios = catalogo_barrios()
+    except Exception:
+        return None, t
+    mejor: str | None = None
+    for b in barrios:
+        nb = normalizar_texto(b)
+        if len(nb) >= 4 and re.search(rf"\b{re.escape(nb)}\b", t):
+            if mejor is None or len(nb) > len(normalizar_texto(mejor)):
+                mejor = b
+    if mejor is None:
+        return None, t
+    return mejor, re.sub(rf"\b{re.escape(normalizar_texto(mejor))}\b", " ", t)
+
+
+def _detectar_grupos(t: str) -> list[str]:
+    """Grupos vulnerables que nombra la pregunta, en orden fijo (puede ser más de uno)."""
+    grupos: list[str] = []
+    if _tiene_alguno(t, ("nino", "nina", "ninez", "menores", "infante", "bebe", "primera infancia")):
+        grupos.append("menores_5")
+    if _tiene_alguno(t, ("adultos mayores", "adulto mayor", "tercera edad", "abuelo", "ancian")):
+        grupos.append("adultos_mayores")
+    if _tiene_alguno(t, ("discapacidad", "discapacitad")):
+        grupos.append("discapacidad")
+    return grupos
+
+
+def _detectar_grupo(t: str) -> str | None:
+    """Grupo poblacional único por el que se pregunta (None si pide todos o nombra varios)."""
+    grupos = _detectar_grupos(t)
+    if len(grupos) == 1:
+        return grupos[0]
+    if grupos:
+        return None
+    if re.search(r"\bpersonas\b|\bhabitantes\b|\bgente\b|\bfamilias\b", t):
+        return "personas"
+    return None
+
+
+def _parametros_vulnerables(pregunta: str, t: str) -> dict[str, Any]:
+    """Alcance y grupo(s) de una pregunta sobre población vulnerable."""
+    params: dict[str, Any] = {**detectar_alcance(pregunta), "grupo": _detectar_grupo(t)}
+    grupos = _detectar_grupos(t)
+    if len(grupos) > 1:
+        params["grupos"] = grupos
+    return params
+
+
+def detectar_alcance(pregunta: str) -> dict[str, Any]:
+    """Filtros que menciona la pregunta: tipo_amenaza, id_zona, barrio y localidad (solo los presentes)."""
+    t = normalizar_texto(pregunta)
+    alcance: dict[str, Any] = {}
+    tipo = _detectar_tipo_amenaza(t)
+    if tipo:
+        alcance["tipo_amenaza"] = tipo
+    m_zona = _RE_ZONA.search(pregunta or "")
+    if m_zona:
+        alcance["id_zona"] = m_zona.group(0).upper()
+    barrio, t_sin_barrio = _detectar_barrio(t)
+    if barrio:
+        alcance["barrio"] = barrio
+    loc = _detectar_localidad(t_sin_barrio)
+    if loc:
+        alcance["localidad"] = loc
+    return alcance
 
 
 def _detectar_medida(t: str) -> str | None:
@@ -88,6 +159,27 @@ def _detectar_medida(t: str) -> str | None:
     if "comunic" in t:
         return "comunicar"
     return None
+
+
+CLAVES_VULNERABLES = (
+    "vulnerable",
+    "menores de 5",
+    "menores",
+    "ninos",
+    "ninas",
+    "ninez",
+    "infante",
+    "bebes",
+    "adultos mayores",
+    "adulto mayor",
+    "tercera edad",
+    "abuelos",
+    "discapacidad",
+    "personas con discapacidad",
+    "poblacion en riesgo critico",
+    "personas en riesgo critico",
+    "personas en critico",
+)
 
 
 def _tiene_alguno(t: str, terminos: tuple[str, ...]) -> bool:
@@ -135,6 +227,10 @@ def enrutar(pregunta: str) -> tuple[str | None, dict[str, Any]]:
         if id_zona:
             params["id_zona"] = id_zona
         return "alertas_lluvia", params
+
+    # 2b. Población vulnerable de una zona específica (antes que el resumen general de zona)
+    if id_zona and _tiene_alguno(t, CLAVES_VULNERABLES):
+        return "vulnerables_critico", _parametros_vulnerables(pregunta, t)
 
     # 3. Resumen de una zona específica (Z[IDF]-##)
     if id_zona:
@@ -199,24 +295,14 @@ def enrutar(pregunta: str) -> tuple[str | None, dict[str, Any]]:
         return "meta_plan", {"efecto": efecto}
 
     # 7. Población vulnerable en riesgo crítico
-    claves_vulnerables = (
-        "vulnerable",
-        "menores de 5",
-        "menores",
-        "ninos",
-        "adultos mayores",
-        "tercera edad",
-        "discapacidad",
-        "personas con discapacidad",
-        "poblacion en riesgo critico",
-        "personas en riesgo critico",
-        "personas en critico",
-    )
-    if _tiene_alguno(t, claves_vulnerables):
-        return "vulnerables_critico", {}
+    if _tiene_alguno(t, CLAVES_VULNERABLES) or (
+        "critico" in t and re.search(r"\b(personas|habitantes|gente|familias)\b", t)
+    ):
+        return "vulnerables_critico", _parametros_vulnerables(pregunta, t)
 
     # 8. Zonas prioritarias (con filtros opcionales)
-    localidad = _detectar_localidad(t)
+    barrio, t_sin_barrio = _detectar_barrio(t)
+    localidad = _detectar_localidad(t_sin_barrio)
     tipo_amenaza = _detectar_tipo_amenaza(t)
     medida = _detectar_medida(t)
     claves_prioridad = (
@@ -237,7 +323,7 @@ def enrutar(pregunta: str) -> tuple[str | None, dict[str, Any]]:
         "top zonas",
     )
     if _tiene_alguno(t, claves_prioridad) or (
-        ("zona" in t or "zonas" in t) and any((localidad, tipo_amenaza, medida))
+        ("zona" in t or "zonas" in t) and any((localidad, tipo_amenaza, medida, barrio))
     ):
         filtros: dict[str, Any] = {}
         if localidad:
@@ -246,6 +332,8 @@ def enrutar(pregunta: str) -> tuple[str | None, dict[str, Any]]:
             filtros["tipo_amenaza"] = tipo_amenaza
         if medida:
             filtros["medida"] = medida
+        if barrio:
+            filtros["barrio"] = barrio
         return "zonas_prioritarias", filtros
 
     return None, {}

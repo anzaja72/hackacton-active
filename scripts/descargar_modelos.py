@@ -43,11 +43,14 @@ def main() -> int:
     t0 = time.perf_counter()
     print(f"== Cargando modelo de texto: {cfg['modelo_texto']}", flush=True)
     print(f"== Cargando modelo de embeddings: {cfg['modelo_embeddings']}", flush=True)
+    print(f"== Cargando modelo de voz (dictado de visitas): {cfg['modelo_voz']}", flush=True)
     cargados = motor.precargar(
         incluir_texto=True,
         incluir_embeddings=True,
+        incluir_voz=True,
         on_progress_texto=_progreso(str(cfg["modelo_texto"])),
         on_progress_emb=_progreso(str(cfg["modelo_embeddings"])),
+        on_progress_voz=_progreso(str(cfg["modelo_voz"])),
     )
     dt = time.perf_counter() - t0
     print(f"== Modelos listos en caché local ({dt:.1f} s): {', '.join(cargados)}", flush=True)

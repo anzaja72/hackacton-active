@@ -5,7 +5,6 @@
 (function () {
   "use strict";
 
-  const TOKEN_DEMO = "demo-territorio-previene";
   const fmtEntero = new Intl.NumberFormat("es-CO");
   const fmtPuntaje = new Intl.NumberFormat("es-CO", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
@@ -42,32 +41,19 @@
   }
 
   function inicializarRol() {
-    const guardado = localStorage.getItem("rol") || localStorage.getItem("tp_rol") || "funcionario";
-    const sel = document.getElementById("selector-rol");
-    if (sel) sel.value = guardado === "publico" ? "publico" : "funcionario";
-    if (guardado !== "publico" && !localStorage.getItem("funcionario_token") && !localStorage.getItem("token")) {
-      localStorage.setItem("funcionario_token", TOKEN_DEMO);
-      localStorage.setItem("token", TOKEN_DEMO);
-      localStorage.setItem("tp_token", TOKEN_DEMO);
-    }
+    // El rol y el token vienen de la sesión (usuario y clave); aquí no se crea ningún token.
+    const guardado = (window.TP && TP.obtenerRol && TP.obtenerRol()) || "publico";
     window.TERRITORIO_ROL = guardado === "publico" ? "publico" : "funcionario";
   }
 
   function obtenerRolActual() {
-    const sel = document.getElementById("selector-rol");
-    if (sel) return sel.value;
-    return window.TERRITORIO_ROL || localStorage.getItem("rol") || localStorage.getItem("tp_rol") || "funcionario";
+    if (window.TP && TP.obtenerRol) return TP.obtenerRol();
+    return window.TERRITORIO_ROL || "publico";
   }
 
   function obtenerToken() {
     if (obtenerRolActual() !== "funcionario") return null;
-    return (
-      localStorage.getItem("funcionario_token") ||
-      localStorage.getItem("token_funcionario") ||
-      localStorage.getItem("token") ||
-      localStorage.getItem("tp_token") ||
-      TOKEN_DEMO
-    );
+    return (window.TP && TP.obtenerToken && TP.obtenerToken()) || null;
   }
 
   function cabecerasAuth(extra) {
@@ -111,43 +97,77 @@
     return `<span class="font-semibold">${escapar(item.registro)}</span> · ${escapar(DESCRIPCION_REGLA[item.regla] || item.detalle)}`;
   }
 
-  async function actualizarIndicadorIAHeader() {
-    const el = document.getElementById("indicador-ia-header");
-    if (!el) return;
-    if (obtenerRolActual() !== "funcionario") {
-      el.classList.add("hidden");
-      el.classList.remove("lg:inline-flex");
-      return;
-    }
+  /* Errores en lenguaje llano: TP.mensajeError si existe; si no, texto propio. Nunca «Failed to fetch». */
+  function textoError(e) {
+    if (e && e.paraUsuario) return e.paraUsuario;
+    if (window.TP && TP.mensajeError) return TP.mensajeError(e);
+    const st = e && e.status;
+    if (st === 401 || st === 403) return "Esta pantalla es para funcionarios. Si es ciudadano, vea cómo está su barrio.";
+    if (st === 404) return "Todavía no hay resultados calculados. Pida al equipo de datos que apruebe un lote.";
+    if (!st) return "No hay conexión con el servidor. Revise la red e intente de nuevo.";
+    return "Algo falló al cargar los datos. Intente de nuevo.";
+  }
+
+  /* fetch que lanza Error con .status y, en 400, el detalle en español del servidor. */
+  async function llamarApi(url, opciones) {
+    let r;
     try {
-      const r = await fetch("/api/ia/estado", { headers: cabecerasAuth() });
-      if (!r.ok) {
-        el.classList.add("hidden");
-        return;
-      }
-      const d = await r.json();
-      if (!d.activo) {
-        el.textContent = "IA local apagada · modo plantilla";
-      } else {
-        const mod = d.modelo_texto || (Array.isArray(d.modelos_cargados) && d.modelos_cargados[0]) || "QVAC";
-        const chip = d.chip || d.donde_corre || "este equipo";
-        el.textContent = `IA local · ${mod} · ${chip} · 0 llamadas externas`;
-      }
-      el.classList.remove("hidden");
-      el.classList.add("lg:inline-flex");
-    } catch (_) {
-      el.classList.add("hidden");
+      r = await fetch(url, opciones);
+    } catch (e) {
+      const err = new Error("red");
+      err.status = 0;
+      throw err;
     }
+    if (!r.ok) {
+      const cuerpo = await r.clone().json().catch(() => ({}));
+      const err = new Error("HTTP " + r.status);
+      err.status = r.status;
+      // 400: detalle del servidor. solo_local: versión publicada, el dato por registro no viaja en el paquete.
+      if ((r.status === 400 || cuerpo.solo_local) && typeof cuerpo.detail === "string") err.paraUsuario = cuerpo.detail;
+      throw err;
+    }
+    return r;
+  }
+
+  function fechaCorta(iso) {
+    const d = new Date(iso);
+    if (isNaN(d.getTime())) return "";
+    return new Intl.DateTimeFormat("es-CO", { day: "numeric", month: "short" }).format(d).replace(".", "").replace(" de ", " ");
+  }
+
+  function nombreLote(id) {
+    return id === "sample" ? "de ejemplo" : id;
+  }
+
+  function sinTildes(t) {
+    return String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  }
+
+  /* Asigna cada archivo al campo correcto por extensión y nombre; null si no se puede deducir. */
+  function campoParaArchivo(nombre) {
+    const n = sinTildes(nombre);
+    const ext = (n.match(/\.([a-z0-9]+)$/) || [])[1] || "";
+    if (ext === "geojson" || ext === "json") return "zonas";
+    if (ext !== "csv" && ext !== "xlsx" && ext !== "xls") return null;
+    if (n.includes("inmueble")) return "inmuebles";
+    if (n.includes("hogar")) return "hogares";
+    if (n.includes("evento")) return "eventos";
+    if (n.includes("zona")) return "zonas";
+    return null;
   }
 
   async function inicializarPantallaCalidad(contenedor, opciones) {
     const raiz = typeof contenedor === "string" ? document.querySelector(contenedor) : contenedor;
     if (!raiz) return;
 
+    if (window.TP && TP.requiereSesion) await TP.requiereSesion(); // sin sesión válida va a /ingresar.html
     inicializarRol();
 
     const estado = {
-      paso: 2,
+      paso: (function () {
+        const n = Number(new URLSearchParams(location.search).get("paso"));
+        return n >= 1 && n <= 4 ? n : 2;
+      })(),
       loteId: (opciones && opciones.loteId) || "sample",
       lotes: [],
       informe: null,
@@ -160,6 +180,8 @@
       cargando: false,
       mensajeError: "",
       mensajeOk: "",
+      editando: null,
+      focoPendiente: null,
     };
 
     function actualizarSelloHeader() {
@@ -181,11 +203,9 @@
       estado.cargando = true;
       estado.mensajeError = "";
       render();
-      actualizarIndicadorIAHeader();
       try {
         if (obtenerRolActual() !== "funcionario") {
-          const rPub = await fetch("/api/publico/calidad");
-          if (!rPub.ok) throw new Error("No se pudo cargar el resumen público de calidad.");
+          const rPub = await llamarApi("/api/publico/calidad");
           estado.informe = await rPub.json();
           estado.cuarentena = [];
           estado.cargando = false;
@@ -194,40 +214,45 @@
           return;
         }
 
-        const rLista = await fetch("/api/lotes", { headers: cabecerasAuth() });
-        if (rLista.status === 401) {
-          throw new Error("Acceso restringido: se requiere sesión de funcionario para ver el detalle de lotes.");
-        }
-        if (rLista.ok) {
+        try {
+          const rLista = await llamarApi("/api/lotes", { headers: cabecerasAuth() });
           const dLista = await rLista.json();
           estado.lotes = dLista.lotes || [];
           if (estado.lotes.length > 0 && !estado.lotes.some((x) => x.id === estado.loteId)) {
             estado.loteId = estado.lotes[0].id;
           }
+        } catch (e) {
+          if (e.status === 401 || e.status === 403 || e.status === 0) throw e;
         }
 
-        let rCal = await fetch(`/api/lotes/${encodeURIComponent(estado.loteId)}/calidad`, {
-          headers: cabecerasAuth(),
-        });
-        if (rCal.status === 404 && estado.loteId === "sample") {
-          rCal = await fetch("/api/lotes?origen=sample", { method: "POST", headers: cabecerasAuth() });
-        }
-        if (!rCal.ok) {
-          const err = await rCal.json().catch(() => ({}));
-          throw new Error(err.detail || "No se pudo consultar el informe de calidad del lote.");
+        let rCal;
+        try {
+          rCal = await llamarApi(`/api/lotes/${encodeURIComponent(estado.loteId)}/calidad`, {
+            headers: cabecerasAuth(),
+          });
+        } catch (e) {
+          if (e.status === 404 && estado.loteId === "sample") {
+            rCal = await llamarApi("/api/lotes?origen=sample", { method: "POST", headers: cabecerasAuth() });
+          } else {
+            throw e;
+          }
         }
         estado.informe = await rCal.json();
 
-        const rCuar = await fetch(`/api/lotes/${encodeURIComponent(estado.loteId)}/cuarentena`, {
-          headers: cabecerasAuth(),
-        });
-        estado.cuarentena = rCuar.ok ? await rCuar.json() : [];
+        try {
+          const rCuar = await llamarApi(`/api/lotes/${encodeURIComponent(estado.loteId)}/cuarentena`, {
+            headers: cabecerasAuth(),
+          });
+          estado.cuarentena = await rCuar.json();
+        } catch (e) {
+          estado.cuarentena = [];
+        }
 
         if (estado.mostrarDetalleTecnico) {
           await cargarBitacora();
         }
       } catch (e) {
-        estado.mensajeError = e.message || "Error inesperado al cargar datos de calidad.";
+        estado.mensajeError = textoError(e);
       } finally {
         estado.cargando = false;
         actualizarSelloHeader();
@@ -236,10 +261,14 @@
     }
 
     async function cargarBitacora() {
-      const rBit = await fetch(`/api/lotes/${encodeURIComponent(estado.loteId)}/bitacora`, {
-        headers: cabecerasAuth(),
-      });
-      if (rBit.ok) estado.bitacora = await rBit.json();
+      try {
+        const rBit = await llamarApi(`/api/lotes/${encodeURIComponent(estado.loteId)}/bitacora`, {
+          headers: cabecerasAuth(),
+        });
+        estado.bitacora = await rBit.json();
+      } catch (_) {
+        /* la bitácora es opcional: si falla, el resto de la pantalla sigue */
+      }
     }
 
     async function subirLoteNuevo(formEl) {
@@ -249,52 +278,49 @@
       render();
       try {
         const fd = new FormData(formEl);
-        const r = await fetch("/api/lotes", {
+        const r = await llamarApi("/api/lotes", {
           method: "POST",
           headers: cabecerasAuth(),
           body: fd,
         });
         const body = await r.json().catch(() => ({}));
-        if (!r.ok) throw new Error(body.detail || "No fue posible procesar el lote cargado.");
         estado.loteId = body.lote.id;
         estado.resultadoAprobacion = null;
         estado.bitacora = null;
         estado.paso = 2;
-        estado.mensajeOk = `Lote «${body.lote.id}» validado. Originales guardados sin cambios con huella SHA-256.`;
+        estado.mensajeOk = `Lote «${body.lote.id}» validado. Los archivos originales quedaron guardados sin cambios, con su huella de verificación.`;
         await cargarDatos();
       } catch (e) {
         estado.cargando = false;
-        estado.mensajeError = e.message;
+        estado.mensajeError = textoError(e);
         render();
       }
     }
 
-    async function recargarSample() {
+    async function usarDatosDeEjemplo() {
       estado.cargando = true;
       estado.mensajeError = "";
       estado.mensajeOk = "";
       render();
       try {
-        const r = await fetch("/api/lotes?origen=sample&id_lote=sample", {
+        await llamarApi("/api/lotes?origen=sample&id_lote=sample", {
           method: "POST",
           headers: cabecerasAuth(),
         });
-        const body = await r.json().catch(() => ({}));
-        if (!r.ok) throw new Error(body.detail || "No se pudo recargar el lote de ejemplo.");
         estado.loteId = "sample";
         estado.resultadoAprobacion = null;
         estado.bitacora = null;
         estado.paso = 2;
-        estado.mensajeOk = "Lote «sample» procesado desde data/raw/.";
+        estado.mensajeOk = "Se cargaron los datos de ejemplo del proyecto.";
         await cargarDatos();
       } catch (e) {
         estado.cargando = false;
-        estado.mensajeError = e.message;
+        estado.mensajeError = textoError(e);
         render();
       }
     }
 
-    async function decidirCuarentena(item, accion, valor, puntajeSugerencia) {
+    async function decidirCuarentena(item, accion, valor, puntajeSugerencia, motivo) {
       estado.mensajeError = "";
       estado.mensajeOk = "";
       try {
@@ -305,7 +331,8 @@
           campo: item.campo || null,
           puntaje_sugerencia: puntajeSugerencia != null ? Number(puntajeSugerencia) : null,
         };
-        const r = await fetch(
+        if (motivo) payload.motivo = motivo; /* el servidor hoy lo ignora */
+        await llamarApi(
           `/api/lotes/${encodeURIComponent(estado.loteId)}/cuarentena/${encodeURIComponent(item.registro)}`,
           {
             method: "POST",
@@ -313,13 +340,14 @@
             body: JSON.stringify(payload),
           }
         );
-        const body = await r.json().catch(() => ({}));
-        if (!r.ok) throw new Error(body.detail || "No se pudo registrar la decisión en cuarentena.");
-        estado.mensajeOk = `Decisión registrada en bitácora para ${item.registro}.`;
+        const avisoMotivo = estado.motivoAviso ? " Motivo: " + estado.motivoAviso + "." : "";
+        estado.motivoAviso = "";
+        estado.mensajeOk = `Decisión registrada para ${item.registro}.${avisoMotivo}`;
+        estado.editando = null;
         estado.bitacora = null;
         await cargarDatos();
       } catch (e) {
-        estado.mensajeError = e.message;
+        estado.mensajeError = textoError(e);
         render();
       }
     }
@@ -330,31 +358,28 @@
       estado.mensajeOk = "";
       render();
       try {
-        const r = await fetch(`/api/lotes/${encodeURIComponent(estado.loteId)}/aprobar`, {
+        const r = await llamarApi(`/api/lotes/${encodeURIComponent(estado.loteId)}/aprobar`, {
           method: "POST",
           headers: cabecerasAuth({ "Content-Type": "application/json" }),
           body: JSON.stringify({ usuario: "funcionario" }),
         });
         const body = await r.json().catch(() => ({}));
-        if (!r.ok) throw new Error(body.detail || "No se pudo aprobar el lote.");
         estado.resultadoAprobacion = body;
         estado.paso = 4;
-        estado.mensajeOk = `Lote «${estado.loteId}» aprobado (versión ${body.version.version}) y modelo recalculado.`;
         await cargarDatos();
       } catch (e) {
         estado.cargando = false;
-        estado.mensajeError = e.message;
+        estado.mensajeError = textoError(e);
         render();
       }
     }
 
     async function descargarInforme(formato) {
       try {
-        const r = await fetch(
+        const r = await llamarApi(
           `/api/lotes/${encodeURIComponent(estado.loteId)}/informe?formato=${encodeURIComponent(formato)}`,
           { headers: cabecerasAuth() }
         );
-        if (!r.ok) throw new Error("No se pudo descargar el informe.");
         const blob = await r.blob();
         const url = URL.createObjectURL(blob);
         const a = document.createElement("a");
@@ -365,7 +390,7 @@
         a.remove();
         URL.revokeObjectURL(url);
       } catch (e) {
-        estado.mensajeError = e.message;
+        estado.mensajeError = textoError(e);
         render();
       }
     }
@@ -379,7 +404,7 @@
           <div>
             <h1 class="font-headline-lg text-headline-lg text-on-surface">Calidad de datos (resumen público)</h1>
             <p class="font-body-md text-body-md text-on-surface-variant mt-1">
-              Conteos agregados del lote validado (${escapar(inf.lote || "sample")}). Sin códigos individuales ni datos de hogares (Ley 1581 de 2012).
+              Conteos agregados del lote validado (lote ${escapar((inf.lote === "sample" || !inf.lote ? "de ejemplo" : inf.lote))}). Sin códigos individuales ni datos de hogares (Ley 1581 de 2012).
             </p>
           </div>
           <a href="/publico.html" class="bg-primary-container text-on-primary font-label-lg text-label-lg px-4 py-2 rounded-lg hover:bg-primary transition-colors self-start">
@@ -453,18 +478,64 @@
         </button>`;
     }
 
+    const BTN_BASE =
+      "min-h-[44px] font-label-lg text-label-lg px-4 py-2 rounded-lg transition-colors duration-150 cursor-pointer";
+    const BTN_SEC = BTN_BASE + " bg-surface-container-lowest border border-outline-variant text-on-surface hover:bg-surface-container-low";
+    const BTN_PRI = BTN_BASE + " bg-primary-container text-on-primary hover:bg-primary";
+
+    /* Motivo en lenguaje llano (sin código de regla; el código va en «Detalle técnico»). */
+    function motivoLlano(item) {
+      const mapa = {
+        Q31: "el barrio no está en el catálogo oficial",
+        Q51: "el evento tiene fecha futura",
+        Q01: "falta una columna obligatoria",
+        Q02: "hay un valor fuera de lo permitido",
+      };
+      return mapa[item.regla] || DESCRIPCION_REGLA[item.regla] || item.detalle || "requiere revisión";
+    }
+
+    function renderFormularioCorreccion(item, idx) {
+      const sugerido =
+        (item.sugerencias && item.sugerencias[0] && item.sugerencias[0].candidato) || item.valor_anterior || "";
+      const pre = "corr-" + idx;
+      return `
+        <form data-form-corregir="${idx}" class="mt-3 border border-outline-variant rounded-lg bg-surface-container-lowest p-4 space-y-3" aria-label="Corregir ${escapar(item.registro)}">
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+            <label class="block space-y-1" for="${pre}-campo">
+              <span class="font-label-md text-label-md text-on-surface">Campo</span>
+              <input id="${pre}-campo" type="text" value="${escapar(item.campo || "")}" readonly class="w-full min-h-[44px] px-3 py-2 border border-outline-variant rounded-lg text-body-md bg-surface-container-low"/>
+            </label>
+            <label class="block space-y-1" for="${pre}-valor">
+              <span class="font-label-md text-label-md text-on-surface">Valor nuevo</span>
+              <input id="${pre}-valor" name="valor" type="text" required value="${escapar(sugerido)}" class="w-full min-h-[44px] px-3 py-2 border border-outline-variant rounded-lg text-body-md bg-surface-container-lowest"/>
+            </label>
+            <label class="block space-y-1" for="${pre}-motivo">
+              <span class="font-label-md text-label-md text-on-surface">Motivo de la corrección</span>
+              <input id="${pre}-motivo" name="motivo" type="text" required placeholder="ej. confirmado con la visita" class="w-full min-h-[44px] px-3 py-2 border border-outline-variant rounded-lg text-body-md bg-surface-container-lowest"/>
+            </label>
+          </div>
+          <div class="flex flex-wrap items-center gap-2.5">
+            <button type="submit" class="${BTN_PRI}">Enviar</button>
+            <button type="button" data-acc="cancelar-corr" data-idx="${idx}" class="${BTN_SEC}">Cancelar</button>
+            <span class="text-body-sm text-on-surface-variant">Esc cancela y vuelve al registro.</span>
+          </div>
+        </form>`;
+    }
+
     function renderFilaDecisionStitch(item, idx) {
       const esPendiente = item.estado === "pendiente";
       const esBloquea = item.severidad === "bloquea";
       const sugs = Array.isArray(item.sugerencias) ? item.sugerencias : [];
       const topSug = sugs.length > 0 ? sugs[0] : null;
+      const editando = estado.editando === item.registro && esPendiente;
 
       let estadoTexto = esBloquea
-        ? "Bloqueante · Pendiente de decisión del funcionario"
+        ? "Bloqueante: impide aprobar el lote hasta que usted lo resuelva"
         : "Pendiente de decisión del funcionario";
       let colorEstado = esBloquea ? "color:#B42318;font-weight:600" : "";
       if (!esPendiente) {
-        estadoTexto = `Resuelto: ${item.estado}${item.valor_nuevo ? " (" + item.valor_nuevo + ")" : ""}`;
+        const etiquetas = { aprobado: "aprobado tal cual", corregido: "corregido", excluido: "excluido" };
+        estadoTexto = `Resuelto: ${etiquetas[item.estado] || item.estado}${item.valor_nuevo ? " (" + item.valor_nuevo + ")" : ""}`;
         colorEstado = "color:#047857;font-weight:600";
       }
 
@@ -473,10 +544,10 @@
         const otrasChips = sugs
           .slice(1)
           .map(
-            (s, j) =>
-              `<button type="button" data-acc="sug-alt" data-idx="${idx}" data-sidx="${j + 1}" class="font-label-sm text-label-sm text-primary-container bg-surface-container-low hover:bg-surface-container border border-outline-variant px-2 py-0.5 rounded cursor-pointer tabular-nums">"${escapar(
-                s.candidato
-              )}" ${fmtPuntaje.format(s.puntaje)}</button>`
+            (sg, k) =>
+              `<button type="button" data-acc="sug-alt" data-idx="${idx}" data-sidx="${k + 1}" class="min-h-[44px] font-label-sm text-label-sm text-primary-container bg-surface-container-low hover:bg-surface-container border border-outline-variant px-3 py-1 rounded cursor-pointer tabular-nums">"${escapar(
+                sg.candidato
+              )}" ${fmtPuntaje.format(sg.puntaje)}</button>`
           )
           .join(" ");
 
@@ -485,72 +556,63 @@
             <span class="font-body-md text-body-md text-on-surface tabular-nums">
               ¿Quiso decir <span class="font-semibold text-primary-container">"${escapar(topSug.candidato)}"</span>? ${fmtPuntaje.format(topSug.puntaje)}
             </span>
-            <span class="font-label-sm text-label-sm text-on-surface-variant bg-surface-container-low border border-outline-variant px-2 py-0.5 rounded">
+            <span class="font-label-sm text-label-sm text-on-surface-variant bg-surface-container-low border border-outline-variant px-2 py-0.5 rounded" title="Sugerencia calculada en este equipo; ningún dato sale a internet">
               Sugerencia de IA local · usted decide
             </span>
             ${otrasChips}
           </div>`;
       }
 
+      const puedeExcluir = item.registro !== "(archivo)";
+      const btnExcluir = puedeExcluir
+        ? `<button type="button" data-acc="excluir" data-idx="${idx}" class="${BTN_SEC}">Excluir</button>`
+        : "";
       let botonesHtml = "";
       if (esPendiente) {
         if (topSug) {
           botonesHtml = `
             <div class="flex flex-wrap items-center gap-2.5 shrink-0">
-              <button type="button" data-acc="aplicar-sug" data-idx="${idx}" class="bg-primary-container text-on-primary font-label-lg text-label-lg px-4 py-2 rounded-lg hover:bg-primary transition-colors duration-150 cursor-pointer">
-                Aplicar
-              </button>
-              <button type="button" data-acc="otra" data-idx="${idx}" class="bg-surface-container-lowest border border-outline-variant text-on-surface font-label-lg text-label-lg px-4 py-2 rounded-lg hover:bg-surface-container-low transition-colors duration-150 cursor-pointer">
-                Otra
-              </button>
-              ${
-                item.registro === "(archivo)"
-                  ? ""
-                  : `<button type="button" data-acc="excluir" data-idx="${idx}" class="bg-surface-container-lowest border border-outline-variant text-on-surface font-label-lg text-label-lg px-4 py-2 rounded-lg hover:bg-surface-container-low transition-colors duration-150 cursor-pointer">
-                      Excluir
-                    </button>`
-              }
+              <button type="button" data-acc="aplicar-sug" data-idx="${idx}" class="${BTN_PRI}">Aplicar</button>
+              <button type="button" id="btn-corregir-${idx}" data-acc="otra" data-idx="${idx}" aria-expanded="${editando}" class="${BTN_SEC}">Corregir</button>
+              ${btnExcluir}
             </div>`;
         } else {
           botonesHtml = `
             <div class="flex flex-wrap items-center gap-2.5 shrink-0">
               <button type="button" data-acc="aprobar-item" data-idx="${idx}" ${
-            esBloquea
-              ? 'disabled title="Regla bloqueante: debe corregir el valor o excluir el registro"'
-              : ""
-          } class="bg-surface-container-lowest border border-outline-variant text-on-surface font-label-lg text-label-lg px-4 py-2 rounded-lg hover:bg-surface-container-low transition-colors duration-150 ${
-            esBloquea ? "opacity-45 cursor-not-allowed" : "cursor-pointer"
-          }">
-                Aprobar tal cual
-              </button>
-              <button type="button" data-acc="otra" data-idx="${idx}" class="bg-surface-container-lowest border border-outline-variant text-on-surface font-label-lg text-label-lg px-4 py-2 rounded-lg hover:bg-surface-container-low transition-colors duration-150 cursor-pointer">
-                Corregir
-              </button>
-              ${
-                item.registro === "(archivo)"
-                  ? ""
-                  : `<button type="button" data-acc="excluir" data-idx="${idx}" class="bg-surface-container-lowest border border-outline-variant text-on-surface font-label-lg text-label-lg px-4 py-2 rounded-lg hover:bg-surface-container-low transition-colors duration-150 cursor-pointer">
-                      Excluir
-                    </button>`
-              }
+                esBloquea ? 'disabled title="Es bloqueante: corrija el valor o excluya el registro"' : ""
+              } class="${BTN_SEC} ${esBloquea ? "opacity-45 cursor-not-allowed" : ""}">Aprobar tal cual</button>
+              <button type="button" id="btn-corregir-${idx}" data-acc="otra" data-idx="${idx}" aria-expanded="${editando}" class="${BTN_SEC}">Corregir</button>
+              ${btnExcluir}
             </div>`;
         }
       }
 
+      const detalleTecnico = `
+        <details class="text-body-sm text-on-surface-variant">
+          <summary class="cursor-pointer min-h-[44px] inline-flex items-center">Detalle técnico</summary>
+          <p class="tabular-nums">Regla ${escapar(item.regla)} · archivo ${escapar(item.archivo || "")} · campo ${escapar(item.campo || "—")} · ${escapar(item.detalle || "")}</p>
+        </details>`;
+
+      const motivoVisible = esPendiente
+        ? `<p class="font-body-md text-body-md ${esBloquea ? "" : "text-on-surface-variant"}" style="${esBloquea ? "color:#B42318;font-weight:600" : ""}">${
+            esBloquea ? "Por qué bloquea: " : "Motivo: "
+          }${escapar(motivoLlano(item))}.</p>`
+        : "";
+
       return `
-        <div class="p-space-lg flex flex-col md:flex-row md:items-center justify-between gap-4 transition-colors duration-150 ${
-          !esPendiente ? "bg-surface-container-low" : ""
-        }" data-registro="${escapar(item.registro)}">
-          <div class="space-y-1.5">
-            <p class="font-body-lg text-body-lg text-on-surface tabular-nums">
-              ${tituloFilaCuarentena(item)}
-            </p>
-            ${lineaSugerencia}
-            <p class="font-body-sm text-body-sm text-on-surface-variant" style="${colorEstado}">
-              ${escapar(estadoTexto)}
-            </p>
+        <div class="p-space-lg transition-colors duration-150 ${!esPendiente ? "bg-surface-container-low" : ""}" data-registro="${escapar(item.registro)}">
+          <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div class="space-y-1.5">
+              <p class="font-body-lg text-body-lg text-on-surface tabular-nums">${tituloFilaCuarentena(item)}</p>
+              ${motivoVisible}
+              ${lineaSugerencia}
+              <p class="font-body-sm text-body-sm text-on-surface-variant" style="${colorEstado}">${escapar(estadoTexto)}</p>
+              ${detalleTecnico}
+            </div>
+            ${botonesHtml}
           </div>
-          ${botonesHtml}
+          ${editando ? renderFormularioCorreccion(item, idx) : ""}
         </div>`;
     }
 
@@ -566,7 +628,7 @@
 
       const titulosPaso = {
         1: ["Carga de lote de datos", "Suba archivos CSV, Excel (.xlsx) o GeoJSON para validarlos con las reglas del municipio."],
-        2: ["Revisión de datos", "Verifique las correcciones automáticas y resuelva las inconsistencias pendientes antes de aprobar el lote."],
+        2: ["Revisión y calidad de datos", "Verifique las correcciones automáticas y resuelva las inconsistencias pendientes antes de aprobar el lote."],
         3: ["Aprobación del lote", "Confirme que no queden bloqueantes pendientes para publicar los datos limpios y recalcular el riesgo y el plan."],
         4: ["Qué cambió", "Comparación de indicadores críticos entre la versión anterior y el lote recién aprobado."],
       };
@@ -618,38 +680,50 @@
         <section class="bg-surface-container-lowest border border-outline-variant rounded-lg p-space-lg space-y-4 ${
           estado.paso === 1 ? "" : "hidden"
         }">
-          <div class="flex items-center justify-between flex-wrap gap-2">
-            <h2 class="font-headline-sm text-headline-sm text-on-surface">Subir archivos del lote</h2>
-            <span class="text-body-sm text-on-surface-variant">Los códigos prediales de 17 dígitos se leen siempre como texto.</span>
-          </div>
-          <form id="form-subir-lote" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 items-end">
-            <label class="block space-y-1">
-              <span class="font-label-md text-label-md text-on-surface">Nombre del lote</span>
-              <input type="text" name="id_lote" placeholder="ej. corte-dic-2026" class="w-full px-3 py-2 border border-outline-variant rounded-lg text-body-md bg-surface-container-lowest"/>
-            </label>
-            <label class="block space-y-1">
-              <span class="font-label-md text-label-md text-on-surface">Inmuebles (CSV o XLSX)</span>
-              <input type="file" name="inmuebles" accept=".csv,.xlsx,.xls" class="w-full px-3 py-1.5 border border-outline-variant rounded-lg text-body-sm bg-surface-container-lowest"/>
-            </label>
-            <label class="block space-y-1">
-              <span class="font-label-md text-label-md text-on-surface">Hogares (CSV o XLSX, opcional)</span>
-              <input type="file" name="hogares" accept=".csv,.xlsx,.xls" class="w-full px-3 py-1.5 border border-outline-variant rounded-lg text-body-sm bg-surface-container-lowest"/>
-            </label>
-            <label class="block space-y-1">
-              <span class="font-label-md text-label-md text-on-surface">Eventos históricos (CSV o XLSX, opcional)</span>
-              <input type="file" name="eventos" accept=".csv,.xlsx,.xls" class="w-full px-3 py-1.5 border border-outline-variant rounded-lg text-body-sm bg-surface-container-lowest"/>
-            </label>
-            <label class="block space-y-1">
-              <span class="font-label-md text-label-md text-on-surface">Zonas de amenaza (GeoJSON, opcional)</span>
-              <input type="file" name="zonas" accept=".geojson,.json" class="w-full px-3 py-1.5 border border-outline-variant rounded-lg text-body-sm bg-surface-container-lowest"/>
-            </label>
-            <div class="flex flex-wrap gap-2.5">
-              <button type="submit" ${estado.cargando ? "disabled" : ""} class="bg-primary-container text-on-primary font-label-lg text-label-lg px-4 py-2 rounded-lg hover:bg-primary transition-colors cursor-pointer">
-                Cargar y validar
-              </button>
-              <button type="button" id="btn-recargar-sample" ${estado.cargando ? "disabled" : ""} class="bg-surface-container-lowest border border-outline-variant text-on-surface font-label-lg text-label-lg px-4 py-2 rounded-lg hover:bg-surface-container-low transition-colors cursor-pointer">
-                Recargar sample
-              </button>
+          <h2 class="font-headline-sm text-headline-sm text-on-surface">Cargar archivos del lote</h2>
+          <form id="form-subir-lote" class="space-y-4">
+            <div id="zona-soltar" role="group" aria-labelledby="zona-titulo" aria-describedby="zona-ayuda"
+                 class="border-2 border-dashed border-outline rounded-lg p-space-lg text-center space-y-3 bg-surface-container-low">
+              <p id="zona-titulo" class="font-body-lg text-body-lg text-on-surface">
+                Arrastre aquí sus archivos (CSV, XLSX o GeoJSON) o
+              </p>
+              <button type="button" id="btn-elegir-archivos" class="${BTN_PRI}">Elegir archivos</button>
+              <input type="file" id="entrada-multiple" multiple accept=".csv,.xlsx,.xls,.geojson,.json" class="hidden" tabindex="-1" aria-hidden="true"/>
+              <p id="zona-ayuda" class="font-body-sm text-body-sm text-on-surface-variant">
+                Aceptamos nombres de columna distintos, tildes y mayúsculas. Los códigos prediales de 17 dígitos se leen siempre como texto.
+              </p>
+              <p id="estado-archivos" role="status" aria-live="polite" class="font-body-md text-body-md text-on-surface"></p>
+            </div>
+            <details class="text-body-md">
+              <summary class="cursor-pointer min-h-[44px] inline-flex items-center font-label-lg text-label-lg text-primary-container">Asignar archivos uno por uno</summary>
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 items-end mt-2">
+                <label class="block space-y-1">
+                  <span class="font-label-md text-label-md text-on-surface">Inmuebles (CSV o XLSX)</span>
+                  <input type="file" name="inmuebles" accept=".csv,.xlsx,.xls" class="w-full min-h-[44px] px-3 py-1.5 border border-outline-variant rounded-lg text-body-sm bg-surface-container-lowest"/>
+                </label>
+                <label class="block space-y-1">
+                  <span class="font-label-md text-label-md text-on-surface">Hogares (CSV o XLSX, opcional)</span>
+                  <input type="file" name="hogares" accept=".csv,.xlsx,.xls" class="w-full min-h-[44px] px-3 py-1.5 border border-outline-variant rounded-lg text-body-sm bg-surface-container-lowest"/>
+                </label>
+                <label class="block space-y-1">
+                  <span class="font-label-md text-label-md text-on-surface">Eventos históricos (CSV o XLSX, opcional)</span>
+                  <input type="file" name="eventos" accept=".csv,.xlsx,.xls" class="w-full min-h-[44px] px-3 py-1.5 border border-outline-variant rounded-lg text-body-sm bg-surface-container-lowest"/>
+                </label>
+                <label class="block space-y-1">
+                  <span class="font-label-md text-label-md text-on-surface">Zonas de amenaza (GeoJSON, opcional)</span>
+                  <input type="file" name="zonas" accept=".geojson,.json" class="w-full min-h-[44px] px-3 py-1.5 border border-outline-variant rounded-lg text-body-sm bg-surface-container-lowest"/>
+                </label>
+              </div>
+            </details>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 items-end">
+              <label class="block space-y-1">
+                <span class="font-label-md text-label-md text-on-surface">Nombre del lote</span>
+                <input type="text" name="id_lote" placeholder="ej. corte-dic-2026" class="w-full min-h-[44px] px-3 py-2 border border-outline-variant rounded-lg text-body-md bg-surface-container-lowest"/>
+              </label>
+              <div class="flex flex-wrap gap-2.5">
+                <button type="submit" ${estado.cargando ? "disabled" : ""} class="${BTN_PRI}">Cargar y validar</button>
+                <button type="button" id="btn-usar-ejemplo" ${estado.cargando ? "disabled" : ""} class="${BTN_SEC}">Usar datos de ejemplo</button>
+              </div>
             </div>
           </form>
         </section>`;
@@ -672,7 +746,7 @@
           <div class="flex items-center gap-3 flex-wrap">
             <span class="material-symbols-outlined text-[22px] text-primary-container">folder_open</span>
             <p class="font-body-lg text-body-lg text-on-surface tabular-nums">
-              <span class="font-semibold">Lote ${escapar(inf.lote.id)}</span> ·
+              <span class="font-semibold">Lote ${escapar(nombreLote(inf.lote.id))}</span> ·
               ${fmtEntero.format((inf.lote.archivos || []).length)} archivos ·
               ${fmtEntero.format(t.inmuebles_entrada)} inmuebles recibidos →
               <span class="font-semibold">${fmtEntero.format(t.inmuebles_limpios)} limpios</span>
@@ -681,19 +755,19 @@
           <div class="flex items-center gap-2.5 flex-wrap">
             ${
               estado.lotes.length > 1
-                ? `<select id="selector-lote" aria-label="Seleccionar lote" class="bg-surface-container-low border border-outline-variant rounded px-2.5 py-1 font-label-md text-label-md text-on-surface">
+                ? `<select id="selector-lote" aria-label="Seleccionar lote" class="min-h-[44px] bg-surface-container-low border border-outline-variant rounded px-2.5 py-1 font-label-md text-label-md text-on-surface">
                     ${estado.lotes
                       .map(
                         (l) =>
                           `<option value="${escapar(l.id)}" ${l.id === estado.loteId ? "selected" : ""}>Lote ${escapar(
-                            l.id
+                            nombreLote(l.id)
                           )}</option>`
                       )
                       .join("")}
                    </select>`
                 : ""
             }
-            <button type="button" id="btn-ir-cargar" class="font-label-md text-label-md text-primary-container hover:underline px-2 py-1 cursor-pointer">
+            <button type="button" id="btn-ir-cargar" class="min-h-[44px] font-label-md text-label-md text-primary-container hover:underline px-2 py-1 cursor-pointer">
               + Cargar nuevo lote
             </button>
             <span class="font-label-md text-label-md px-2.5 py-1 rounded border ${
@@ -736,6 +810,45 @@
         [pr.Q80 && pr.Q80.marcados, "códigos prediales con largo distinto de 17 dígitos"],
       ].filter(([n]) => n > 0);
 
+      const bloqueantesPend = itemsPend.filter((x) => x.severidad === "bloquea");
+      const ordenado = estado.cuarentena
+        .filter((x) => x.severidad !== "bloquea" || x.estado !== "pendiente")
+        .sort((a, b) => (a.estado === "pendiente" ? 0 : 1) - (b.estado === "pendiente" ? 0 : 1));
+      const totalDecisiones = estado.cuarentena.length;
+      const resueltas = totalDecisiones - itemsPend.length;
+      const pctAvance = totalDecisiones ? Math.round((resueltas / totalDecisiones) * 100) : 100;
+      const textoAvance = totalDecisiones
+        ? `${fmtEntero.format(resueltas)} de ${fmtEntero.format(totalDecisiones)} decisiones resueltas`
+        : "No hay decisiones pendientes en este lote";
+
+      const barraAvance = `
+        <section class="tp-avance bg-surface-container-lowest border border-outline-variant rounded-lg px-space-lg py-space-md ${
+          estado.paso === 2 || estado.paso === 3 ? "" : "hidden"
+        }" aria-label="Avance hacia lote aprobado">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+            <span class="font-label-lg text-label-lg text-on-surface">Avance hacia «lote aprobado»</span>
+            <span class="tp-avance-texto font-label-lg text-label-lg tabular-nums text-on-surface">${escapar(textoAvance)}${totalDecisiones ? " (" + pctAvance + " %)" : ""}</span>
+          </div>
+          <div class="tp-avance-barra" role="progressbar" aria-label="Decisiones resueltas" aria-valuemin="0" aria-valuemax="${totalDecisiones}" aria-valuenow="${resueltas}" aria-valuetext="${escapar(textoAvance)}"
+               style="height:12px;background:#E5E7EB;border-radius:9999px;overflow:hidden">
+            <div style="height:100%;width:${pctAvance}%;background:#047857;transition:width .3s"></div>
+          </div>
+        </section>`;
+
+      const seccionBloqueantes = bloqueantesPend.length
+        ? `<section class="rounded-lg overflow-hidden ${estado.paso === 2 || estado.paso === 3 ? "" : "hidden"}" style="border:3px solid #B42318;background:#FEF2F2" aria-labelledby="titulo-bloqueantes">
+            <div class="px-space-lg py-space-md flex items-center justify-between gap-3" style="background:#B42318;color:#fff">
+              <h2 id="titulo-bloqueantes" class="font-headline-sm text-headline-sm" style="color:#fff">
+                <span aria-hidden="true">⛔ </span>Bloquea la aprobación (${fmtEntero.format(bloqueantesPend.length)})
+              </h2>
+              <span class="font-label-md text-label-md">Resuélvalo para poder aprobar</span>
+            </div>
+            <div class="divide-y divide-outline-variant bg-surface-container-lowest">
+              ${bloqueantesPend.map((it) => renderFilaDecisionStitch(it, estado.cuarentena.indexOf(it))).join("")}
+            </div>
+          </section>`
+        : "";
+
       // Tres tarjetas principales en grilla Stitch (2 arriba lg:col-span-6, 1 ancha abajo lg:col-span-12)
       const grillaTresTarjetas = `
         <section class="grid grid-cols-1 lg:grid-cols-12 gap-space-lg ${
@@ -770,7 +883,7 @@
               </div>
             </div>
             <div class="px-space-lg py-3 border-t border-outline-variant bg-surface-container-low">
-              <button type="button" data-ver-bitacora="bitacora" class="font-label-lg text-label-lg text-primary-container hover:underline inline-flex items-center gap-1 cursor-pointer">
+              <button type="button" data-ver-bitacora="bitacora" class="min-h-[44px] font-label-lg text-label-lg text-primary-container hover:underline inline-flex items-center gap-1 cursor-pointer">
                 <span>Ver cambios</span>
                 <span class="material-symbols-outlined text-[18px]">arrow_forward</span>
               </button>
@@ -806,7 +919,7 @@
               </div>
             </div>
             <div class="px-space-lg py-3 border-t border-outline-variant bg-surface-container-low">
-              <button type="button" data-ver-bitacora="marca" class="font-label-lg text-label-lg text-primary-container hover:underline inline-flex items-center gap-1 cursor-pointer">
+              <button type="button" data-ver-bitacora="marca" class="min-h-[44px] font-label-lg text-label-lg text-primary-container hover:underline inline-flex items-center gap-1 cursor-pointer">
                 <span>Ver</span>
                 <span class="material-symbols-outlined text-[18px]">arrow_forward</span>
               </button>
@@ -817,7 +930,7 @@
           <article class="lg:col-span-12 bg-surface-container-lowest border border-outline-variant rounded-lg overflow-hidden" style="border-top: 3px solid #B42318;">
             <div class="px-space-lg py-space-md border-b border-outline-variant flex items-center justify-between" style="background-color: #FEF2F2;">
               <div class="flex items-center gap-2.5">
-                <span class="material-symbols-outlined text-[22px]" style="color: #B42318;">front_hand</span>
+                <span class="material-symbols-outlined text-[22px]" style="color: #B42318;" aria-hidden="true">front_hand</span>
                 <h2 class="font-headline-sm text-headline-sm text-on-surface">Necesita su decisión</h2>
               </div>
               <span class="font-kpi-lg text-kpi-lg tabular-nums" style="color: #B42318;">${fmtEntero.format(itemsPend.length)}</span>
@@ -825,19 +938,24 @@
             <div class="divide-y divide-outline-variant">
               ${
                 estado.cuarentena.length
-                  ? estado.cuarentena.map((it, idx) => renderFilaDecisionStitch(it, idx)).join("")
+                  ? ordenado.length
+                    ? ordenado.map((it) => renderFilaDecisionStitch(it, estado.cuarentena.indexOf(it))).join("")
+                    : `<div class="p-space-lg text-body-md text-on-surface-variant">Todo revisado. Puede aprobar y recalcular.</div>`
                   : `<div class="p-space-lg text-body-md text-on-surface-variant">No hay registros en cuarentena en este lote.</div>`
               }
             </div>
           </article>
         </section>`;
 
+      const primero = bloqueantesPend[0];
       const textoAyudaAprobar =
         bloq > 0
-          ? `Bloqueado: resuelva ${fmtEntero.format(bloq)} inconsistencia(s) bloqueante(s) para habilitar la aprobación`
+          ? `No se puede aprobar todavía: falta resolver ${fmtEntero.format(bloq)} decisión(es) bloqueante(s).${
+              primero ? ` La primera es ${primero.registro} · ${motivoLlano(primero)}.` : ""
+            }`
           : itemsPend.length > 0
-          ? `Sin bloqueantes pendientes (${fmtEntero.format(itemsPend.length)} advertencia(s) en cuarentena quedarán fuera si no se aprueban)`
-          : "Todas las decisiones han sido resueltas. Listo para aprobar y recalcular.";
+          ? `No hay bloqueantes. Quedan ${fmtEntero.format(itemsPend.length)} decisión(es) opcional(es); puede aprobar y recalcular.`
+          : "Todo revisado. Puede aprobar y recalcular.";
 
       const barraInferiorAprobar = `
         <section class="bg-surface-container-lowest border border-outline-variant rounded-lg p-space-lg space-y-4 ${
@@ -845,41 +963,42 @@
         }">
           <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
             <div class="flex flex-col sm:flex-row sm:items-center gap-3">
-              <button type="button" id="btn-aprobar-lote" ${bloq > 0 || estado.cargando ? "disabled" : ""} class="${
+              <button type="button" id="btn-aprobar-lote" aria-describedby="texto-aprobar" ${bloq > 0 || estado.cargando ? "disabled" : ""} class="${
         bloq > 0 || estado.cargando
           ? "bg-surface-container-high text-on-surface-variant cursor-not-allowed"
           : "bg-primary-container text-on-primary hover:bg-primary cursor-pointer"
-      } font-label-lg text-label-lg px-5 py-2.5 rounded-lg transition-colors duration-150">
+      } min-h-[44px] font-label-lg text-label-lg px-5 py-2.5 rounded-lg transition-colors duration-150">
                 Aprobar y recalcular
               </button>
-              <span class="font-body-md text-body-md text-on-surface-variant">
+              <span id="texto-aprobar" class="font-body-md text-body-md ${bloq > 0 ? "" : "text-on-surface-variant"}" style="${bloq > 0 ? "color:#B42318;font-weight:600" : ""}">
                 ${escapar(textoAyudaAprobar)}
               </span>
             </div>
             <div class="flex flex-wrap items-center gap-5">
-              <button type="button" id="btn-toggle-detalle" class="font-label-lg text-label-lg text-primary-container hover:underline inline-flex items-center gap-1.5 cursor-pointer">
+              <button type="button" id="btn-toggle-detalle" class="min-h-[44px] font-label-lg text-label-lg text-primary-container hover:underline inline-flex items-center gap-1.5 cursor-pointer">
                 <span class="material-symbols-outlined text-[18px]">receipt_long</span>
                 <span>${estado.mostrarDetalleTecnico ? "Ocultar detalle técnico y bitácora" : "Detalle técnico y bitácora"}</span>
               </button>
               <div class="inline-flex items-center gap-2">
                 <span class="material-symbols-outlined text-[18px] text-primary-container">download</span>
-                <button type="button" id="btn-descargar-csv" class="font-label-lg text-label-lg text-primary-container hover:underline cursor-pointer">Informe CSV</button>
+                <button type="button" id="btn-descargar-csv" class="min-h-[44px] font-label-lg text-label-lg text-primary-container hover:underline cursor-pointer">Informe CSV</button>
                 <span class="text-outline-variant">/</span>
-                <button type="button" id="btn-descargar-json" class="font-label-lg text-label-lg text-primary-container hover:underline cursor-pointer">JSON</button>
+                <button type="button" id="btn-descargar-json" class="min-h-[44px] font-label-lg text-label-lg text-primary-container hover:underline cursor-pointer">JSON</button>
               </div>
             </div>
           </div>
           <div class="pt-3 border-t border-outline-variant flex flex-wrap justify-between gap-2">
             <p class="font-body-sm text-body-sm text-on-surface-variant">
-              Nada se borra: el archivo original se guarda sin cambios en <code>lotes/${escapar(inf.lote.id)}/originales/</code>.
+              Nada se borra: el archivo original se guarda sin cambios.
             </p>
             <p class="font-body-sm text-body-sm text-on-surface-variant tabular-nums">
-              Huella SHA-256: <code title="${escapar(inf.lote.huella)}">${escapar(String(inf.lote.huella).slice(0, 16))}…</code>
+              Huella de verificación (prueba que el original no cambió): <code title="${escapar(inf.lote.huella)}">${escapar(String(inf.lote.huella).slice(0, 16))}…</code>
             </p>
           </div>
         </section>`;
 
-      const qc = estado.resultadoAprobacion && estado.resultadoAprobacion.que_cambio;
+      const resAprob = estado.resultadoAprobacion && estado.resultadoAprobacion.lote && estado.resultadoAprobacion.lote.id === estado.loteId ? estado.resultadoAprobacion : null;
+      const qc = resAprob && resAprob.que_cambio;
       const seccionQueCambio = `
         <section class="bg-surface-container-lowest border border-outline-variant rounded-lg p-space-lg space-y-5 ${
           estado.paso === 4 ? "" : "hidden"
@@ -887,20 +1006,23 @@
           ${
             qc
               ? `
+                <div role="status" class="rounded-lg border px-4 py-4 font-headline-sm text-headline-sm" style="background:#ECFDF5;border-color:#047857;color:#065F46">
+                  <span aria-hidden="true">✓ </span>Lote aprobado · se recalcularon el modelo y el plan · ${fmtEntero.format(qc.cambiaron_nivel)} inmuebles cambiaron de nivel
+                </div>
                 <div class="flex flex-wrap items-center justify-between gap-3">
                   <div>
                     <h2 class="font-headline-sm text-headline-sm text-on-surface">
                       Versión ${qc.version_anterior ? fmtEntero.format(qc.version_anterior) : "inicial"} → Versión ${fmtEntero.format(qc.version_nueva)}
                     </h2>
                     <p class="text-body-sm text-on-surface-variant mt-0.5">
-                      Aprobado por ${escapar(estado.resultadoAprobacion.lote.aprobado_por || "funcionario")} · Huella SHA-256 verificada.
+                      Aprobado por ${escapar(resAprob.lote.aprobado_por || "funcionario")} · huella de verificación confirmada.
                     </p>
                   </div>
                   <div class="flex gap-2.5">
-                    <a href="/" class="bg-primary-container text-on-primary font-label-lg text-label-lg px-4 py-2 rounded-lg hover:bg-primary transition-colors">
-                      Ir al tablero →
+                    <a href="/" class="min-h-[44px] inline-flex items-center bg-primary-container text-on-primary font-label-lg text-label-lg px-4 py-2 rounded-lg hover:bg-primary transition-colors">
+                      Ver el tablero →
                     </a>
-                    <a href="/mapa.html" class="bg-surface-container-lowest border border-outline-variant text-on-surface font-label-lg text-label-lg px-4 py-2 rounded-lg hover:bg-surface-container-low transition-colors">
+                    <a href="/mapa.html" class="min-h-[44px] inline-flex items-center bg-surface-container-lowest border border-outline-variant text-on-surface font-label-lg text-label-lg px-4 py-2 rounded-lg hover:bg-surface-container-low transition-colors">
                       Ver lista en el mapa
                     </a>
                   </div>
@@ -951,7 +1073,7 @@
                     : `<p class="text-body-md text-on-surface-variant">Ningún inmueble cambió de nivel respecto a la versión anterior.</p>`
                 }
               `
-              : `<p class="text-body-md text-on-surface-variant">Aún no se ha ejecutado una nueva aprobación en esta sesión. Revise el lote en el paso 2 y pulse «Aprobar y recalcular».</p>`
+              : `<p class="text-body-md text-on-surface-variant">El detalle de qué cambió solo se guarda justo después de aprobar un lote. Revise el lote en el paso 2 y pulse «Aprobar y recalcular».</p>`
           }
         </section>`;
 
@@ -1054,10 +1176,40 @@
           </section>`;
       }
 
+      const versiones = (estado.lotes.length
+        ? estado.lotes
+        : [{ id: inf.lote.id, estado: inf.lote.estado, fecha: inf.lote.fecha }]
+      )
+        .slice()
+        .sort((a, b) => String(b.fecha || "").localeCompare(String(a.fecha || "")));
+      const idActual = (versiones.find((l) => l.estado === "aprobado") || {}).id;
+      const seccionVersiones = `
+        <section id="versiones" class="bg-surface-container-lowest border border-outline-variant rounded-lg p-space-lg space-y-3" aria-labelledby="titulo-versiones">
+          <h2 id="titulo-versiones" class="font-headline-sm text-headline-sm text-on-surface">Versiones</h2>
+          <ul class="space-y-2">
+            ${versiones
+              .map((l) => {
+                const aprob = l.estado === "aprobado";
+                const f = l.fecha ? fechaCorta(l.fecha) : "";
+                const etiqueta = aprob
+                  ? `${l.id === idActual ? "actual, " : ""}aprobada ${f}`
+                  : `${etiquetaEstadoLote(l.estado).toLowerCase()} ${f}`;
+                return `<li class="flex flex-wrap items-center gap-3">
+                  <span class="font-body-md text-body-md text-on-surface tabular-nums">Lote ${escapar(nombreLote(l.id))} (${escapar(etiqueta.trim())})</span>
+                  <button type="button" class="${BTN_SEC}" data-ver-version="${escapar(l.id)}">Ver qué cambió</button>
+                </li>`;
+              })
+              .join("")}
+          </ul>
+          <p class="font-body-sm text-body-sm text-on-surface-variant">Volver a una versión anterior: pendiente de decisión del equipo.</p>
+        </section>`;
+
       raiz.innerHTML =
         encabezadoStepper +
         avisos +
         tarjetaResumenLote +
+        seccionVersiones +
+        barraAvance +
         seccionCargar +
         grillaTresTarjetas +
         barraInferiorAprobar +
@@ -1101,8 +1253,6 @@
         };
       }
 
-      const btnSample = raiz.querySelector("#btn-recargar-sample");
-      if (btnSample) btnSample.onclick = () => recargarSample();
 
       const btnCsv = raiz.querySelector("#btn-descargar-csv");
       if (btnCsv) btnCsv.onclick = () => descargarInforme("csv");
@@ -1174,34 +1324,125 @@
           } else if (acc === "excluir") {
             decidirCuarentena(item, "excluir", null, null);
           } else if (acc === "otra") {
-            const sugerido =
-              (item.sugerencias && item.sugerencias[0] && item.sugerencias[0].candidato) ||
-              item.valor_anterior ||
-              "";
-            const nuevoValor = window.prompt(
-              `Ingrese el valor corregido para ${item.registro} (${item.campo || item.regla}):`,
-              sugerido
-            );
-            if (nuevoValor !== null && nuevoValor.trim() !== "") {
-              decidirCuarentena(item, "corregir", nuevoValor.trim(), null);
-            }
+            const abriendo = estado.editando !== item.registro;
+            estado.editando = abriendo ? item.registro : null;
+            estado.focoPendiente = abriendo ? "corr-" + idx + "-valor" : null;
+            render();
+          } else if (acc === "cancelar-corr") {
+            estado.editando = null;
+            estado.focoPendiente = "btn-corregir-" + idx;
+            render();
           }
         };
       });
+
+      raiz.querySelectorAll("[data-form-corregir]").forEach((form) => {
+        form.onsubmit = (ev) => {
+          ev.preventDefault();
+          const idx = Number(form.getAttribute("data-form-corregir"));
+          const item = estado.cuarentena[idx];
+          const valorEl = form.querySelector("[name=valor]");
+          const motivoEl = form.querySelector("[name=motivo]");
+          const valor = valorEl ? valorEl.value.trim() : "";
+          const motivo = motivoEl ? motivoEl.value.trim() : "";
+          if (!item || !valor || !motivo) return;
+          decidirCuarentena(item, "corregir", valor, null, motivo);
+        };
+      });
+
+      raiz.querySelectorAll("[data-ver-version]").forEach((btn) => {
+        btn.onclick = () => {
+          estado.loteId = btn.getAttribute("data-ver-version");
+          const mismo = estado.resultadoAprobacion && estado.resultadoAprobacion.lote && estado.resultadoAprobacion.lote.id === estado.loteId;
+          if (!mismo) estado.resultadoAprobacion = null;
+          estado.bitacora = null;
+          estado.paso = 4;
+          cargarDatos();
+        };
+      });
+
+      const zona = raiz.querySelector("#zona-soltar");
+      const entrada = raiz.querySelector("#entrada-multiple");
+      const btnElegir = raiz.querySelector("#btn-elegir-archivos");
+      const btnEjemplo = raiz.querySelector("#btn-usar-ejemplo");
+      const formSubida = raiz.querySelector("#form-subir-lote");
+
+      function asignarArchivos(lista) {
+        if (!formSubida) return;
+        const porCampo = {};
+        const sueltos = [];
+        Array.from(lista || []).forEach((archivo) => {
+          const campo = campoParaArchivo(archivo.name);
+          if (campo && !porCampo[campo]) porCampo[campo] = archivo;
+          else sueltos.push(archivo.name);
+        });
+        Object.keys(porCampo).forEach((campo) => {
+          const input = formSubida.querySelector('input[name="' + campo + '"]');
+          if (!input || typeof DataTransfer === "undefined") return;
+          const dt = new DataTransfer();
+          dt.items.add(porCampo[campo]);
+          input.files = dt.files;
+        });
+        const aviso = raiz.querySelector("#estado-archivos");
+        if (aviso) {
+          const listos = Object.keys(porCampo).map((campo) => campo + ": " + porCampo[campo].name);
+          aviso.textContent = listos.length
+            ? "Listos para validar. " + listos.join(" · ") + (sueltos.length ? ". Sin asignar: " + sueltos.join(", ") : "")
+            : "No reconocí esos archivos. Use CSV, XLSX o GeoJSON, o asígnelos uno por uno.";
+        }
+      }
+
+      if (btnElegir && entrada) btnElegir.onclick = () => entrada.click();
+      if (entrada) entrada.onchange = () => asignarArchivos(entrada.files);
+      if (btnEjemplo) btnEjemplo.onclick = () => usarDatosDeEjemplo();
+      if (zona) {
+        ["dragenter", "dragover"].forEach((nombre) => {
+          zona.addEventListener(nombre, (ev) => {
+            ev.preventDefault();
+            zona.classList.add("tp-soltar-activo");
+          });
+        });
+        zona.addEventListener("dragleave", (ev) => {
+          ev.preventDefault();
+          zona.classList.remove("tp-soltar-activo");
+        });
+        zona.addEventListener("drop", (ev) => {
+          ev.preventDefault();
+          zona.classList.remove("tp-soltar-activo");
+          if (ev.dataTransfer) asignarArchivos(ev.dataTransfer.files);
+        });
+      }
+
+      if (estado.focoPendiente) {
+        const foco = document.getElementById(estado.focoPendiente);
+        estado.focoPendiente = null;
+        if (foco) foco.focus();
+      }
+      if (!estado.yaAncla && location.hash === "#versiones") {
+        estado.yaAncla = true;
+        const ancla = document.getElementById("versiones");
+        if (ancla) ancla.scrollIntoView();
+      }
+      if (!document.documentElement.dataset.tpEscCalidad) {
+        document.documentElement.dataset.tpEscCalidad = "1";
+        document.addEventListener("keydown", (ev) => {
+          if (ev.key !== "Escape" || !estado.editando) return;
+          ev.preventDefault();
+          const k = estado.cuarentena.findIndex((x) => x.registro === estado.editando);
+          estado.editando = null;
+          estado.focoPendiente = k >= 0 ? "btn-corregir-" + k : null;
+          render();
+        });
+      }
     }
 
     const selRol = document.getElementById("selector-rol");
     if (selRol) {
       selRol.onchange = () => {
         const nuevoRol = selRol.value;
+        if (window.TP && TP.establecerRol) TP.establecerRol(nuevoRol); // sin sesión, va a ingresar.html
+        if (nuevoRol === "funcionario" && !(window.TP && TP.obtenerToken && TP.obtenerToken())) return;
         window.TERRITORIO_ROL = nuevoRol;
-        localStorage.setItem("rol", nuevoRol);
-        localStorage.setItem("tp_rol", nuevoRol);
-        if (nuevoRol === "funcionario" && !localStorage.getItem("funcionario_token")) {
-          localStorage.setItem("funcionario_token", TOKEN_DEMO);
-          localStorage.setItem("token", TOKEN_DEMO);
-          localStorage.setItem("tp_token", TOKEN_DEMO);
-        }
         cargarDatos();
       };
     }

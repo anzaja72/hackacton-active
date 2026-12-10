@@ -3,10 +3,11 @@
  * /api/plan (solo con ?grupo), /api/inmuebles/{id}, /api/ficha/{id} y /api/publico/zonas.geojson.
  * Contrato de URL: ?zona=ZI-01 | ?grupo=<orden> | ?medida=… | ?inmueble=INM-xxxxx
  */
-(function () {
+(async function () {
   "use strict";
 
   TP.asegurarSesionInicial(false);
+  await TP.requiereSesion(); // sin sesión válida va a /ingresar.html
   if (TP.obtenerRol() !== "funcionario") {
     location.replace("/publico.html");
     return;
@@ -52,12 +53,12 @@
   }
 
   function pintarError(el, err) {
-    if (err && err.status === 401) {
-      el.innerHTML = `<div class="tp-estado-vacio" role="alert"><span class="material-symbols-outlined" aria-hidden="true">lock</span><p>Esta vista requiere rol funcionario</p><button type="button" class="tp-btn-secundario" id="btn-rol-func">Entrar como funcionario</button></div>`;
-      const b = el.querySelector("#btn-rol-func");
-      if (b) b.addEventListener("click", () => { TP.establecerRol("funcionario"); location.reload(); });
+    const msg = TP.mensajeError ? TP.mensajeError(err) : "Algo falló al cargar los datos. Intente de nuevo.";
+    if (err && (err.status === 401 || err.status === 403)) {
+      el.innerHTML = `<div class="tp-estado-vacio" role="alert"><span class="material-symbols-outlined" aria-hidden="true">lock</span><p>${esc(msg)}</p><a class="tp-btn-secundario" href="/publico.html">Ver cómo está mi barrio</a></div>`;
     } else {
-      el.innerHTML = `<div class="tp-estado-vacio" role="alert"><span class="material-symbols-outlined" aria-hidden="true">error</span><p>No se pudieron cargar los datos (ejecute make datos modelo plan)</p><button type="button" class="tp-btn-secundario" id="btn-reintentar">Reintentar</button></div>`;
+      const tecnico = err && err.status === 404 ? '<details class="tp-p2-detalle"><summary>Detalle técnico</summary><p>Para generar resultados: <code>make datos modelo plan</code>.</p></details>' : "";
+      el.innerHTML = `<div class="tp-estado-vacio" role="alert"><span class="material-symbols-outlined" aria-hidden="true">error</span><p>${esc(msg)}</p><button type="button" class="tp-btn-secundario" id="btn-reintentar">Reintentar</button>${tecnico}</div>`;
       const b = el.querySelector("#btn-reintentar");
       if (b) b.addEventListener("click", () => location.reload());
     }
@@ -67,7 +68,7 @@
   const vulnerables = (i) => (i.menores_5 || 0) + (i.adultos_mayores || 0) + (i.discapacidad || 0);
   const nombreZona = (id) => est.nombresZona[id] || "";
   const etiquetaNivel = (n) => (TP.INFO_NIVEL[n] ? `${TP.INFO_NIVEL[n].simbolo} ${TP.INFO_NIVEL[n].etiqueta}` : n);
-  const etiquetaTipo = (t) => (TP.INFO_AMENAZA[t] ? TP.INFO_AMENAZA[t].etiqueta : t);
+  const etiquetaTipo = (t) => TP.nombreAmenaza(t);
   const etiquetaMedida = (m) => (TP.INFO_MEDIDA[m] ? TP.INFO_MEDIDA[m].etiqueta : m);
   const unicos = (arr) => Array.from(new Set(arr.filter(Boolean))).sort((a, b) => String(a).localeCompare(String(b), "es"));
 
@@ -90,6 +91,7 @@
     poblarBarrios();
     llenarSelect($("f-zona"), unicos(est.todos.map((i) => i.id_zona)), (z) => (nombreZona(z) ? `${z} · ${nombreZona(z)}` : z), f.zona);
     llenarSelect($("f-tipo"), unicos(est.todos.map((i) => i.tipo_amenaza)), etiquetaTipo, f.tipo);
+    TP.chipsAmenazaDesdeSelect($("f-tipo"), "Tipo de amenaza");
     llenarSelect($("f-nivel"), NIVELES.filter((n) => est.todos.some((i) => i.nivel === n)), etiquetaNivel, f.nivel);
     llenarSelect($("f-medida"), unicos(est.todos.map((i) => i.medida)), etiquetaMedida, f.medida);
     $("f-vulnerables").checked = f.vulnerables;
@@ -114,7 +116,8 @@
     if (f.nivel && i.nivel !== f.nivel) return false;
     if (f.medida && i.medida !== f.medida) return false;
     if (f.vulnerables && vulnerables(i) === 0) return false;
-    if (f.nuevas && !(i.banderas && i.banderas.construccion_nueva_2026)) return false;
+    // R1: construcción de 2026 sin visita técnica vigente
+    if (f.nuevas && !(i.banderas && i.banderas.construccion_nueva_2026 && !i.banderas.visita_vigente)) return false;
     return true;
   }
 
@@ -143,6 +146,7 @@
   function sincronizarControles() {
     const f = est.filtros;
     ["localidad", "barrio", "zona", "tipo", "nivel", "medida"].forEach((k) => ($("f-" + k).value = f[k]));
+    if ($("f-tipo")._tpSync) $("f-tipo")._tpSync();
     $("f-vulnerables").checked = f.vulnerables;
     $("f-nuevas").checked = f.nuevas;
   }
@@ -158,7 +162,7 @@
     if (f.nivel) chips.push(["nivel", "Nivel " + (TP.INFO_NIVEL[f.nivel] ? TP.INFO_NIVEL[f.nivel].etiqueta : f.nivel)]);
     if (f.medida) chips.push(["medida", "Medida: " + etiquetaMedida(f.medida)]);
     if (f.vulnerables) chips.push(["vulnerables", "Con población vulnerable"]);
-    if (f.nuevas) chips.push(["nuevas", "Construcciones nuevas"]);
+    if (f.nuevas) chips.push(["nuevas", "Construcciones 2026 sin visita vigente"]);
     $("filtros-activos").innerHTML = chips
       .map(
         ([k, t]) =>
@@ -221,7 +225,7 @@
       <span class="tp-fila-pos">${esc(TP.numEntero(i.posicion))}</span>
       <span class="tp-fila-centro">
         <span class="tp-fila-linea"><span class="tp-puntaje"><strong>${esc(TP.numDec1(i.puntaje))}</strong><span class="tp-barra" aria-hidden="true"><span style="width:${pct}%"></span></span></span>${TP.chipNivel(i.nivel)}</span>
-        <span class="tp-fila-lugar">${esc(i.barrio)} · ${esc(i.id_zona)}</span>
+        <span class="tp-fila-lugar">${TP.iconoAmenaza(i.tipo_amenaza, "", { tamano: 16 })} <strong class="tp-lugar">${esc(i.barrio)}</strong> · ${esc(i.id_zona)}</span>
         <span class="tp-fila-linea">${TP.chipMedida(i.medida)}${vul}</span>
       </span></button></li>`;
   }
@@ -289,20 +293,20 @@
 
   function limpiarCapas() {
     if (est.capaZonas) est.mapa.removeLayer(est.capaZonas);
+    if (est.capaIconos) est.mapa.removeLayer(est.capaIconos);
     if (est.capaPuntos) est.mapa.removeLayer(est.capaPuntos);
-    est.capaZonas = est.capaPuntos = null;
+    est.capaZonas = est.capaPuntos = est.capaIconos = null;
     est.marcadores.clear();
   }
 
   function popupPublico(p) {
-    const am = est.estilos.amenaza[p.tipo_amenaza] || {};
     const por = p.por_nivel_texto || {};
     const filas = NIVELES.filter((n) => por[n] != null)
       .map((n) => `<li>${TP.chipNivel(n)} <span>${esc(por[n])}</span></li>`)
       .join("");
     return `<div class="tp-popup">
-      <strong>${esc(p.nombre_zona || p.id_zona)}</strong>
-      <p>${esc(am.etiqueta || p.tipo_amenaza)} · amenaza ${esc(p.nivel_amenaza)}</p>
+      <strong class="tp-lugar">${esc(p.nombre_zona || p.id_zona)}</strong>
+      <p>${TP.iconoAmenaza(p.tipo_amenaza, p.nivel_amenaza, { texto: true })}</p>
       <p>Inmuebles: <strong>${esc(p.inmuebles_texto)}</strong> · Personas: <strong>${esc(p.personas_texto)}</strong></p>
       ${p.nivel_predominante ? `<p>Nivel predominante: ${TP.chipNivel(p.nivel_predominante)}</p>` : ""}
       ${filas ? `<ul class="tp-popup-niveles">${filas}</ul>` : ""}
@@ -313,7 +317,8 @@
     const m = est.estilos.modos[est.modo] || {};
     const factor = m.factor_opacidad_poligonos != null ? m.factor_opacidad_poligonos : 1;
     if (est.capaZonas) est.mapa.removeLayer(est.capaZonas);
-    est.capaZonas = null;
+    if (est.capaIconos) est.mapa.removeLayer(est.capaIconos);
+    est.capaZonas = est.capaIconos = null;
     if (est.modo === "publico") {
       try {
         if (!est.zonasPublico) {
@@ -333,6 +338,7 @@
       est.capaZonas.eachLayer((l) => {
         if (l.feature.properties.elemento === "zona") l.bindPopup(popupPublico(l.feature.properties), { maxWidth: 280 });
       });
+      est.capaIconos = TPMapa.capaIconosZonas(est.mapa, datos, { popup: popupPublico });
     } else {
       est.capaZonas = TPMapa.capaZonas(est.zonas, est.estilos, {
         factor,
@@ -347,6 +353,17 @@
     }
     est.capaZonas.addTo(est.mapa);
     est.capaZonas.bringToBack();
+    if (!est.capaIconos) {
+      est.capaIconos = TPMapa.capaIconosZonas(est.mapa, est.zonas, {
+        alClic: (p) => {
+          est.filtros.zona = p.id_zona;
+          sincronizarControles();
+          aplicarFiltros(false);
+          TPMapa.encuadrarZona(est.mapa, est.zonas, p.id_zona);
+        },
+      });
+    }
+    est.capaIconos.addTo(est.mapa);
   }
 
   /* Puntos de inmuebles según el modo (nunca en vista pública) */
@@ -394,14 +411,20 @@
     pintarPuntos();
   }
 
+  // Aviso fijo de la versión publicada (sin puntos de inmuebles); vacío en el equipo local
+  function avisoBase() {
+    const e = $("mapa-estado");
+    e.innerHTML = est.soloLocal
+      ? `<div class="tp-aviso-offline" role="status">Versión publicada: se muestran las zonas de amenaza. Los puntos y las fichas de inmuebles se consultan en el equipo local de la alcaldía, con sesión de funcionario.</div>`
+      : "";
+    e.classList.toggle("aviso", Boolean(est.soloLocal));
+  }
+
   function avisar(txt) {
     const e = $("mapa-estado");
     e.innerHTML = `<div class="tp-aviso-offline" role="status">${esc(txt)}</div>`;
     e.classList.add("aviso");
-    setTimeout(() => {
-      e.innerHTML = "";
-      e.classList.remove("aviso");
-    }, 3500);
+    setTimeout(avisoBase, 3500);
   }
 
   /* ---------- Panel P2 ---------- */
@@ -434,12 +457,13 @@
     return `<div class="tp-p2-medida">${TP.chipMedida(inm.medida, true)}<p>${esc(TP.descripcionHumanaMedida(inm))}</p></div>
       ${resultado}
       ${inm.justificacion_plan ? `<p class="tp-p2-nota">${esc(inm.justificacion_plan)}</p>` : ""}
-      <details class="tp-p2-detalle"><summary>Ver regla</summary><p>${esc(inm.regla || "Sin regla registrada")}</p></details>`;
+      <details class="tp-p2-detalle"><summary>Ver por qué se recomienda esta medida</summary><p>${esc(inm.regla || "Sin regla registrada")}</p></details>`;
   }
 
   function hogaresHtml(inm) {
     const hogares = Array.isArray(inm.hogares) ? inm.hogares : [];
-    const n = hogares.length || (inm.atributos && inm.atributos.num_hogares) || 0;
+    const resumen = inm.hogares_resumen || null; // versión estática: solo totales, sin filas por hogar
+    const n = hogares.length || (resumen && resumen.num_hogares) || (inm.atributos && inm.atributos.num_hogares) || 0;
     const stats = [
       ["Hogares", n, "home"],
       ["Personas", inm.personas, "groups"],
@@ -455,7 +479,8 @@
           `<li>Hogar ${esc(k + 1)}: ${esc(h.canal_contacto_preferido || "sin canal registrado")}${h.telefono_enmascarado ? " · " + esc(h.telefono_enmascarado) : ""}</li>`
       )
       .join("");
-    return `<div class="tp-p2-datos">${stats}</div>${contactos ? `<p class="tp-p2-rot">Contacto preferido</p><ul class="tp-p2-contacto">${contactos}</ul>` : ""}`;
+    const notaEstatica = resumen && resumen.nota ? `<p class="tp-p2-nota">${esc(resumen.nota)}</p>` : "";
+    return `<div class="tp-p2-datos">${stats}</div>${notaEstatica}${contactos ? `<p class="tp-p2-rot">Contacto preferido</p><ul class="tp-p2-contacto">${contactos}</ul>` : ""}`;
   }
 
   function razonesHtml(inm) {
@@ -486,14 +511,15 @@
     return `
       <div class="tp-p2-cab">
         <div>
-          <h2 id="p2-titulo">${esc(inm.id_inmueble)} · ${esc(inm.barrio)} · ${esc(inm.id_zona)}</h2>
-          <p class="tp-p2-sub">${TP.etiquetaAmenazaHtml(inm.tipo_amenaza)}${a.nivel_amenaza ? " · amenaza " + esc(a.nivel_amenaza) : ""}</p>
+          <h2 id="p2-titulo">${esc(inm.id_inmueble)} · <strong class="tp-lugar">${esc(inm.barrio)}</strong> · ${esc(inm.id_zona)}</h2>
+          <p class="tp-p2-sub">${TP.iconoAmenaza(inm.tipo_amenaza, a.nivel_amenaza || "", { texto: true })}</p>
         </div>
         <button type="button" class="tp-p2-cerrar" id="p2-cerrar" aria-label="Cerrar detalle del inmueble"><span class="material-symbols-outlined" aria-hidden="true">close</span></button>
       </div>
       <div class="tp-p2-cuerpo">
         <section class="tp-p2-sec tp-p2-puntaje">
           <span class="tp-p2-kpi">${esc(TP.numDec1(inm.puntaje))}</span>${TP.chipNivel(inm.nivel)}
+          <p class="tp-p2-nota">${esc(TP.puntajeConBanda ? TP.puntajeConBanda(inm.puntaje, inm.nivel) : "")}</p>
           <p class="tp-p2-nota">Posición ${esc(TP.numEntero(inm.posicion))} de ${esc(TP.numEntero(inm.total_inmuebles))}</p>
         </section>
         <section class="tp-p2-sec"><h3>Por qué tiene este puntaje</h3>${razonesHtml(inm)}</section>
@@ -508,6 +534,7 @@
         <p id="p2-msg" class="tp-p2-msg" role="status" aria-live="polite"></p>
         <div class="tp-p2-botones">
           <button type="button" class="btn-primario" id="p2-ficha">Generar ficha familiar</button>
+          <a class="tp-btn-secundario" href="/terreno3d.html?inmueble=${encodeURIComponent(inm.id_inmueble)}">Ver en 3D</a>
           <button type="button" class="tp-btn-secundario" id="p2-visita"${yaEsta ? " disabled" : ""}>${yaEsta ? "Ya está en visitas" : "Agregar a visitas"}</button>
         </div>
       </div>`;
@@ -669,7 +696,7 @@
     $("mapa-vistas").addEventListener("click", (e) => {
       const b = e.target.closest("button[data-vista]");
       if (!b) return;
-      $("raiz-mapa").dataset.vista = b.dataset.vista;
+      $("contenido").dataset.vista = b.dataset.vista;
       document.querySelectorAll("#mapa-vistas button").forEach((x) => {
         const on = x === b;
         x.classList.toggle("activo", on);
@@ -708,7 +735,7 @@
 
   /* ---------- Arranque ---------- */
   async function iniciar() {
-    const raiz = $("raiz-mapa");
+    const raiz = $("contenido");
     if (!window.L || !window.TPMapa) {
       pintarError(raiz, new Error("sin mapa"));
       return;
@@ -716,7 +743,13 @@
     ajustarAltura();
     const q = leerParametros();
     try {
-      const pedidos = [TPMapa.cargarEstilos(), TP.apiFetch("/api/zonas"), TP.apiFetch("/api/inmuebles")];
+      // En la versión publicada no viajan los puntos de inmuebles: quedan las zonas y sus agregados
+      const pInmuebles = TP.apiFetch("/api/inmuebles").catch((e) => {
+        if (!(e && e.soloLocal)) throw e;
+        est.soloLocal = true;
+        return [];
+      });
+      const pedidos = [TPMapa.cargarEstilos(), TP.apiFetch("/api/zonas"), pInmuebles];
       if (q.get("grupo")) pedidos.push(TP.apiFetch("/api/plan"));
       const [estilos, zonas, inmuebles, plan] = await Promise.all(pedidos);
       est.estilos = estilos;
@@ -743,7 +776,7 @@
       poblarFiltros();
       construirModos();
       conectarEventos();
-      $("mapa-estado").innerHTML = "";
+      avisoBase();
       crearMapaBase();
       encuadrarTodo();
       await dibujarZonas();

@@ -2,6 +2,7 @@
 <html lang="es-CO">
 <head>
   <meta charset="utf-8">
+  <link rel="icon" href="/img/favicon.svg" type="image/svg+xml">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Plan · Territorio Previene</title>
   <link rel="stylesheet" href="/css/tokens.css">
@@ -16,8 +17,8 @@
             "secondary": "#42617f",
             "secondary-fixed-dim": "#aacaec",
             "on-tertiary-fixed-variant": "#930303",
-            "surface": "#f7f8fa",
-            "background": "#f7f8fa",
+            "surface": "#faf8ff",
+            "background": "#faf8ff",
             "on-primary-fixed-variant": "#07497d",
             "on-surface-variant": "#4b5563",
             "error-container": "#ffdad6",
@@ -29,7 +30,7 @@
             "on-error-container": "#93000a",
             "surface-container": "#edeef0",
             "tertiary": "#6f0001",
-            "primary": "#00355f",
+            "primary": "#002e87",
             "inverse-surface": "#2e3132",
             "outline": "#727780",
             "tertiary-container": "#980906",
@@ -38,7 +39,7 @@
             "surface-container-high": "#e7e8ea",
             "tertiary-fixed": "#ffdad5",
             "on-error": "#ffffff",
-            "primary-container": "#0f4c81",
+            "primary-container": "#0943b5",
             "surface-container-highest": "#e1e2e4",
             "on-secondary-container": "#41607e",
             "outline-variant": "#e5e7eb",
@@ -107,7 +108,7 @@
     };
   </script>
   <style>
-    #raiz-plan { max-width: 1400px; margin: 0 auto; padding: 18px 20px 40px; }
+    #contenido { max-width: 1400px; margin: 0 auto; padding: 18px 20px 40px; }
     .pl-titulo { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
     .pl-titulo h1 { margin: 0; font-size: 28px; line-height: 36px; font-weight: 700; letter-spacing: -0.015em; }
     .pl-acciones { display: flex; gap: 8px; }
@@ -115,6 +116,13 @@
     .pl-meta h2 { margin: 0 0 10px; font-size: 22px; line-height: 31px; font-weight: 600; }
     .pl-meta h2 b { color: var(--marca); }
     .pl-rango { margin: 0 0 14px; font-size: 14px; color: var(--texto-2); }
+    .pl-reub { margin: 0 0 6px; font-size: 15px; }
+    .pl-desglose { margin: 0 0 14px; padding: 10px 12px; border: 1px solid var(--borde, #D1D5DB); border-radius: 8px; }
+    .pl-desglose h3 { margin: 0 0 6px; font-size: 14px; font-weight: 600; }
+    .pl-desglose ul { list-style: none; margin: 0 0 6px; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 14px; }
+    .pl-desglose li { display: flex; align-items: center; gap: 6px; }
+    .pl-desglose li .material-symbols-outlined { font-size: 18px; }
+    .pl-desglose .pl-nota-barra { margin: 0; }
     .pl-efecto { display: flex; align-items: center; gap: 10px; font-weight: 600; }
     .pl-barras h3 { margin: 0 0 4px; font-size: 14px; display: flex; justify-content: space-between; font-weight: 600; }
     .pl-barras h3 small { font-weight: 400; color: var(--texto-2); }
@@ -122,6 +130,8 @@
     .pl-barra > div { display: flex; align-items: center; justify-content: center; font-size: 12.5px; font-weight: 700; min-width: 0; overflow: hidden; white-space: nowrap; }
     .pl-barra.atenuada { opacity: .4; }
     .pl-leyenda { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 13px; }
+    .pl-leyenda-antes { margin: -8px 0 14px; }
+    .pl-ley-item { white-space: nowrap; }
     .pl-nota-barra { font-size: 12.5px; color: var(--texto-2); margin: -6px 0 10px; }
     .pl-medidas { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-bottom: 18px; }
     .pl-medida { padding: 16px 18px; border-top: 4px solid currentColor; display: flex; flex-direction: column; gap: 4px; }
@@ -138,12 +148,16 @@
     .pl-tabla th { background: var(--fondo); text-align: left; font-size: 12.5px; padding: 10px 10px; border-bottom: 1px solid var(--borde); white-space: nowrap; }
     .pl-tabla td { padding: 10px; border-bottom: 1px solid var(--borde); vertical-align: top; }
     .pl-tabla td:nth-child(3) { min-width: 190px; }
+    .pl-tabla td:nth-child(4) { min-width: 200px; }
+    .pl-tabla td:nth-child(4) .tp-amz { white-space: nowrap; }
     .pl-tabla .n { text-align: right; font-variant-numeric: tabular-nums; }
     .pl-tabla td.crit { color: var(--nivel-critico); font-weight: 700; }
     .pl-tabla .just { min-width: 260px; max-width: 360px; color: var(--texto-2); }
     .pl-tabla tr.fila:hover { background: #F4F7FA; }
     .pl-tabla .exp td { background: var(--fondo); }
-    .pl-exp-btn { background: none; border: 0; cursor: pointer; padding: 2px; border-radius: 4px; }
+    .pl-exp-btn { background: none; border: 0; cursor: pointer; padding: 2px; border-radius: 4px; min-width: 44px; min-height: 44px; }
+    .pl-efecto button { min-height: 44px; min-width: 44px; }
+    .pl-meta .tp-supuestos { margin-top: 10px; font-size: 14px; }
     .pl-ids { display: flex; flex-wrap: wrap; gap: 4px 10px; margin: 6px 0 10px; font-size: 13px; }
     .pl-ids a { color: var(--marca); text-decoration: none; }
     .pl-ids a:hover { text-decoration: underline; }
@@ -156,14 +170,14 @@
       .pl-medidas { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
     @media print {
-      #raiz-plan { padding: 0; }
+      #contenido { padding: 0; }
       .pl-tabla-wrap { overflow: visible; }
     }
   </style>
 </head>
 <body class="bg-surface text-on-surface antialiased">
   <header id="tp-header-root" class="tp-header"></header>
-  <main id="raiz-plan">
+  <main id="contenido">
     <div class="tp-estado-carga" role="status" aria-live="polite"><div class="tp-spinner" aria-hidden="true"></div><p>Cargando plan…</p></div>
   </main>
   <script src="/js/comun.js"></script>
